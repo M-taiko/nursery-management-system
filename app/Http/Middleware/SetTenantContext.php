@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
@@ -31,10 +32,17 @@ class SetTenantContext
         $tenant = $this->resolveTenant($user);
 
         if ($tenant === null) {
-            $this->context->forget();
-            app(PermissionRegistrar::class)->setPermissionsTeamId(null);
+            // An authenticated user with no nursery (a legacy import or an
+            // orphaned account) can't operate anywhere — every tenant-scoped
+            // query and every dashboard would fail on the missing tenant.
+            // Sign them out with an explanation instead of a 500.
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
 
-            return $next($request);
+            return redirect()
+                ->route('login')
+                ->withErrors(['email' => 'هذا الحساب غير مرتبط بأي روضة — تواصل مع إدارة النظام لربطه.']);
         }
 
         $branch = $this->resolveBranch($user, $tenant);
