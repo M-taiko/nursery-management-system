@@ -27,6 +27,17 @@
 
 /* The menu fills its container; only the list under a quick find scrolls. */
 .zad .z-nav-menu { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+
+/* Slot hosts: the kit hides each slot by its rendered content (the vertical
+   list in slim modes, the rail in static); the hosts themselves must not
+   both keep flex:1 or they split the column in half. Only the host in use
+   may occupy the column. */
+.zad .z-nav-column > .z-nav-menu[data-zad-nav-slot='rail'] { display: none; }
+.zad[data-zad-nav='slim'] .z-nav-column > .z-nav-menu[data-zad-nav-slot='rail'],
+.zad[data-zad-nav='slim-plus'] .z-nav-column > .z-nav-menu[data-zad-nav-slot='rail'] { display: flex; }
+.zad[data-zad-nav='slim'] .z-nav-column > .z-nav-menu:not([data-zad-nav-slot]),
+.zad[data-zad-nav='slim-plus'] .z-nav-column > .z-nav-menu:not([data-zad-nav-slot]) { display: none; }
+
 .zad .z-nav-scroll {
   flex: 1;
   min-height: 0;
@@ -98,6 +109,19 @@
   transition: grid-template-rows var(--z-dur-collapse) ease-out;
 }
 .zad .z-nav-collapsible-inner { min-height: 0; overflow: hidden; }
+
+/* Module body follows the module's own open state. The module toggle only
+   flips .z-nav-module.is-open (which rotates the header arrow); without
+   these rules a closed module "expands" into an empty body, and a
+   rendered-open module never collapses. */
+.zad .z-nav-module.is-open > .z-nav-header-body > .z-nav-collapsible {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+.zad .z-nav-module:not(.is-open) > .z-nav-header-body > .z-nav-collapsible {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+}
 
 .zad .z-nav-list { display: flex; flex-direction: column; gap: 0.125rem; }
 .zad .z-nav-row { display: flex; align-items: center; border-radius: var(--z-control-radius); }
@@ -389,11 +413,10 @@
   transform: translate3d(-100%, 0, 0);
   transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
+/* RTL: the base anchors via logical properties (inline-start = right); only
+   the slide direction is physical, so flip just the transform. Flipping the
+   anchor too cancels the slide out and leaves the drawer on screen. */
 .zad[dir="rtl"] .z-nav-drawer {
-  inset-inline-start: auto;
-  inset-inline-end: 0;
-  border-inline-end: 0;
-  border-inline-start: 1px solid var(--z-nav-border);
   transform: translate3d(100%, 0, 0);
 }
 .zad .z-nav-drawer.is-open { transform: translate3d(0, 0, 0); }

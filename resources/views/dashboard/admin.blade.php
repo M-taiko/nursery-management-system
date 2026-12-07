@@ -81,18 +81,18 @@
                                 @foreach ($data['recent_payments'] as $payment)
                                     <tr>
                                         <td>
-                                            <div class="app-person-cell">
-                                                <span class="app-avatar-sm">{{ $payment->feeInvoice->child?->initials }}</span>
-                                                <div>
-                                                    <span>{{ $payment->feeInvoice->child?->name }}</span>
-                                                    <small class="app-muted z-num">{{ $payment->payment_date->format('Y-m-d') }} · {{ label($payment->payment_method) }}</small>
+                                            <a class="app-row-link" href="{{ route('admin.fees.show', $payment->feeInvoice) }}">
+                                                <div class="app-person-cell">
+                                                    <span class="app-avatar-sm">{{ $payment->feeInvoice->child?->initials }}</span>
+                                                    <div>
+                                                        <span>{{ $payment->feeInvoice->child?->name }}</span>
+                                                        <small class="app-muted z-num">{{ $payment->payment_date->format('Y-m-d') }} · {{ label($payment->payment_method) }}</small>
+                                                    </div>
                                                 </div>
-                                            </div>
+                                            </a>
                                         </td>
                                         <td class="is-num z-num" style="color:var(--z-good-text);font-weight:700">{{ money($payment->amount) }}</td>
-                                        <td class="is-actions">
-                                            <a class="z-btn z-btn-sm z-btn-outlined" href="{{ route('admin.fees.show', $payment->feeInvoice) }}"><i class="pi pi-receipt"></i></a>
-                                        </td>
+                                        <td class="app-row-go"><i class="pi pi-arrow-left"></i></td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -105,14 +105,15 @@
                 <div class="z-ranked">
                     @forelse ($data['classroom_distribution'] as $classroom)
                         @php($percent = $data['children_total'] > 0 ? round($classroom->children_count / $data['children_total'] * 100) : 0)
-                        <div class="z-ranked-row">
+                        <a class="z-ranked-row app-row" href="{{ route('admin.children.index', ['classroom_id' => $classroom->id]) }}">
                             <span class="z-ranked-name">
                                 <span>{{ $classroom->name }}</span>
                                 <span class="z-mute z-num">{{ $classroom->children_count }} طفلاً</span>
                             </span>
                             <span class="z-ranked-pct">{{ $percent }}%</span>
+                            <span class="app-row-go"><i class="pi pi-arrow-left"></i></span>
                             <div class="z-ranked-bar"><i style="width:{{ $percent }}%"></i></div>
-                        </div>
+                        </a>
                     @empty
                         <x-z.empty icon="pi-objects-column" title="لا فصول" />
                     @endforelse
@@ -136,16 +137,24 @@
                                 <th>{{ __('التقييم') }}</th>
                                 <th>{{ __('التاريخ') }}</th>
                                 <th>{{ __('المعلم') }}</th>
+                                <th class="app-row-go"></th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($data['recent_evaluations'] as $evaluation)
                                 <tr>
-                                    <td>{{ $evaluation->child?->name }}</td>
+                                    <td>
+                                        @if ($evaluation->child)
+                                            <a class="app-row-link" href="{{ route('admin.children.show', $evaluation->child) }}">{{ $evaluation->child->name }}</a>
+                                        @else
+                                            —
+                                        @endif
+                                    </td>
                                     <td>{{ $evaluation->subject?->name ?? '—' }}</td>
                                     <td><x-z.status :value="$evaluation->understanding_level" /></td>
                                     <td class="z-num">{{ $evaluation->evaluation_date->format('Y-m-d') }}</td>
                                     <td>{{ $evaluation->teacher?->name }}</td>
+                                    <td class="app-row-go"><i class="pi pi-arrow-left"></i></td>
                                 </tr>
                             @endforeach
                         </tbody>

@@ -17,6 +17,20 @@ if (! function_exists('route_exists')) {
     }
 }
 
+if (! function_exists('zad_asset')) {
+    /**
+     * Frozen-kit asset URL carrying the file's mtime as a version: the host's
+     * CDN caches static assets for a week, so a kit update would otherwise
+     * not reach visitors until the cache expires.
+     */
+    function zad_asset(string $path): string
+    {
+        $file = public_path('assets/zad/' . $path);
+
+        return asset('assets/zad/' . $path) . '?v=' . (is_file($file) ? filemtime($file) : 0);
+    }
+}
+
 if (! function_exists('current_branch')) {
     function current_branch(): ?\App\Models\Branch
     {

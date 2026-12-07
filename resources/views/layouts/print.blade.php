@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'طباعة')</title>
 
-    <link rel="stylesheet" href="{{ asset('assets/zad/icons/primeicons.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-fonts.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-tokens.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-shell.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-kit.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-controls.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('icons/primeicons.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('css/zad-fonts.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('css/zad-tokens.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('css/zad-shell.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('css/zad-kit.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('css/zad-controls.css') }}">
 
     <style>
         body.app-print-body { background: #fff; }

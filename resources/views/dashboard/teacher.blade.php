@@ -74,16 +74,18 @@
                                 <th>{{ __('مستوى الفهم') }}</th>
                                 <th class="is-num">{{ __('نسبة الفهم') }}</th>
                                 <th>{{ __('التاريخ') }}</th>
+                                <th class="app-row-go"></th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($data['recent_evaluations'] as $evaluation)
                                 <tr>
-                                    <td>{{ $evaluation->child?->name }}</td>
+                                    <td><a class="app-row-link" href="{{ route('teacher.evaluations.index') }}">{{ $evaluation->child?->name }}</a></td>
                                     <td>{{ $evaluation->subject?->name ?? '—' }}</td>
                                     <td><x-z.status :value="$evaluation->understanding_level" /></td>
                                     <td class="is-num z-num">{{ $evaluation->comprehension_percentage ? $evaluation->comprehension_percentage . '%' : '—' }}</td>
                                     <td class="z-num">{{ $evaluation->evaluation_date->format('Y-m-d') }}</td>
+                                    <td class="app-row-go"><i class="pi pi-arrow-left"></i></td>
                                 </tr>
                             @endforeach
                         </tbody>

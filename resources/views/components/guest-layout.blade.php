@@ -11,13 +11,13 @@
     <link rel="apple-touch-icon" href="{{ asset('images/logo.jpg') }}">
 
     {{-- Zad pattern: frozen assets, original load order --}}
-    <link rel="stylesheet" href="{{ asset('assets/zad/icons/primeicons.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-fonts.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-tokens.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-shell.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-nav.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-kit.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-controls.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('icons/primeicons.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('css/zad-fonts.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('css/zad-tokens.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('css/zad-shell.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('css/zad-nav.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('css/zad-kit.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('css/zad-controls.css') }}">
 
     @vite('resources/js/app.js')
     @stack('styles')
@@ -57,7 +57,7 @@
 
 <button type="button" class="z-btn-bar app-auth-theme" data-zad-toggle="theme" aria-label="تبديل الوضع الليلي"><i class="pi pi-sun" data-zad-theme-icon aria-hidden="true"></i></button>
 
-<script src="{{ asset('assets/zad/js/zad-ui.js') }}"></script>
+<script src="{{ zad_asset('js/zad-ui.js') }}"></script>
 <script>window.addEventListener('DOMContentLoaded', () => ZadUI.mount(document.querySelector('.zad')));</script>
 <script>
     // Password fields: reveal/cloak toggle on every auth page.

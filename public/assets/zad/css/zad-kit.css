@@ -226,6 +226,7 @@
 }
 .zad .z-attention:hover { transform: translateY(-2px); border-color: var(--tone); }
 .zad .z-attention:hover .z-attention-arrow { transform: translateX(4px); color: var(--tone); }
+.zad[dir="rtl"] .z-attention:hover .z-attention-arrow { transform: translateX(-4px); }
 .zad .z-attention-chip {
   flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--z-radius-lg);
   background: color-mix(in srgb, var(--tone) 16%, transparent); color: var(--tone); font-size: var(--z-text-xl);
@@ -233,7 +234,9 @@
 .zad .z-attention-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .zad .z-attention-label { font-size: var(--z-text-sm); color: var(--z-muted); }
 .zad .z-attention-value { font-size: var(--z-text-xl); font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
-.zad .z-attention-arrow { margin-left: auto; color: var(--z-muted); transition: transform var(--z-dur-fast) var(--z-ease-out), color var(--z-dur-fast) var(--z-ease-out); }
+/* margin-inline-start (not margin-left): the physical form hugs the arrow
+   to the text in RTL instead of pinning it to the row's end. */
+.zad .z-attention-arrow { margin-inline-start: auto; color: var(--z-muted); transition: transform var(--z-dur-fast) var(--z-ease-out), color var(--z-dur-fast) var(--z-ease-out); }
 
 /* ============================================================================
    9. SUMMARY STRIP + BASIS CHIP

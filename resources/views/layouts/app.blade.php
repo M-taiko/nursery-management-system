@@ -30,13 +30,13 @@
     <link rel="apple-touch-icon" href="/images/logo.jpg">
 
     {{-- Zad pattern: frozen assets, original load order --}}
-    <link rel="stylesheet" href="{{ asset('assets/zad/icons/primeicons.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-fonts.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-tokens.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-shell.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-nav.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-kit.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-controls.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('icons/primeicons.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('css/zad-fonts.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('css/zad-tokens.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('css/zad-shell.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('css/zad-nav.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('css/zad-kit.css') }}">
+    <link rel="stylesheet" href="{{ zad_asset('css/zad-controls.css') }}">
 
     @vite('resources/js/app.js')
     @stack('styles')
@@ -100,6 +100,13 @@
     <div class="z-nav-drawer-body z-nav-scroll" data-zad-nav-slot="z-nav-drawer-body"></div>
 </div>
 <div class="z-nav-drawer z-nav-sheet z-nav-menu">
+    <div class="z-nav-drawer-header">
+        <div class="z-nav-drawer-brand">
+            <span class="z-logo"><img src="{{ $tenant?->logo_url ?? asset('images/logo.jpg') }}" alt=""></span>
+            <span class="z-nav-drawer-tenant">{{ $tenant?->name ?? 'نظام إدارة الحضانات' }}</span>
+        </div>
+        <button type="button" class="z-btn z-btn-text z-btn-rounded z-btn-icon-only" data-zad-sheet-close aria-label="إغلاق القائمة"><i class="pi pi-times"></i></button>
+    </div>
     <div class="z-nav-drawer-body z-nav-scroll" data-zad-nav-slot="z-nav-sheet-body"></div>
 </div>
 <div class="z-overlay-mask"></div>
@@ -130,7 +137,9 @@
                 <div hidden data-flash="{{ session('error') }}" data-flash-severity="danger" data-flash-summary="خطأ"></div>
             @endif
 
-            @yield('content')
+            <div class="z-page">
+                @yield('content')
+            </div>
         </div>
     </div>
 </main>
@@ -194,32 +203,13 @@
     <button type="button" class="z-dock-swatch" data-zad-tooltip="لون القائمة" aria-label="تبديل لون القائمة"></button>
 </div>
 
-<script src="{{ asset('assets/zad/js/zad-ui.js') }}"></script>
-<script src="{{ asset('assets/zad/js/zad-render.js') }}"></script>
+<script src="{{ zad_asset('js/zad-ui.js') }}"></script>
+<script src="{{ zad_asset('js/zad-render.js') }}"></script>
 <script>
     window.addEventListener('DOMContentLoaded', () => {
         const root = document.querySelector('.zad');
         ZadRender.nav(root, @json($navModel));
         ZadUI.mount(root);
-
-        // Kit RTL fix: the dock-menu popover is anchored through
-        // inset-inline-start, which mirrors to the opposite edge in RTL —
-        // opened from the dock at the right it rendered at the far left.
-        // Pin it to the opening button's edge with a physical offset instead,
-        // so it always lands under that button.
-        root.addEventListener('click', (e) => {
-            const btn = e.target.closest('[data-zad-popover="dock-menu"]');
-            if (!btn) return;
-            const menu = document.getElementById('dock-menu');
-            if (!menu || !menu.classList.contains('is-open')) return;
-            const r = btn.getBoundingClientRect();
-            menu.style.insetInlineStart = '';
-            menu.style.left = '';
-            // clientWidth, not innerWidth: the scrollbar must not count
-            const vw = document.documentElement.clientWidth;
-            const offset = Math.max(4, Math.min(vw - r.right, vw - menu.offsetWidth - 4));
-            menu.style.right = offset + 'px';
-        });
 
         // Open-page tabs: the kit removes the closed tab's DOM node only —
         // also drop it from the session so it stays closed on the next page.

@@ -207,7 +207,7 @@
       qa('.z-dock-arrow').forEach(function (a) { a.classList.toggle('is-flipped', collapsed); a.setAttribute('aria-pressed', String(collapsed)); });
       qa('.z-dock-option').forEach(function (o) { o.classList.toggle('is-current', (o.getAttribute('data-zad-mode') || 'static') === m); });
       qa('.z-dock-thumb').forEach(function (t) { if (t.getAttribute('data-zad-mode') !== m) t.setAttribute('data-zad-mode', m); });
-      if (collapsed) closeSheet();
+      if (collapsed) closeSheet(); else closeDrawer();
       try { if (persist !== false) localStorage.setItem('zad-nav', m); } catch (e) {}
       root.dispatchEvent(new CustomEvent('zad:navmode', { bubbles: true, detail: { mode: m } }));
     }
@@ -284,8 +284,13 @@
         var r = btn.getBoundingClientRect(), w = target.offsetWidth, h = target.offsetHeight;
         var top = r.bottom + h + 8 > innerHeight ? r.top - h - 8 : r.bottom + 8;
         target.style.top = Math.max(4, top) + 'px';
-        var left = getComputedStyle(root).direction === 'rtl' ? r.left : r.right - w;
-        target.style.insetInlineStart = Math.max(4, Math.min(left, innerWidth - w - 4)) + 'px';
+        /* Physical left, right-aligned under the trigger. The old RTL branch
+           wrote the trigger's left edge into inset-inline-start, which maps
+           to the right offset in RTL — mirroring the popover to the opposite
+           side of the screen. clientWidth so the scrollbar doesn't shift it. */
+        var vw = document.documentElement.clientWidth;
+        target.style.insetInlineStart = '';
+        target.style.left = Math.max(4, Math.min(r.right - w, vw - w - 4)) + 'px';
       }
       if (open) { var f = q('input, button, [tabindex]', target); if (f && btn.getAttribute('data-zad-autofocus') !== 'false') setTimeout(function () { f.focus(); }, 30); }
     }
@@ -352,6 +357,23 @@
       flyTimer = setTimeout(function () { placeFlyout(item); }, 120);
     });
 
+    /* ---- overlay edge strip: resting on it opens the drawer (hover intent,
+       like the rail flyout). The strip is styled but was never wired. ---- */
+    var edgeOpen = null, edgeClose = null;
+    on(root, 'mouseover', function (e) {
+      if (mode() !== 'overlay') { clearTimeout(edgeOpen); clearTimeout(edgeClose); return; }
+      clearTimeout(edgeClose);
+      if (e.target.closest('.z-nav-edge')) {
+        clearTimeout(edgeOpen);
+        edgeOpen = setTimeout(function () { openDrawer(null); }, 150);
+        return;
+      }
+      if (!e.target.closest('.z-nav-drawer')) {
+        clearTimeout(edgeOpen);
+        edgeClose = setTimeout(closeDrawer, 400);
+      }
+    });
+
     /* ---- delegated events ---- */
     on(root, 'click', function (e) {
       var t;
@@ -368,6 +390,7 @@
       }
       if ((t = e.target.closest('.z-menu-button'))) { e.preventDefault(); root.hasAttribute('data-zad-sheet') ? closeSheet() : openSheet(); return; }
       if ((t = e.target.closest('.z-sheet-mask'))) { closeSheet(); return; }
+      if ((t = e.target.closest('[data-zad-sheet-close]'))) { closeSheet(); return; }
       if ((t = e.target.closest('.z-overlay-mask'))) { closeDrawer(); return; }
       if ((t = e.target.closest('[data-zad-drawer-close]'))) { closeDrawer(); return; }
       /* Dock arrow: docked <-> overlay. The docked mode is remembered. */

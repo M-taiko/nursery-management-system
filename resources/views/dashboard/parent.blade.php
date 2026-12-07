@@ -69,14 +69,15 @@
                     <div class="z-ranked">
                         @foreach ($data['pending_invoices_list'] as $invoice)
                             @php($percent = (float) $invoice->total > 0 ? round((float) $invoice->paid_amount / (float) $invoice->total * 100) : 0)
-                            <div class="z-ranked-row">
+                            <a class="z-ranked-row app-row" href="{{ route('parent.invoices.show', $invoice) }}">
                                 <span class="z-ranked-name">
                                     <span>{{ $invoice->child?->name }} · {{ $invoice->invoice_number }}</span>
                                     <span class="z-mute z-num">متبقٍ {{ money($invoice->remaining_amount) }}</span>
                                 </span>
                                 <span class="z-ranked-pct z-num">{{ money($invoice->total) }}</span>
+                                <span class="app-row-go"><i class="pi pi-arrow-left"></i></span>
                                 <div class="z-ranked-bar"><i style="width:{{ $percent }}%"></i></div>
-                            </div>
+                            </a>
                         @endforeach
                     </div>
                 @endif
@@ -111,16 +112,24 @@
                                 <th>{{ __('مستوى الفهم') }}</th>
                                 <th class="is-num">{{ __('نسبة الفهم') }}</th>
                                 <th>{{ __('التاريخ') }}</th>
+                                <th class="app-row-go"></th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($data['recent_evaluations'] as $evaluation)
                                 <tr>
-                                    <td>{{ $evaluation->child?->name }}</td>
+                                    <td>
+                                        @if ($evaluation->child)
+                                            <a class="app-row-link" href="{{ route('parent.children.show', $evaluation->child) }}">{{ $evaluation->child->name }}</a>
+                                        @else
+                                            —
+                                        @endif
+                                    </td>
                                     <td>{{ $evaluation->subject?->name ?? '—' }}</td>
                                     <td><x-z.status :value="$evaluation->understanding_level" /></td>
                                     <td class="is-num z-num">{{ $evaluation->comprehension_percentage ? $evaluation->comprehension_percentage . '%' : '—' }}</td>
                                     <td class="z-num">{{ $evaluation->evaluation_date->format('Y-m-d') }}</td>
+                                    <td class="app-row-go"><i class="pi pi-arrow-left"></i></td>
                                 </tr>
                             @endforeach
                         </tbody>

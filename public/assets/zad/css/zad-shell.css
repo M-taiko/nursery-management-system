@@ -170,7 +170,13 @@
 }
 .zad .z-chart text.z-tick { font-size: 11px; fill: var(--z-chart-muted); font-family: var(--z-font-family); }
 
-/* Open-page tabs (.topbar-menu) */
+/* Open-page tabs (.topbar-menu). Scoped row direction: zad-controls.css also
+   styles .z-tabs — its content-tab component, a column — and loads later,
+   which used to stack the topbar tabs on top of each other once several
+   pages were open. */
+.zad .z-topbar .z-tabs {
+  flex-direction: row;
+}
 .zad .z-tabs {
   display: flex;
   flex: 1 1 auto;
@@ -524,7 +530,17 @@
 
 /* ---- Mobile: below the nav breakpoint ------------------------------------- */
 @media screen and (max-width: 959.98px) {
-  .zad { --z-topbar-h: 6rem; --z-content-offset: 0rem; }
+  /* [data-zad-nav] lifts this to the mode rules' specificity: without it the
+     slim / slim-plus / overlay offsets (0,2,0) beat the reset (0,1,0) and the
+     page keeps reserving the hidden sidebar's width. */
+  .zad, .zad[data-zad-nav] { --z-topbar-h: 6rem; --z-content-offset: 0rem; }
+  /* Small screens always use the bottom-sheet overlay, whatever nav mode
+     is stored: the desktop column, its floating dock pill and the flyout
+     are hidden until the screen is wide again, where the selected mode
+     returns intact (the mode attribute is never touched). */
+  .zad .z-nav-column,
+  .zad .z-dock,
+  .zad .z-nav-flyout { display: none; }
   .zad .z-topbar {
     height: var(--z-topbar-h);
     flex-wrap: wrap;
@@ -549,12 +565,17 @@
   .zad .z-menu-button:hover { background-color: var(--z-primary-400); }
   .zad .z-logo svg,
   .zad .z-logo.z-logo--compact svg { width: 3rem; }
-  .zad .z-menu-button > span { top: 30px; left: 20px; background-color: var(--z-primary-contrast); }
+  /* The span anchors the bars: top/left place the icon centre in the
+     4.5rem button. */
+  .zad .z-menu-button > span { top: 34px; left: 20px; background-color: var(--z-primary-contrast); }
   .zad .z-menu-button > span::before,
   .zad .z-menu-button > span::after { background-color: var(--z-primary-contrast); }
   .zad[data-zad-sheet="open"] .z-menu-button > span { width: 0; }
-  .zad[data-zad-sheet="open"] .z-menu-button > span::before { width: 2rem; left: 0; transform: translateY(9px) rotate(45deg); }
-  .zad[data-zad-sheet="open"] .z-menu-button > span::after { width: 2rem; transform: translateY(-9px) rotate(-45deg); }
+  /* right: auto clears the base rule's right: 0 — with both offsets plus a
+     width the box is overconstrained, and RTL resolves it in favour of
+     right, throwing the bar outside the button instead of forming the X. */
+  .zad[data-zad-sheet="open"] .z-menu-button > span::before { width: 2rem; left: 0; right: auto; transform: translateY(9px) rotate(45deg); }
+  .zad[data-zad-sheet="open"] .z-menu-button > span::after { width: 2rem; left: 0; right: auto; transform: translateY(-9px) rotate(-45deg); }
   .zad .z-tabs { order: 1; width: 100%; margin: 0; }
   .zad .z-content {
     padding-inline-end: 0;
