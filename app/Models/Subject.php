@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Tenancy\TenantScoped;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Subject extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, TenantScoped;
 
     protected $fillable = [
         'name',
@@ -17,6 +18,7 @@ class Subject extends Model
         'color',
         'icon',
         'is_active',
+        'tenant_id',
     ];
 
     protected function casts(): array
@@ -41,5 +43,10 @@ class Subject extends Model
     public function evaluations()
     {
         return $this->hasMany(DailyEvaluation::class);
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
     }
 }

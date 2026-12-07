@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Tenancy\TenantScoped;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,15 +11,18 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class FeePlan extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, TenantScoped;
 
     protected $fillable = [
         'name',
         'stage_id',
         'amount',
         'frequency',
+        'attendance_type',
         'description',
         'is_active',
+        'tenant_id',
+        'branch_id',
     ];
 
     protected function casts(): array
@@ -34,19 +38,18 @@ class FeePlan extends Model
         return $this->belongsTo(Stage::class);
     }
 
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
     public function invoices(): HasMany
     {
         return $this->hasMany(FeeInvoice::class);
     }
 
-    public function getFrequencyLabelAttribute(): string
+    public function subscriptions(): HasMany
     {
-        return match ($this->frequency) {
-            'monthly' => 'شهري',
-            'quarterly' => 'ربع سنوي',
-            'semi_annual' => 'نصف سنوي',
-            'annual' => 'سنوي',
-            default => $this->frequency,
-        };
+        return $this->hasMany(ChildSubscription::class);
     }
 }

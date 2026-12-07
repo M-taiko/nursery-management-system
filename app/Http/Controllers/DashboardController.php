@@ -13,21 +13,14 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
-        if ($user->hasRole('Admin')) {
-            $data = $this->dashboardService->getAdminDashboard();
-            return view('dashboard.admin', compact('data'));
-        }
-
-        if ($user->hasRole('Teacher')) {
-            $data = $this->dashboardService->getTeacherDashboard($user->id);
-            return view('dashboard.teacher', compact('data'));
-        }
-
         if ($user->hasRole('Parent')) {
-            $data = $this->dashboardService->getParentDashboard($user->id);
-            return view('dashboard.parent', compact('data'));
+            return view('dashboard.parent', ['data' => $this->dashboardService->getParentDashboard($user->id)]);
         }
 
-        return redirect()->route('login');
+        if ($user->hasAnyRole(['Teacher', 'Supervisor', 'Nurse', 'Driver'])) {
+            return view('dashboard.teacher', ['data' => $this->dashboardService->getTeacherDashboard($user->id)]);
+        }
+
+        return view('dashboard.admin', ['data' => $this->dashboardService->getAdminDashboard()]);
     }
 }

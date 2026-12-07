@@ -1,153 +1,59 @@
 @extends('layouts.app')
 
-@section('page-title', 'إضافة تقييم جديد')
+@section('title', 'تقييم جديد')
 
 @section('content')
-<div class="page-header mb-4" data-aos="fade-down">
-    <div class="d-flex align-items-center gap-3">
-        <a href="{{ route('teacher.evaluations.index') }}" class="btn btn-sm btn-outline-secondary">
-            <i class="bi bi-arrow-right"></i>
-        </a>
-        <div>
-            <h1 class="page-title"><i class="bi bi-clipboard-plus me-2 text-primary"></i>إضافة تقييم جديد</h1>
-        </div>
-    </div>
-</div>
+    <x-z.page-head title="تقييم جديد" desc="اختر الفصل ثم الطفل وسجل تقييم اليوم" />
 
-<div class="row justify-content-center">
-    <div class="col-lg-8">
-        <form action="{{ route('teacher.evaluations.store') }}" method="POST">
-            @csrf
+    <section class="z-section">
+        <div class="z-grid-main">
+            <x-z.card title="بيانات التقييم">
+                <form method="POST" action="{{ route('teacher.evaluations.store') }}" class="app-form-grid">
+                    @csrf
 
-            <div class="glass-card glass-card-no-hover mb-4" data-aos="fade-up">
-                <div class="card-header">
-                    <h6><i class="bi bi-person me-2 text-primary"></i>اختيار الطالب</h6>
-                </div>
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label">الفصل <span class="text-danger">*</span></label>
-                            <select name="classroom_id" id="classroom_id"
-                                    class="form-select @error('classroom_id') is-invalid @enderror"
-                                    onchange="this.form.submit()">
-                                <option value="">اختر الفصل...</option>
-                                @foreach($classrooms as $classroom)
-                                <option value="{{ $classroom->id }}" {{ request('classroom_id') == $classroom->id ? 'selected' : '' }}>
-                                    {{ $classroom->name }} — {{ $classroom->stage->name }}
-                                </option>
-                                @endforeach
-                            </select>
-                            @error('classroom_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
+                    <x-z.select label="الفصل" name="classroom_id" :options="$classrooms->mapWithKeys(fn ($c) => [$c->id => $c->name])->all()" :selected="old('classroom_id')" required />
+                    <x-z.select label="المادة" name="subject_id" :options="$subjects->mapWithKeys(fn ($s) => [$s->id => $s->name])->all()" :selected="old('subject_id')" required />
+                    <x-z.field label="التاريخ" name="evaluation_date" type="date" :value="old('evaluation_date', now()->toDateString())" required />
+                    <x-z.select label="الطفل" name="child_id" :options="$children->mapWithKeys(fn ($c) => [$c->id => $c->name])->all()" :selected="old('child_id')" placeholder="اختر الفصل أولاً" required />
+                    <x-z.select label="مستوى الفهم" name="understanding_level" :options="['excellent' => 'ممتاز', 'very_good' => 'جيد جداً', 'good' => 'جيد', 'average' => 'مقبول', 'needs_improvement' => 'يحتاج تحسين']" :selected="old('understanding_level', 'good')" required />
+                    <x-z.field label="نسبة الفهم %" name="comprehension_percentage" type="number" min="0" max="100" step="1" :value="old('comprehension_percentage', 80)" required />
+                    <x-z.textarea label="تقدم المنهج" name="curriculum_progress" :value="old('curriculum_progress')" class="app-col-span-2" />
+                    <x-z.select label="الواجب" name="homework" :options="['done' => 'أدى الواجب', 'partial' => 'أدى جزءاً', 'not_done' => 'لم يؤده']" :selected="old('homework', 'done')" />
+                    <x-z.select label="الأداء داخل الفصل" name="class_performance" :options="['excellent' => 'ممتاز', 'very_good' => 'جيد جداً', 'good' => 'جيد', 'average' => 'مقبول', 'needs_improvement' => 'يحتاج تحسين']" :selected="old('class_performance', 'good')" />
+                    <x-z.select label="السلوك" name="behavior" :options="['positive' => 'إيجابي', 'neutral' => 'محايد', 'negative' => 'سلبي']" :selected="old('behavior', 'positive')" />
+                    <x-z.textarea label="ملاحظات المعلم" name="teacher_notes" :value="old('teacher_notes')" />
 
-                        <div class="col-md-6">
-                            <label class="form-label">الطفل <span class="text-danger">*</span></label>
-                            <select name="child_id" id="child_id"
-                                    class="form-select @error('child_id') is-invalid @enderror" required
-                                    {{ $children->isEmpty() ? 'disabled' : '' }}>
-                                <option value="">اختر الطفل...</option>
-                                @foreach($children as $child)
-                                <option value="{{ $child->id }}" {{ old('child_id') == $child->id ? 'selected' : '' }}>
-                                    {{ $child->name }}
-                                </option>
-                                @endforeach
-                            </select>
-                            @if($children->isEmpty())
-                            <small class="text-muted">اختر الفصل أولاً لعرض الأطفال</small>
-                            @endif
-                            @error('child_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label">المادة <span class="text-danger">*</span></label>
-                            <select name="subject_id" id="subject_id"
-                                    class="form-select @error('subject_id') is-invalid @enderror" required>
-                                <option value="">اختر المادة...</option>
-                                @foreach($subjects as $subject)
-                                <option value="{{ $subject->id }}" {{ old('subject_id') == $subject->id ? 'selected' : '' }}>
-                                    {{ $subject->name }}
-                                </option>
-                                @endforeach
-                            </select>
-                            @error('subject_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label">تاريخ التقييم <span class="text-danger">*</span></label>
-                            <input type="date" name="evaluation_date" id="evaluation_date"
-                                   class="form-control @error('evaluation_date') is-invalid @enderror"
-                                   value="{{ old('evaluation_date', date('Y-m-d')) }}" required>
-                            @error('evaluation_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
+                    <div class="app-form-actions app-col-span-2">
+                        <button type="submit" class="z-btn"><i class="pi pi-check"></i><span>حفظ التقييم</span></button>
+                        <a class="z-btn z-btn-outlined" href="{{ route('teacher.evaluations.index') }}"><span>إلغاء</span></a>
                     </div>
-                </div>
-            </div>
+                </form>
+            </x-z.card>
 
-            <div class="glass-card glass-card-no-hover mb-4" data-aos="fade-up" data-aos-delay="50">
-                <div class="card-header">
-                    <h6><i class="bi bi-graph-up me-2 text-primary"></i>تفاصيل التقييم</h6>
-                </div>
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label">مستوى الفهم <span class="text-danger">*</span></label>
-                            <select name="understanding_level" id="understanding_level"
-                                    class="form-select @error('understanding_level') is-invalid @enderror" required>
-                                <option value="">اختر...</option>
-                                <option value="excellent"         {{ old('understanding_level') === 'excellent'         ? 'selected' : '' }}>ممتاز</option>
-                                <option value="very_good"         {{ old('understanding_level') === 'very_good'         ? 'selected' : '' }}>جيد جداً</option>
-                                <option value="good"              {{ old('understanding_level') === 'good'              ? 'selected' : '' }}>جيد</option>
-                                <option value="average"           {{ old('understanding_level') === 'average'           ? 'selected' : '' }}>مقبول</option>
-                                <option value="needs_improvement" {{ old('understanding_level') === 'needs_improvement' ? 'selected' : '' }}>يحتاج تحسين</option>
-                            </select>
-                            @error('understanding_level')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
+            <x-z.card title="أطفال الفصل" hint="حدد الفصل ثم اضغط تحديث لعرض أطفاله">
+                <form method="GET" class="z-toolbar" style="margin:0 0 12px">
+                    <select class="z-input z-input-sm" name="classroom_id" aria-label="الفصل">
+                        <option value="">{{ __('اختر فصلاً…') }}</option>
+                        @foreach ($classrooms as $classroom)
+                            <option value="{{ $classroom->id }}" @selected((string) $classroom->id === request('classroom_id'))>{{ $classroom->name }}</option>
+                        @endforeach
+                    </select>
+                    <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-users"></i><span>عرض الأطفال</span></button>
+                </form>
 
-                        <div class="col-md-6">
-                            <label class="form-label">نسبة الاستيعاب (%) <span class="text-danger">*</span></label>
-                            <div class="input-group">
-                                <input type="number" name="comprehension_percentage" id="comprehension_percentage"
-                                       class="form-control @error('comprehension_percentage') is-invalid @enderror"
-                                       min="0" max="100" value="{{ old('comprehension_percentage') }}" required>
-                                <span class="input-group-text">%</span>
+                @if ($children->isEmpty())
+                    <x-z.empty icon="pi-users" title="لا أطفال" hint="حدد فصلاً واضغط عرض الأطفال" />
+                @else
+                    <div class="z-ranked">
+                        @foreach ($children as $child)
+                            <div class="z-ranked-row">
+                                <span class="z-ranked-name"><span>{{ $child->name }}</span></span>
+                                <span class="z-ranked-pct z-num">{{ $child->age_label }}</span>
                             </div>
-                            @error('comprehension_percentage')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
-
-                        <div class="col-12">
-                            <label class="form-label">السلوك <span class="text-danger">*</span></label>
-                            <select name="behavior" id="behavior"
-                                    class="form-select @error('behavior') is-invalid @enderror" required>
-                                <option value="">اختر...</option>
-                                <option value="excellent"         {{ old('behavior') === 'excellent'         ? 'selected' : '' }}>ممتاز</option>
-                                <option value="very_good"         {{ old('behavior') === 'very_good'         ? 'selected' : '' }}>جيد جداً</option>
-                                <option value="good"              {{ old('behavior') === 'good'              ? 'selected' : '' }}>جيد</option>
-                                <option value="average"           {{ old('behavior') === 'average'           ? 'selected' : '' }}>مقبول</option>
-                                <option value="needs_improvement" {{ old('behavior') === 'needs_improvement' ? 'selected' : '' }}>يحتاج تحسين</option>
-                            </select>
-                            @error('behavior')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
-
-                        <div class="col-12">
-                            <label class="form-label">ملاحظات</label>
-                            <textarea name="notes" id="notes" rows="3"
-                                      class="form-control @error('notes') is-invalid @enderror"
-                                      placeholder="أي ملاحظات إضافية...">{{ old('notes') }}</textarea>
-                            @error('notes')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
+                        @endforeach
                     </div>
-                </div>
-            </div>
-
-            <div class="d-flex justify-content-between" data-aos="fade-up" data-aos-delay="100">
-                <a href="{{ route('teacher.evaluations.index') }}" class="btn btn-outline-secondary">
-                    <i class="bi bi-x-circle me-1"></i>إلغاء
-                </a>
-                <button type="submit" class="btn btn-primary" {{ $children->isEmpty() ? 'disabled' : '' }}>
-                    <i class="bi bi-check-circle me-1"></i>حفظ التقييم
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
+                @endif
+            </x-z.card>
+        </div>
+    </section>
 @endsection

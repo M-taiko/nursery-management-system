@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Tenancy\TenantScoped;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class DailyEvaluation extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, TenantScoped;
 
     protected $fillable = [
         'evaluation_date',
@@ -25,6 +26,8 @@ class DailyEvaluation extends Model
         'teacher_notes',
         'is_absent',
         'absence_reason',
+        'tenant_id',
+        'branch_id',
     ];
 
     protected function casts(): array
@@ -53,7 +56,7 @@ class DailyEvaluation extends Model
 
     public function scopeForDate($query, $date)
     {
-        return $query->where('evaluation_date', $date);
+        return $query->whereDate('evaluation_date', $date);
     }
 
     public function scopeForChild($query, $childId)
@@ -64,41 +67,5 @@ class DailyEvaluation extends Model
     public function scopeForTeacher($query, $teacherId)
     {
         return $query->where('teacher_id', $teacherId);
-    }
-
-    public function getUnderstandingLabelAttribute(): string
-    {
-        return match ($this->understanding_level) {
-            'excellent' => 'ممتاز',
-            'very_good' => 'جيد جداً',
-            'good' => 'جيد',
-            'average' => 'متوسط',
-            'needs_improvement' => 'يحتاج تحسين',
-            default => $this->understanding_level,
-        };
-    }
-
-    public function getBehaviorLabelAttribute(): string
-    {
-        return match ($this->behavior) {
-            'excellent' => 'ممتاز',
-            'very_good' => 'جيد جداً',
-            'good' => 'جيد',
-            'average' => 'متوسط',
-            'needs_improvement' => 'يحتاج تحسين',
-            default => $this->behavior,
-        };
-    }
-
-    public function getPerformanceLabelAttribute(): string
-    {
-        return match ($this->class_performance) {
-            'excellent' => 'ممتاز',
-            'very_good' => 'جيد جداً',
-            'good' => 'جيد',
-            'average' => 'متوسط',
-            'needs_improvement' => 'يحتاج تحسين',
-            default => $this->class_performance,
-        };
     }
 }

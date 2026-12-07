@@ -1,0 +1,44 @@
+@props([
+    'label',
+    'name',
+    'options' => [],
+    'selected' => null,
+    'required' => false,
+    'placeholder' => null,
+    'hint' => null,
+    'icon' => null,
+])
+
+@php
+    $old = old($name, $selected);
+    $error = isset($errors) ? $errors->has($name) : false;
+@endphp
+
+<div class="app-field">
+    <label class="app-field-label" for="f-{{ $name }}">{{ $label }}@if ($required)<span class="app-req">*</span>@endif</label>
+    @if ($icon)
+        <div class="z-field"><i class="pi {{ $icon }}"></i>
+    @endif
+    <select
+        id="f-{{ $name }}"
+        name="{{ $name }}"
+        @required($required)
+        {{ $attributes->class(['z-input' => true, 'z-input-fluid' => true, 'is-invalid' => $error]) }}
+    >
+        @if ($placeholder)
+            <option value="" @if ($old === null || $old === '') selected @endif>{{ $placeholder }}</option>
+        @endif
+        @foreach ($options as $optionValue => $optionLabel)
+            <option value="{{ $optionValue }}" @selected($old !== null && (string) $old === (string) $optionValue)>{{ $optionLabel }}</option>
+        @endforeach
+        @isset($optionsSlot)
+            {{ $optionsSlot }}
+        @endisset
+    </select>
+    @if ($icon)</div>@endif
+    @if ($error && isset($errors))
+        <p class="app-field-error"><i class="pi pi-times-circle"></i>{{ $errors->first($name) }}</p>
+    @elseif ($hint)
+        <p class="app-field-hint">{{ $hint }}</p>
+    @endif
+</div>

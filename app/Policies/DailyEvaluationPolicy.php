@@ -4,63 +4,39 @@ namespace App\Policies;
 
 use App\Models\DailyEvaluation;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class DailyEvaluationPolicy
 {
-    /**
-     * Determine whether the user can view any models.
-     */
     public function viewAny(User $user): bool
     {
-        return false;
+        return $user->can('view evaluations');
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
     public function view(User $user, DailyEvaluation $dailyEvaluation): bool
     {
-        return false;
+        if ($user->hasRole(['Admin', 'Manager', 'Accountant'])) {
+            return true;
+        }
+
+        if ($dailyEvaluation->teacher_id === $user->id) {
+            return true;
+        }
+
+        return $user->hasRole('Parent') && $dailyEvaluation->child?->parent_id === $user->id;
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
     public function create(User $user): bool
     {
-        return false;
+        return $user->can('record evaluations');
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
     public function update(User $user, DailyEvaluation $dailyEvaluation): bool
     {
-        return false;
+        return $user->hasRole('Admin') || $dailyEvaluation->teacher_id === $user->id;
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
     public function delete(User $user, DailyEvaluation $dailyEvaluation): bool
     {
-        return false;
-    }
-
-    /**
-     * Determine whether the user can restore the model.
-     */
-    public function restore(User $user, DailyEvaluation $dailyEvaluation): bool
-    {
-        return false;
-    }
-
-    /**
-     * Determine whether the user can permanently delete the model.
-     */
-    public function forceDelete(User $user, DailyEvaluation $dailyEvaluation): bool
-    {
-        return false;
+        return $user->hasRole('Admin');
     }
 }

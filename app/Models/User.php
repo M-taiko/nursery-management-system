@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Auditing\Auditable;
+use App\Tenancy\TenantScoped;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
@@ -12,7 +14,7 @@ use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable, HasRoles, SoftDeletes;
+    use HasFactory, Notifiable, HasRoles, TenantScoped, Auditable;
 
     protected $fillable = [
         'name',
@@ -21,6 +23,13 @@ class User extends Authenticatable
         'avatar',
         'password',
         'is_active',
+        'tenant_id',
+        'branch_id',
+        'is_super_admin',
+        'job_title',
+        'hire_date',
+        'base_salary',
+        'national_id',
     ];
 
     protected $hidden = [
@@ -34,7 +43,20 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'is_super_admin' => 'boolean',
+            'hire_date' => 'date',
+            'base_salary' => 'decimal:2',
         ];
+    }
+
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
     // Parent: children
@@ -77,11 +99,48 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
+    public function leaves(): HasMany
+    {
+        return $this->hasMany(Leave::class);
+    }
+
+    public function staffAttendances(): HasMany
+    {
+        return $this->hasMany(StaffAttendance::class);
+    }
+
+    public function penalties(): HasMany
+    {
+        return $this->hasMany(Penalty::class);
+    }
+
+    public function payrollPayments(): HasMany
+    {
+        return $this->hasMany(PayrollPayment::class);
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
+    public function getIsStaffAttribute(): bool
+    {
+        return $this->job_title !== null
+            || $this->hasAnyRole(['Admin', 'Teacher', 'Supervisor', 'Accountant', 'Nurse', 'Driver']);
+    }
+
     public function getAvatarUrlAttribute(): string
     {
         if ($this->avatar) {
             return Storage::disk('public')->url($this->avatar);
         }
-        return 'https://ui-avatars.com/api/?name=' . urlencode($this->name) . '&background=6366f1&color=fff';
+
+        return 'https://ui-avatars.com/api/?name=' . urlencode($this->name) . '&background=1d4ed8&color=fff&size=128';
+    }
+
+    public function getInitialsAttribute(): string
+    {
+        return mb_strtoupper(mb_substr($this->name, 0, 1));
     }
 }

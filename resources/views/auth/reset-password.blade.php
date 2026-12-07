@@ -1,48 +1,49 @@
 <x-guest-layout>
-    <h4 class="fw-bold mb-1 text-center">إعادة تعيين كلمة المرور</h4>
-    <p class="text-muted text-center small mb-4">أدخل كلمة المرور الجديدة</p>
-
-    <form method="POST" action="{{ route('password.store') }}">
-        @csrf
-        <input type="hidden" name="token" value="{{ $request->route('token') }}">
-
-        <div class="mb-3">
-            <label for="email" class="form-label">البريد الإلكتروني</label>
-            <div class="input-group">
-                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-                <input id="email" type="email" name="email" value="{{ old('email', $request->email) }}"
-                       class="form-control @error('email') is-invalid @enderror"
-                       required autofocus>
-            </div>
-            @error('email')
-            <div class="invalid-feedback d-block">{{ $message }}</div>
-            @enderror
-        </div>
-
-        <div class="mb-3">
-            <label for="password" class="form-label">كلمة المرور الجديدة</label>
-            <div class="input-group">
-                <span class="input-group-text"><i class="bi bi-lock"></i></span>
-                <input id="password" type="password" name="password"
-                       class="form-control @error('password') is-invalid @enderror"
-                       required autocomplete="new-password" placeholder="••••••••">
-            </div>
-            @error('password')
-            <div class="invalid-feedback d-block">{{ $message }}</div>
-            @enderror
-        </div>
-
-        <div class="mb-4">
-            <label for="password_confirmation" class="form-label">تأكيد كلمة المرور</label>
-            <div class="input-group">
-                <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
-                <input id="password_confirmation" type="password" name="password_confirmation"
-                       class="form-control" required autocomplete="new-password" placeholder="••••••••">
+    <div class="app-auth-card">
+        <div class="app-auth-brand">
+            <img src="{{ asset('images/logo.jpg') }}" alt="نظام إدارة الحضانات">
+            <div>
+                <h2>كلمة مرور جديدة</h2>
+                <p>اختر كلمة مرور قوية لحسابك</p>
             </div>
         </div>
 
-        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
-            <i class="bi bi-check-circle me-2"></i>إعادة تعيين كلمة المرور
-        </button>
-    </form>
+        <form method="POST" action="{{ route('password.store') }}">
+            @csrf
+
+            <input type="hidden" name="token" value="{{ $request->route('token') }}">
+
+            <div class="app-field">
+                <label class="app-field-label" for="email">البريد الإلكتروني <b class="app-req">*</b></label>
+                <div class="z-field">
+                    <i class="pi pi-envelope"></i>
+                    <input class="z-input @error('email') app-input-bad @enderror" id="email" type="email" name="email" value="{{ old('email', $request->email) }}" required autofocus autocomplete="username" placeholder="you@example.com" dir="ltr">
+                </div>
+                @error('email')<small class="app-field-error">{{ $message }}</small>@enderror
+            </div>
+
+            <div class="app-field">
+                <label class="app-field-label" for="password">كلمة المرور الجديدة <b class="app-req">*</b></label>
+                <div class="z-field">
+                    <i class="pi pi-lock"></i>
+                    <input class="z-input @error('password') app-input-bad @enderror" id="password" type="password" name="password" required autocomplete="new-password" placeholder="••••••••">
+                </div>
+                @error('password')<small class="app-field-error">{{ $message }}</small>@enderror
+            </div>
+
+            <div class="app-field">
+                <label class="app-field-label" for="password_confirmation">تأكيد كلمة المرور <b class="app-req">*</b></label>
+                <div class="z-field">
+                    <i class="pi pi-lock"></i>
+                    <input class="z-input" id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password" placeholder="••••••••">
+                </div>
+            </div>
+
+            <button type="submit" class="z-btn app-btn-block" style="margin-top:8px">
+                <i class="pi pi-key"></i><span>إعادة تعيين كلمة المرور</span>
+            </button>
+        </form>
+    </div>
+
+    <p class="app-auth-alt"><a class="z-link" href="{{ route('login') }}">العودة لتسجيل الدخول</a></p>
 </x-guest-layout>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Tenancy\TenantScoped;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Stage extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, TenantScoped;
 
     protected $fillable = [
         'name',
@@ -19,6 +20,7 @@ class Stage extends Model
         'age_to',
         'monthly_fee',
         'is_active',
+        'tenant_id',
     ];
 
     protected function casts(): array
@@ -26,6 +28,8 @@ class Stage extends Model
         return [
             'monthly_fee' => 'decimal:2',
             'is_active' => 'boolean',
+            'age_from' => 'integer',
+            'age_to' => 'integer',
         ];
     }
 
@@ -49,8 +53,18 @@ class Stage extends Model
         return $this->hasMany(FeePlan::class);
     }
 
+    public function skills(): HasMany
+    {
+        return $this->hasMany(Skill::class);
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
     public function getAgeRangeAttribute(): string
     {
-        return "{$this->age_from} - {$this->age_to} سنة";
+        return __('stages.age_range', ['from' => $this->age_from, 'to' => $this->age_to]);
     }
 }

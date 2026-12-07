@@ -1,209 +1,157 @@
 @extends('layouts.app')
 
-@section('page-title', 'لوحة تحكم الإدارة')
+@section('title', 'لوحة التحكم')
 
 @section('content')
-<!-- Page Header -->
-<div class="page-header mb-4" data-aos="fade-down">
-    <h2 class="page-title">
-        <i class="bi bi-speedometer2 me-2"></i>
-        لوحة تحكم الإدارة
-    </h2>
-    <p class="page-subtitle">مرحباً {{ auth()->user()->name }}، إليك ملخص النظام اليوم</p>
-</div>
+    <x-z.page-head title="لوحة التحكم" :desc="tenant()?->name . ' · ' . now()->translatedFormat('l d F Y')" />
 
-<!-- Stats Cards -->
-<div class="row g-3 mb-4">
-    <!-- Total Children -->
-    <div class="col-md-4 col-xl-2">
-        <div class="stat-card" data-aos="zoom-in" data-aos-delay="0">
-            <div class="stat-icon bg-primary">
-                <i class="bi bi-people"></i>
+    @if (! empty($data['attention']))
+        <section class="z-section">
+            <div><h2>{{ __('يحتاج انتباهك') }}</h2><p class="z-section-hint">{{ __('أهم بنود اليوم التي تحتاج متابعة') }}</p></div>
+            <div class="z-attention-grid">
+                @foreach ($data['attention'] as $item)
+                    <a class="z-attention tone-{{ ['overdue' => 'rose', 'expiring' => 'amber', 'absent_today' => 'violet', 'not_recorded' => 'sky'][$item['key']] ?? 'sky' }}" href="{{ $item['route'] }}">
+                        <span class="z-attention-chip"><i class="pi {{ ['overdue' => 'pi-exclamation-triangle', 'expiring' => 'pi-calendar-clock', 'absent_today' => 'pi-times-circle', 'not_recorded' => 'pi-clipboard'][$item['key']] ?? 'pi-bell' }}"></i></span>
+                        <span class="z-attention-body">
+                            <span class="z-attention-label">
+                                {{ ['overdue' => 'فواتير متأخرة', 'expiring' => 'اشتراكات تنتهي خلال 30 يوماً', 'absent_today' => 'غائبون اليوم', 'not_recorded' => 'حضور لم يُسجل'][$item['key']] ?? $item['key'] }}
+                                @isset($item['amount'])<span class="z-num">· {{ money($item['amount']) }}</span>@endisset
+                            </span>
+                            <span class="z-attention-value">{{ $item['count'] }}</span>
+                        </span>
+                        <i class="pi pi-arrow-left z-attention-arrow"></i>
+                    </a>
+                @endforeach
             </div>
-            <div class="stat-content">
-                <h3 class="stat-value" x-data="{ count: 0 }" x-init="() => {
-                    let target = {{ $data['total_children'] }};
-                    let interval = setInterval(() => {
-                        if (count < target) {
-                            count++;
-                        } else {
-                            clearInterval(interval);
-                        }
-                    }, target > 50 ? 10 : 30);
-                }" x-text="count"></h3>
-                <p class="stat-label">الأطفال</p>
+        </section>
+    @endif
+
+    <section class="z-section">
+        <div><h2>{{ __('نظرة اليوم') }}</h2><p class="z-section-hint">{{ __('الأطفال والحضور الآن') }}</p></div>
+        <div class="z-kpi-grid">
+            <x-z.kpi label="أطفال نشطون" :value="$data['children_total']" tone="blue" icon="pi-users" />
+            <x-z.kpi label="حاضرون اليوم" :value="$data['children_present']" tone="emerald" icon="pi-check-circle" :foot="$data['children_inside'] . ' داخل الروضة الآن'" />
+            <x-z.kpi label="غائبون اليوم" :value="$data['children_absent']" tone="rose" icon="pi-times-circle" />
+            <x-z.kpi label="الفصول" :value="$data['classrooms_total']" tone="violet" icon="pi-objects-column" />
+            <x-z.kpi label="المعلمون" :value="$data['teachers_total']" tone="teal" icon="pi-user" />
+            <x-z.kpi label="أولياء الأمور" :value="$data['parents_total']" tone="sky" icon="pi-users" />
+            <x-z.kpi label="اشتراكات نشطة" :value="$data['active_subscriptions']" tone="emerald" icon="pi-verified" :foot="$data['expiring_subscriptions'] . ' تنتهي قريباً'" />
+            <x-z.kpi label="حوادث هذا الشهر" :value="$data['incidents_this_month']" tone="amber" icon="pi-shield" />
+        </div>
+    </section>
+
+    <section class="z-section">
+        <div class="z-section-head">
+            <div><h2>{{ __('الحركة المالية') }}</h2><p class="z-section-hint">{{ __('آخر 12 شهراً') }}</p></div>
+            <div class="z-card-actions">
+                <span class="z-tag z-tag-good"><i class="pi pi-circle-fill"></i>مقبوضات</span>
+                <span class="z-tag z-tag-bad"><i class="pi pi-circle-fill"></i>مصروفات</span>
             </div>
         </div>
-    </div>
+        <div class="z-grid-main">
+            <x-z.card>
+                <div class="z-chart z-chart--h80" data-zad-height="320"
+                     data-zad-labels="{{ json_encode($data['money_labels']) }}"
+                     data-zad-lines=' {!! json_encode([["color" => "#00bc7d", "values" => $data['money_in'], "fill" => 0.35, "width" => 2.5], ["color" => "#ff2056", "values" => $data['money_out'], "fill" => 0.25, "width" => 2.5]]) !!} '>
+                </div>
+            </x-z.card>
 
-    <!-- Total Teachers -->
-    <div class="col-md-4 col-xl-2">
-        <div class="stat-card" data-aos="zoom-in" data-aos-delay="100">
-            <div class="stat-icon bg-success">
-                <i class="bi bi-person-badge"></i>
-            </div>
-            <div class="stat-content">
-                <h3 class="stat-value" x-data="{ count: 0 }" x-init="() => {
-                    let target = {{ $data['total_teachers'] }};
-                    let interval = setInterval(() => {
-                        if (count < target) {
-                            count++;
-                        } else {
-                            clearInterval(interval);
-                        }
-                    }, target > 50 ? 10 : 30);
-                }" x-text="count"></h3>
-                <p class="stat-label">المدرسين</p>
-            </div>
+            <x-z.card title="المؤشرات المالية">
+                <div class="z-kpi-grid">
+                    <x-z.kpi label="إجمالي المقبوضات" :value="compact_number($data['revenue_total'])" :unit="tenant()->currency" :exact="money($data['revenue_total'])" tone="emerald" icon="pi-money-bill" />
+                    <x-z.kpi label="محصل هذا الشهر" :value="compact_number($data['collected_this_month'])" :unit="tenant()->currency" :exact="money($data['collected_this_month'])" tone="teal" icon="pi-wallet" />
+                    <x-z.kpi label="إجمالي المصروفات" :value="compact_number($data['expenses_total'])" :unit="tenant()->currency" :exact="money($data['expenses_total'])" tone="rose" icon="pi-arrow-up-right" />
+                    <x-z.kpi label="صافي النتيجة" :value="compact_number($data['net_result'])" :unit="tenant()->currency" :exact="money($data['net_result'])" :tone="$data['net_result'] >= 0 ? 'violet' : 'red'" icon="pi-chart-line" />
+                    <x-z.kpi label="مستحق غير محصل" :value="compact_number($data['due_amount'])" :unit="tenant()->currency" :exact="money($data['due_amount'])" tone="amber" icon="pi-clock" />
+                    <x-z.kpi label="متأخرات" :value="compact_number($data['overdue_amount'])" :unit="tenant()->currency" :exact="money($data['overdue_amount'])" :foot="$data['overdue_invoices'] . ' فاتورة'" tone="red" icon="pi-exclamation-triangle" />
+                </div>
+            </x-z.card>
         </div>
-    </div>
+    </section>
 
-    <!-- Total Parents -->
-    <div class="col-md-4 col-xl-2">
-        <div class="stat-card" data-aos="zoom-in" data-aos-delay="200">
-            <div class="stat-icon bg-info">
-                <i class="bi bi-people-fill"></i>
-            </div>
-            <div class="stat-content">
-                <h3 class="stat-value" x-data="{ count: 0 }" x-init="() => {
-                    let target = {{ $data['total_parents'] }};
-                    let interval = setInterval(() => {
-                        if (count < target) {
-                            count++;
-                        } else {
-                            clearInterval(interval);
-                        }
-                    }, target > 50 ? 10 : 30);
-                }" x-text="count"></h3>
-                <p class="stat-label">أولياء الأمور</p>
-            </div>
+    <section class="z-section">
+        <div class="z-grid-main">
+            <x-z.card title="آخر المدفوعات" hint="أحدث تحصيلات الفواتير">
+                @if ($data['recent_payments']->isEmpty())
+                    <x-z.empty icon="pi-money-bill" title="لا مدفوعات بعد" />
+                @else
+                    <div class="z-table-scroll">
+                        <table class="z-table">
+                            <tbody>
+                                @foreach ($data['recent_payments'] as $payment)
+                                    <tr>
+                                        <td>
+                                            <div class="app-person-cell">
+                                                <span class="app-avatar-sm">{{ $payment->feeInvoice->child?->initials }}</span>
+                                                <div>
+                                                    <span>{{ $payment->feeInvoice->child?->name }}</span>
+                                                    <small class="app-muted z-num">{{ $payment->payment_date->format('Y-m-d') }} · {{ label($payment->payment_method) }}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="is-num z-num" style="color:var(--z-good-text);font-weight:700">{{ money($payment->amount) }}</td>
+                                        <td class="is-actions">
+                                            <a class="z-btn z-btn-sm z-btn-outlined" href="{{ route('admin.fees.show', $payment->feeInvoice) }}"><i class="pi pi-receipt"></i></a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </x-z.card>
+
+            <x-z.card title="توزيع الأطفال على الفصول">
+                <div class="z-ranked">
+                    @forelse ($data['classroom_distribution'] as $classroom)
+                        @php($percent = $data['children_total'] > 0 ? round($classroom->children_count / $data['children_total'] * 100) : 0)
+                        <div class="z-ranked-row">
+                            <span class="z-ranked-name">
+                                <span>{{ $classroom->name }}</span>
+                                <span class="z-mute z-num">{{ $classroom->children_count }} طفلاً</span>
+                            </span>
+                            <span class="z-ranked-pct">{{ $percent }}%</span>
+                            <div class="z-ranked-bar"><i style="width:{{ $percent }}%"></i></div>
+                        </div>
+                    @empty
+                        <x-z.empty icon="pi-objects-column" title="لا فصول" />
+                    @endforelse
+                </div>
+            </x-z.card>
         </div>
-    </div>
+    </section>
 
-    <!-- Total Revenue -->
-    <div class="col-md-4 col-xl-2">
-        <div class="stat-card" data-aos="zoom-in" data-aos-delay="300">
-            <div class="stat-icon bg-warning">
-                <i class="bi bi-cash-stack"></i>
-            </div>
-            <div class="stat-content">
-                <h3 class="stat-value">{{ number_format($data['total_revenue'], 0) }}</h3>
-                <p class="stat-label">ج.م الإيرادات</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- Pending Invoices -->
-    <div class="col-md-4 col-xl-2">
-        <div class="stat-card" data-aos="zoom-in" data-aos-delay="400">
-            <div class="stat-icon bg-secondary">
-                <i class="bi bi-clock-history"></i>
-            </div>
-            <div class="stat-content">
-                <h3 class="stat-value">{{ $data['pending_invoices'] }}</h3>
-                <p class="stat-label">فواتير معلقة</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- Overdue Invoices -->
-    <div class="col-md-4 col-xl-2">
-        <div class="stat-card" data-aos="zoom-in" data-aos-delay="500">
-            <div class="stat-icon bg-danger">
-                <i class="bi bi-exclamation-triangle"></i>
-            </div>
-            <div class="stat-content">
-                <h3 class="stat-value">{{ $data['overdue_invoices'] }}</h3>
-                <p class="stat-label">فواتير متأخرة</p>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Recent Data -->
-<div class="row g-4">
-    <!-- Recent Evaluations -->
-    <div class="col-lg-6">
-        <div class="glass-card" data-aos="fade-up" data-aos-delay="100">
-            <div class="card-header">
-                <h5><i class="bi bi-clipboard-check"></i> أحدث التقييمات</h5>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-glass mb-0">
+    <section class="z-section">
+        <div><h2>{{ __('آخر التقييمات') }}</h2><p class="z-section-hint">{{ __('تقييمات المعلمين اليومية') }}</p></div>
+        <div class="z-table-wrap">
+            @if ($data['recent_evaluations']->isEmpty())
+                <x-z.empty icon="pi-star" title="لا تقييمات بعد" />
+            @else
+                <div class="z-table-scroll">
+                    <table class="z-table">
                         <thead>
                             <tr>
-                                <th>الطفل</th>
-                                <th>المادة</th>
-                                <th>المستوى</th>
-                                <th>التاريخ</th>
+                                <th>{{ __('الطفل') }}</th>
+                                <th>{{ __('المادة') }}</th>
+                                <th>{{ __('التقييم') }}</th>
+                                <th>{{ __('التاريخ') }}</th>
+                                <th>{{ __('المعلم') }}</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse($data['recent_evaluations'] as $eval)
-                            <tr>
-                                <td>{{ $eval->child->name }}</td>
-                                <td>{{ $eval->subject->name }}</td>
-                                <td><span class="badge-level {{ $eval->understanding_level }}">{{ $eval->understanding_label }}</span></td>
-                                <td>{{ $eval->evaluation_date->format('Y-m-d') }}</td>
-                            </tr>
-                            @empty
-                            <tr>
-                                <td colspan="4" class="text-center text-muted py-4">
-                                    <div class="empty-state">
-                                        <i class="bi bi-clipboard2-x"></i>
-                                        <p>لا توجد تقييمات حتى الآن</p>
-                                    </div>
-                                </td>
-                            </tr>
-                            @endforelse
+                            @foreach ($data['recent_evaluations'] as $evaluation)
+                                <tr>
+                                    <td>{{ $evaluation->child?->name }}</td>
+                                    <td>{{ $evaluation->subject?->name ?? '—' }}</td>
+                                    <td><x-z.status :value="$evaluation->understanding_level" /></td>
+                                    <td class="z-num">{{ $evaluation->evaluation_date->format('Y-m-d') }}</td>
+                                    <td>{{ $evaluation->teacher?->name }}</td>
+                                </tr>
+                            @endforeach
                         </tbody>
                     </table>
                 </div>
-            </div>
+            @endif
         </div>
-    </div>
-
-    <!-- Recent Payments -->
-    <div class="col-lg-6">
-        <div class="glass-card" data-aos="fade-up" data-aos-delay="200">
-            <div class="card-header">
-                <h5><i class="bi bi-cash"></i> أحدث المدفوعات</h5>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-glass mb-0">
-                        <thead>
-                            <tr>
-                                <th>رقم الإيصال</th>
-                                <th>المبلغ</th>
-                                <th>الطريقة</th>
-                                <th>التاريخ</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($data['recent_payments'] as $payment)
-                            <tr>
-                                <td>{{ $payment->receipt_number }}</td>
-                                <td>{{ number_format($payment->amount, 2) }} ج.م</td>
-                                <td>{{ $payment->payment_method_label }}</td>
-                                <td>{{ $payment->payment_date->format('Y-m-d') }}</td>
-                            </tr>
-                            @empty
-                            <tr>
-                                <td colspan="4" class="text-center text-muted py-4">
-                                    <div class="empty-state">
-                                        <i class="bi bi-cash-stack"></i>
-                                        <p>لا توجد مدفوعات حتى الآن</p>
-                                    </div>
-                                </td>
-                            </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+    </section>
 @endsection

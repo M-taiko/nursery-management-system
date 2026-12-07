@@ -2,53 +2,25 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
+use App\Models\FeeInvoice;
 
-class InvoiceOverdueNotification extends Notification
+class InvoiceOverdueNotification extends ParentNotification
 {
-    use Queueable;
+    public function __construct(public FeeInvoice $invoice) {}
 
-    /**
-     * Create a new notification instance.
-     */
-    public function __construct()
+    public function kind(): string
     {
-        //
+        return 'invoice_overdue';
     }
 
-    /**
-     * Get the notification's delivery channels.
-     *
-     * @return array<int, string>
-     */
-    public function via(object $notifiable): array
-    {
-        return ['mail'];
-    }
-
-    /**
-     * Get the mail representation of the notification.
-     */
-    public function toMail(object $notifiable): MailMessage
-    {
-        return (new MailMessage)
-            ->line('The introduction to the notification.')
-            ->action('Notification Action', url('/'))
-            ->line('Thank you for using our application!');
-    }
-
-    /**
-     * Get the array representation of the notification.
-     *
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
+    public function payload(): array
     {
         return [
-            //
+            'child' => $this->invoice->child->name,
+            'invoice' => $this->invoice->invoice_number,
+            'remaining' => (string) $this->invoice->remaining_amount,
+            'due' => $this->invoice->due_date->toDateString(),
+            'route' => route('parent.invoices.show', $this->invoice),
         ];
     }
 }

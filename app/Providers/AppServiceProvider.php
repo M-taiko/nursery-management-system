@@ -2,16 +2,17 @@
 
 namespace App\Providers;
 
-use App\Models\BehaviorRecord;
 use App\Models\Child;
 use App\Models\ChildPhoto;
 use App\Models\DailyEvaluation;
 use App\Models\FeeInvoice;
+use App\Models\BehaviorRecord;
 use App\Policies\BehaviorRecordPolicy;
 use App\Policies\ChildPhotoPolicy;
 use App\Policies\ChildPolicy;
 use App\Policies\DailyEvaluationPolicy;
 use App\Policies\FeeInvoicePolicy;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -27,7 +28,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        //
+        $this->app->singleton(\App\Tenancy\TenantContext::class);
     }
 
     public function boot(): void
@@ -35,5 +36,11 @@ class AppServiceProvider extends ServiceProvider
         foreach ($this->policies as $model => $policy) {
             Gate::policy($model, $policy);
         }
+
+        // Platform owners pass every gate; they still see only what they query.
+        Gate::before(fn ($user, string $ability) => $user->is_super_admin ? true : null);
+
+        Paginator::defaultView('pagination::zad');
+        Paginator::defaultSimpleView('pagination::zad');
     }
 }

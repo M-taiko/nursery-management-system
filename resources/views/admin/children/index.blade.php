@@ -1,213 +1,107 @@
 @extends('layouts.app')
 
-@section('page-title', 'إدارة الأطفال')
+@section('title', 'الأطفال')
 
 @section('content')
-<div class="page-header d-flex align-items-center justify-content-between mb-4" data-aos="fade-down">
-    <div>
-        <h1 class="page-title"><i class="bi bi-people-fill me-2 text-primary"></i>إدارة الأطفال</h1>
-        <p class="page-subtitle">عرض وإدارة جميع الأطفال المسجلين في الحضانة</p>
-    </div>
-    <a href="{{ route('admin.children.create') }}" class="btn btn-primary">
-        <i class="bi bi-plus-circle me-1"></i>إضافة طفل
-    </a>
-</div>
+    <x-z.page-head title="الأطفال" desc="ملفات الأطفال المسجلين في {{ current_branch()?->name ?? tenant()?->name }}">
+        <x-slot:actions>
+            <a class="z-btn" href="{{ route('admin.children.create') }}"><i class="pi pi-plus"></i><span>إضافة طفل</span></a>
+        </x-slot:actions>
+    </x-z.page-head>
 
-<!-- Filters Card -->
-<div class="glass-card glass-card-no-hover mb-4" data-aos="fade-up" data-aos-delay="50">
-    <div class="card-body">
-        <form method="GET" action="{{ route('admin.children.index') }}">
-            <div class="row g-3 align-items-end">
-                <div class="col-md-3 col-6">
-                    <label class="form-label">بحث بالاسم</label>
-                    <div class="input-group">
-                        <span class="input-group-text"><i class="bi bi-search"></i></span>
-                        <input type="text" name="search" class="form-control"
-                               placeholder="اسم الطفل..." value="{{ request('search') }}">
-                    </div>
+    <section class="z-section">
+        <div class="z-table-wrap">
+            <form method="GET" class="z-toolbar">
+                <div class="z-field">
+                    <i class="pi pi-search"></i>
+                    <input class="z-input z-input-sm" type="text" name="search" value="{{ request('search') }}" placeholder="اسم الطفل أو الرقم القومي…">
                 </div>
-                <div class="col-md-3 col-6">
-                    <label class="form-label">المرحلة</label>
-                    <select name="stage_id" class="form-select">
-                        <option value="">جميع المراحل</option>
-                        @foreach($stages as $stage)
-                        <option value="{{ $stage->id }}" {{ request('stage_id') == $stage->id ? 'selected' : '' }}>
-                            {{ $stage->name }}
-                        </option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-3 col-6">
-                    <label class="form-label">الفصل</label>
-                    <select name="classroom_id" class="form-select">
-                        <option value="">جميع الفصول</option>
-                        @foreach($classrooms as $classroom)
-                        <option value="{{ $classroom->id }}" {{ request('classroom_id') == $classroom->id ? 'selected' : '' }}>
-                            {{ $classroom->name }}
-                        </option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-2 col-6">
-                    <label class="form-label">الحالة</label>
-                    <select name="status" class="form-select">
-                        <option value="">الكل</option>
-                        <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>نشط</option>
-                        <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>غير نشط</option>
-                        <option value="graduated" {{ request('status') === 'graduated' ? 'selected' : '' }}>متخرج</option>
-                    </select>
-                </div>
-                <div class="col-md-1 col-12">
-                    <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-primary flex-fill">
-                            <i class="bi bi-search"></i>
-                        </button>
-                        @if(request()->hasAny(['search','stage_id','classroom_id','status']))
-                        <a href="{{ route('admin.children.index') }}" class="btn btn-secondary">
-                            <i class="bi bi-x"></i>
-                        </a>
-                        @endif
-                    </div>
-                </div>
-            </div>
-        </form>
-    </div>
-</div>
+                <select class="z-input z-input-sm" name="stage_id" aria-label="المرحلة">
+                    <option value="">{{ __('جميع المراحل') }}</option>
+                    @foreach ($stages as $stage)
+                        <option value="{{ $stage->id }}" @selected(request('stage_id') == $stage->id)>{{ $stage->name }}</option>
+                    @endforeach
+                </select>
+                <select class="z-input z-input-sm" name="classroom_id" aria-label="الفصل">
+                    <option value="">{{ __('جميع الفصول') }}</option>
+                    @foreach ($classrooms as $classroom)
+                        <option value="{{ $classroom->id }}" @selected(request('classroom_id') == $classroom->id)>{{ $classroom->name }}</option>
+                    @endforeach
+                </select>
+                <select class="z-input z-input-sm" name="status" aria-label="الحالة">
+                    <option value="">{{ __('كل الحالات') }}</option>
+                    @foreach (['active' => 'نشط', 'inactive' => 'غير نشط', 'graduated' => 'متخرج', 'withdrawn' => 'منسحب'] as $value => $optionLabel)
+                        <option value="{{ $value }}" @selected(request('status') === $value)>{{ $optionLabel }}</option>
+                    @endforeach
+                </select>
+                <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-filter"></i><span>تصفية</span></button>
+                @if (request()->hasAny(['search', 'stage_id', 'classroom_id', 'status']))
+                    <a class="z-btn z-btn-sm z-btn-text" href="{{ route('admin.children.index') }}"><i class="pi pi-times"></i><span>مسح</span></a>
+                @endif
+                <span class="z-spacer"></span>
+                <span class="z-badge">{{ $children->total() }}</span>
+            </form>
 
-<!-- Children Table -->
-<div class="glass-card glass-card-no-hover" data-aos="fade-up" data-aos-delay="100">
-    <div class="card-header">
-        <h6><i class="bi bi-people me-2"></i>قائمة الأطفال</h6>
-        <span class="badge bg-primary rounded-pill">{{ $children->total() }} طفل</span>
-    </div>
-
-    <!-- Desktop Table -->
-    <div class="table-responsive d-none d-md-block">
-        <table class="table table-modern mb-0">
-            <thead>
-                <tr>
-                    <th>الطفل</th>
-                    <th>العمر</th>
-                    <th>المرحلة / الفصل</th>
-                    <th>ولي الأمر</th>
-                    <th>الحالة</th>
-                    <th class="text-center">الإجراءات</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($children as $child)
-                <tr>
-                    <td>
-                        <div class="d-flex align-items-center gap-3">
-                            <img src="{{ $child->photo_url }}" alt="{{ $child->name }}"
-                                 class="rounded-circle" style="width:42px;height:42px;object-fit:cover;border:2px solid var(--glass-border)">
-                            <div>
-                                <div class="fw-600 text-primary-emphasis">{{ $child->name }}</div>
-                                @if($child->national_id)
-                                <small class="text-muted">{{ $child->national_id }}</small>
-                                @endif
-                            </div>
-                        </div>
-                    </td>
-                    <td>
-                        <span class="fw-500">{{ $child->age }}</span>
-                        <small class="text-muted"> سنة</small>
-                    </td>
-                    <td>
-                        <div>{{ $child->stage->name }}</div>
-                        <small class="text-muted">{{ $child->classroom->name }}</small>
-                    </td>
-                    <td>
-                        <div>{{ $child->parent->name }}</div>
-                        @if($child->parent->phone)
-                        <small class="text-muted"><i class="bi bi-phone me-1"></i>{{ $child->parent->phone }}</small>
-                        @endif
-                    </td>
-                    <td>
-                        @php
-                            $statusColors = ['active'=>'success','inactive'=>'secondary','graduated'=>'primary'];
-                            $statusLabels = ['active'=>'نشط','inactive'=>'غير نشط','graduated'=>'متخرج'];
-                        @endphp
-                        <span class="badge bg-{{ $statusColors[$child->status] ?? 'secondary' }} rounded-pill">
-                            {{ $statusLabels[$child->status] ?? $child->status }}
-                        </span>
-                    </td>
-                    <td>
-                        <div class="d-flex justify-content-center gap-1">
-                            <a href="{{ route('admin.children.show', $child) }}"
-                               class="btn btn-sm btn-outline-info" title="عرض">
-                                <i class="bi bi-eye"></i>
-                            </a>
-                            <a href="{{ route('admin.children.edit', $child) }}"
-                               class="btn btn-sm btn-outline-warning" title="تعديل">
-                                <i class="bi bi-pencil"></i>
-                            </a>
-                            <form action="{{ route('admin.children.destroy', $child) }}"
-                                  method="POST" class="d-inline"
-                                  onsubmit="return confirm('هل أنت متأكد من حذف هذا الطفل؟')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-outline-danger" title="حذف">
-                                    <i class="bi bi-trash"></i>
-                                </button>
-                            </form>
-                        </div>
-                    </td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="6">
-                        <div class="empty-state">
-                            <i class="bi bi-people"></i>
-                            <h5>لا يوجد أطفال</h5>
-                            <p>لم يتم إضافة أي أطفال بعد أو لا توجد نتائج للبحث</p>
-                            <a href="{{ route('admin.children.create') }}" class="btn btn-primary">
-                                <i class="bi bi-plus-circle me-1"></i>إضافة أول طفل
-                            </a>
-                        </div>
-                    </td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    <!-- Mobile Card List -->
-    <div class="d-md-none p-3">
-        <div class="card-list">
-            @forelse($children as $child)
-            <div class="list-item">
-                <img src="{{ $child->photo_url }}" alt="{{ $child->name }}" class="item-avatar">
-                <div class="item-content">
-                    <h6>{{ $child->name }}</h6>
-                    <p>{{ $child->stage->name }} &bull; {{ $child->classroom->name }}</p>
-                    <div class="item-meta">
-                        <span class="badge bg-{{ $statusColors[$child->status] ?? 'secondary' }} rounded-pill">
-                            {{ $statusLabels[$child->status] ?? $child->status }}
-                        </span>
-                        <small class="text-muted">{{ $child->age }} سنة</small>
-                    </div>
+            @if ($children->isEmpty())
+                <x-z.empty icon="pi-users" title="لا يوجد أطفال" hint="أضف أول طفل أو غيّر معايير التصفية">
+                    <x-slot:action>
+                        <a class="z-btn z-btn-sm" href="{{ route('admin.children.create') }}"><i class="pi pi-plus"></i><span>إضافة طفل</span></a>
+                    </x-slot:action>
+                </x-z.empty>
+            @else
+                <div class="z-table-scroll">
+                    <table class="z-table">
+                        <thead>
+                            <tr>
+                                <th>{{ __('الطفل') }}</th>
+                                <th>{{ __('العمر') }}</th>
+                                <th>{{ __('المرحلة / الفصل') }}</th>
+                                <th>{{ __('ولي الأمر') }}</th>
+                                <th>{{ __('الحالة') }}</th>
+                                <th class="is-actions"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($children as $child)
+                                <tr>
+                                    <td>
+                                        <div class="app-person-cell">
+                                            <img class="app-avatar app-avatar-sm" src="{{ $child->photo_url }}" alt="{{ $child->name }}">
+                                            <div>
+                                                <a class="z-link" href="{{ route('admin.children.show', $child) }}">{{ $child->name }}</a>
+                                                @if ($child->pickup_code)
+                                                    <small class="app-muted">بطاقة: <span class="z-num">{{ $child->pickup_code }}</span></small>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ $child->age_label }}</td>
+                                    <td>
+                                        {{ $child->stage->name }}
+                                        <small class="app-muted">{{ $child->classroom->name }}</small>
+                                    </td>
+                                    <td>
+                                        {{ $child->parent->name }}
+                                        @if ($child->parent->phone)
+                                            <small class="app-muted z-num" dir="ltr">{{ $child->parent->phone }}</small>
+                                        @endif
+                                    </td>
+                                    <td><x-z.status :value="$child->status" /></td>
+                                    <td class="is-actions">
+                                        <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="{{ route('admin.children.qr-card', $child) }}" data-zad-tooltip="بطاقة QR"><i class="pi pi-qrcode"></i></a>
+                                        <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="{{ route('admin.children.show', $child) }}" data-zad-tooltip="عرض"><i class="pi pi-eye"></i></a>
+                                        <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="{{ route('admin.children.edit', $child) }}" data-zad-tooltip="تعديل"><i class="pi pi-pencil"></i></a>
+                                        @can('manage children')
+                                            <x-z.delete :action="route('admin.children.destroy', $child)" :name="$child->name" />
+                                        @endcan
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
-                <div class="item-actions">
-                    <a href="{{ route('admin.children.show', $child) }}" class="btn btn-sm btn-outline-primary">
-                        <i class="bi bi-eye"></i>
-                    </a>
-                </div>
-            </div>
-            @empty
-            <div class="empty-state">
-                <i class="bi bi-people"></i>
-                <h5>لا يوجد أطفال</h5>
-                <p>ابدأ بإضافة الأطفال إلى النظام</p>
-            </div>
-            @endforelse
+                {{ $children->links() }}
+            @endif
         </div>
-    </div>
-
-    @if($children->hasPages())
-    <div class="card-footer">
-        {{ $children->links() }}
-    </div>
-    @endif
-</div>
+    </section>
 @endsection

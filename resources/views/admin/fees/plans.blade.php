@@ -1,231 +1,107 @@
 @extends('layouts.app')
 
-@section('page-title', 'خطط الرسوم')
+@section('title', 'الباقات')
 
 @section('content')
-<div class="page-header d-flex align-items-center justify-content-between mb-4" data-aos="fade-down">
-    <div>
-        <h1 class="page-title"><i class="bi bi-calculator me-2 text-primary"></i>خطط الرسوم</h1>
-        <p class="page-subtitle">إدارة خطط وجداول الرسوم الدراسية</p>
-    </div>
-    <div class="d-flex gap-2">
-        <a href="{{ route('admin.fees.index') }}" class="btn btn-outline-secondary">
-            <i class="bi bi-receipt me-1"></i>الفواتير
-        </a>
-        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addFeePlanModal">
-            <i class="bi bi-plus-circle me-1"></i>إضافة خطة
-        </button>
-    </div>
-</div>
+    <x-z.page-head title="باقات الاشتراك" desc="اشتراكات شهرية وأسبوعية ويومية — يوم كامل أو نصف يوم">
+        <x-slot:actions>
+            <a class="z-link" href="#" data-zad-dialog-open="dlg-plan"><i class="pi pi-plus"></i>إضافة باقة</a>
+        </x-slot:actions>
+    </x-z.page-head>
 
-<div class="glass-card glass-card-no-hover" data-aos="fade-up">
-    <div class="card-header">
-        <h6><i class="bi bi-journal-text me-2"></i>قائمة الخطط</h6>
-        <span class="badge bg-primary rounded-pill">{{ $feePlans->total() }}</span>
-    </div>
-
-    <!-- Desktop Table -->
-    <div class="table-responsive d-none d-md-block">
-        <table class="table table-modern mb-0">
-            <thead>
-                <tr>
-                    <th>الخطة</th>
-                    <th>المرحلة</th>
-                    <th>المبلغ</th>
-                    <th>التكرار</th>
-                    <th>الوصف</th>
-                    <th>الحالة</th>
-                </tr>
-            </thead>
-            <tbody>
-                @php
-                    $freqMap = [
-                        'monthly'     => ['label' => 'شهري',       'color' => 'info'],
-                        'quarterly'   => ['label' => 'ربع سنوي',   'color' => 'primary'],
-                        'semi_annual' => ['label' => 'نصف سنوي',   'color' => 'warning'],
-                        'annual'      => ['label' => 'سنوي',       'color' => 'success'],
-                    ];
-                @endphp
-                @forelse($feePlans as $plan)
-                @php $f = $freqMap[$plan->frequency] ?? ['label' => $plan->frequency, 'color' => 'secondary']; @endphp
-                <tr>
-                    <td>
-                        <div class="d-flex align-items-center gap-2">
-                            <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--primary),var(--secondary));display:flex;align-items:center;justify-content:center;color:white;flex-shrink:0;">
-                                <i class="bi bi-journal-check" style="font-size:0.9rem;"></i>
-                            </div>
-                            <strong>{{ $plan->name }}</strong>
-                        </div>
-                    </td>
-                    <td>{{ $plan->stage->name }}</td>
-                    <td>
-                        <span class="fw-600 text-primary">{{ number_format($plan->amount, 2) }}</span>
-                        <small class="text-muted"> ج.م</small>
-                    </td>
-                    <td>
-                        <span class="badge bg-{{ $f['color'] }} rounded-pill">{{ $f['label'] }}</span>
-                    </td>
-                    <td class="text-muted">{{ Str::limit($plan->description ?? '-', 50) }}</td>
-                    <td>
-                        <span class="badge bg-{{ $plan->is_active ? 'success' : 'secondary' }} rounded-pill">
-                            {{ $plan->is_active ? 'نشط' : 'غير نشط' }}
-                        </span>
-                    </td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="6">
-                        <div class="empty-state">
-                            <i class="bi bi-journal-text"></i>
-                            <h5>لا توجد خطط رسوم</h5>
-                            <p>ابدأ بإضافة خطة رسوم جديدة</p>
-                            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addFeePlanModal">
-                                <i class="bi bi-plus-circle me-1"></i>إضافة خطة
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    <!-- Mobile -->
-    <div class="d-md-none p-3">
-        <div class="card-list">
-            @forelse($feePlans as $plan)
-            @php $f = $freqMap[$plan->frequency] ?? ['label' => $plan->frequency, 'color' => 'secondary']; @endphp
-            <div class="list-item">
-                <div style="width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--secondary));display:flex;align-items:center;justify-content:center;color:white;flex-shrink:0;">
-                    <i class="bi bi-journal-check"></i>
-                </div>
-                <div class="item-content">
-                    <h6>{{ $plan->name }}</h6>
-                    <p>{{ $plan->stage->name }}</p>
-                    <div class="item-meta">
-                        <span class="badge bg-{{ $f['color'] }} rounded-pill">{{ $f['label'] }}</span>
-                        <small class="text-muted fw-600">{{ number_format($plan->amount, 2) }} ج.م</small>
-                        <span class="badge bg-{{ $plan->is_active ? 'success' : 'secondary' }} rounded-pill">
-                            {{ $plan->is_active ? 'نشط' : 'غير نشط' }}
-                        </span>
-                    </div>
-                </div>
+    <section class="z-section">
+        <div class="z-table-wrap">
+            <div class="z-table-scroll">
+                <table class="z-table">
+                    <thead>
+                        <tr>
+                            <th>{{ __('الباقة') }}</th>
+                            <th>{{ __('المرحلة') }}</th>
+                            <th>{{ __('الدورية') }}</th>
+                            <th>{{ __('اليوم') }}</th>
+                            <th class="is-num">{{ __('المبلغ') }}</th>
+                            <th>{{ __('الحالة') }}</th>
+                            <th class="is-actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($feePlans as $plan)
+                            <tr>
+                                <td><b>{{ $plan->name }}</b></td>
+                                <td>{{ $plan->stage?->name ?? 'كل المراحل' }}</td>
+                                <td><span class="z-tag">{{ label($plan->frequency) }}</span></td>
+                                <td><span class="z-tag">{{ label($plan->attendance_type) }}</span></td>
+                                <td class="is-num z-num">{{ money($plan->amount) }}</td>
+                                <td><x-z.status :value="$plan->is_active ? 'active' : 'inactive'" /></td>
+                                <td class="is-actions">
+                                    <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="#" data-zad-dialog-open="dlg-plan-{{ $plan->id }}" data-zad-tooltip="تعديل"><i class="pi pi-pencil"></i></a>
+                                    @can('manage plans')
+                                        <x-z.delete :action="route('admin.fee-plans.destroy', $plan)" :name="'الباقة ' . $plan->name" />
+                                    @endcan
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7"><x-z.empty icon="pi-wallet" title="لا باقات" hint="أضف أول باقة اشتراك" /></td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
-            @empty
-            <div class="empty-state">
-                <i class="bi bi-journal-text"></i>
-                <h5>لا توجد خطط رسوم</h5>
-            </div>
-            @endforelse
+            {{ $feePlans->links() }}
         </div>
-    </div>
+    </section>
 
-    @if($feePlans->hasPages())
-    <div class="card-footer">{{ $feePlans->links() }}</div>
-    @endif
-</div>
-
-<!-- Add Fee Plan Modal -->
-<div class="modal fade" id="addFeePlanModal" tabindex="-1" aria-labelledby="addFeePlanModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content" style="background:var(--glass-bg);backdrop-filter:var(--glass-blur);border:1px solid var(--glass-border);">
-            <form action="{{ route('admin.fee-plans.store') }}" method="POST">
+    {{-- Create dialog --}}
+    <div class="z-dialog-mask" id="dlg-plan">
+        <div class="z-dialog" role="dialog" aria-modal="true">
+            <div class="z-dialog-head">
+                <span class="z-dialog-title">إضافة باقة</span>
+                <button type="button" class="z-btn z-btn-text z-btn-rounded z-btn-icon-only" data-zad-dialog-close aria-label="إغلاق"><i class="pi pi-times"></i></button>
+            </div>
+            <form method="POST" action="{{ route('admin.fee-plans.store') }}">
                 @csrf
-                <div class="modal-header" style="border-color:var(--glass-border);">
-                    <h5 class="modal-title" id="addFeePlanModalLabel">
-                        <i class="bi bi-plus-circle me-2 text-primary"></i>إضافة خطة رسوم جديدة
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <div class="z-dialog-body app-form-grid">
+                    <x-z.field label="الاسم" name="name" required />
+                    <x-z.select label="المرحلة (اختياري)" name="stage_id" :options="$stages->mapWithKeys(fn ($s) => [$s->id => $s->name])->all()" placeholder="كل المراحل" />
+                    <x-z.field label="المبلغ" name="amount" type="number" step="0.01" min="0" required />
+                    <x-z.select label="الدورية" name="frequency" :options="['monthly' => 'شهري', 'weekly' => 'أسبوعي', 'daily' => 'يومي', 'quarterly' => 'ربع سنوي', 'semi_annual' => 'نصف سنوي', 'annual' => 'سنوي']" selected="monthly" required />
+                    <x-z.select label="نوع اليوم" name="attendance_type" :options="['full_day' => 'يوم كامل', 'half_day' => 'نصف يوم']" selected="full_day" required />
+                    <x-z.switch label="مفعّلة" name="is_active" checked />
+                    <x-z.textarea label="الوصف" name="description" class="app-col-span-2" />
                 </div>
-
-                <div class="modal-body">
-                    <div class="row g-3">
-                        <div class="col-12">
-                            <label class="form-label">اسم الخطة <span class="text-danger">*</span></label>
-                            <input type="text" name="name"
-                                   class="form-control @error('name') is-invalid @enderror"
-                                   value="{{ old('name') }}" required
-                                   placeholder="مثال: رسوم شهرية - الروضة">
-                            @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
-
-                        <div class="col-12">
-                            <label class="form-label">المرحلة <span class="text-danger">*</span></label>
-                            <select name="stage_id"
-                                    class="form-select @error('stage_id') is-invalid @enderror" required>
-                                <option value="">اختر المرحلة...</option>
-                                @foreach(\App\Models\Stage::all() as $stage)
-                                <option value="{{ $stage->id }}" {{ old('stage_id') == $stage->id ? 'selected' : '' }}>
-                                    {{ $stage->name }}
-                                </option>
-                                @endforeach
-                            </select>
-                            @error('stage_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label">المبلغ <span class="text-danger">*</span></label>
-                            <div class="input-group">
-                                <input type="number" name="amount" step="0.01"
-                                       class="form-control @error('amount') is-invalid @enderror"
-                                       value="{{ old('amount') }}" required placeholder="0.00">
-                                <span class="input-group-text">ج.م</span>
-                            </div>
-                            @error('amount')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label">التكرار <span class="text-danger">*</span></label>
-                            <select name="frequency"
-                                    class="form-select @error('frequency') is-invalid @enderror" required>
-                                <option value="">اختر التكرار...</option>
-                                <option value="monthly"     {{ old('frequency') === 'monthly'     ? 'selected' : '' }}>شهري</option>
-                                <option value="quarterly"   {{ old('frequency') === 'quarterly'   ? 'selected' : '' }}>ربع سنوي</option>
-                                <option value="semi_annual" {{ old('frequency') === 'semi_annual' ? 'selected' : '' }}>نصف سنوي</option>
-                                <option value="annual"      {{ old('frequency') === 'annual'      ? 'selected' : '' }}>سنوي</option>
-                            </select>
-                            @error('frequency')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
-
-                        <div class="col-12">
-                            <label class="form-label">الوصف</label>
-                            <textarea name="description" rows="2"
-                                      class="form-control @error('description') is-invalid @enderror"
-                                      placeholder="وصف الخطة...">{{ old('description') }}</textarea>
-                            @error('description')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
-
-                        <div class="col-12">
-                            <div class="form-check">
-                                <input type="checkbox" name="is_active" id="is_active_modal"
-                                       class="form-check-input" value="1"
-                                       {{ old('is_active', true) ? 'checked' : '' }}>
-                                <label for="is_active_modal" class="form-check-label fw-600">خطة نشطة</label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="modal-footer" style="border-color:var(--glass-border);">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-                        <i class="bi bi-x-circle me-1"></i>إلغاء
-                    </button>
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-check-circle me-1"></i>حفظ الخطة
-                    </button>
+                <div class="z-dialog-foot">
+                    <button type="button" class="z-btn z-btn-outlined" data-zad-dialog-close><span>إلغاء</span></button>
+                    <button type="submit" class="z-btn"><i class="pi pi-check"></i><span>إضافة</span></button>
                 </div>
             </form>
         </div>
     </div>
-</div>
 
-@if($errors->any())
-@push('scripts')
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        new bootstrap.Modal(document.getElementById('addFeePlanModal')).show();
-    });
-</script>
-@endpush
-@endif
+    {{-- Edit dialogs --}}
+    @foreach ($feePlans as $plan)
+        <div class="z-dialog-mask" id="dlg-plan-{{ $plan->id }}">
+            <div class="z-dialog" role="dialog" aria-modal="true">
+                <div class="z-dialog-head">
+                    <span class="z-dialog-title">تعديل {{ $plan->name }}</span>
+                    <button type="button" class="z-btn z-btn-text z-btn-rounded z-btn-icon-only" data-zad-dialog-close aria-label="إغلاق"><i class="pi pi-times"></i></button>
+                </div>
+                <form method="POST" action="{{ route('admin.fee-plans.update', $plan) }}">
+                    @csrf
+                    @method('PUT')
+                    <div class="z-dialog-body app-form-grid">
+                        <x-z.field label="الاسم" name="name" :value="$plan->name" required />
+                        <x-z.select label="المرحلة (اختياري)" name="stage_id" :options="$stages->mapWithKeys(fn ($s) => [$s->id => $s->name])->all()" :selected="$plan->stage_id" placeholder="كل المراحل" />
+                        <x-z.field label="المبلغ" name="amount" type="number" step="0.01" min="0" :value="$plan->amount" required />
+                        <x-z.select label="الدورية" name="frequency" :options="['monthly' => 'شهري', 'weekly' => 'أسبوعي', 'daily' => 'يومي', 'quarterly' => 'ربع سنوي', 'semi_annual' => 'نصف سنوي', 'annual' => 'سنوي']" :selected="$plan->frequency" required />
+                        <x-z.select label="نوع اليوم" name="attendance_type" :options="['full_day' => 'يوم كامل', 'half_day' => 'نصف يوم']" :selected="$plan->attendance_type" required />
+                        <x-z.switch label="مفعّلة" name="is_active" :checked="$plan->is_active" />
+                        <x-z.textarea label="الوصف" name="description" :value="$plan->description" class="app-col-span-2" />
+                    </div>
+                    <div class="z-dialog-foot">
+                        <button type="button" class="z-btn z-btn-outlined" data-zad-dialog-close><span>إلغاء</span></button>
+                        <button type="submit" class="z-btn"><i class="pi pi-check"></i><span>حفظ</span></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endforeach
 @endsection

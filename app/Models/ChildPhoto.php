@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Tenancy\TenantScoped;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 
 class ChildPhoto extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, TenantScoped;
 
     protected $fillable = [
         'child_id',
@@ -22,6 +23,8 @@ class ChildPhoto extends Model
         'photo_date',
         'file_size',
         'mime_type',
+        'tenant_id',
+        'branch_id',
     ];
 
     protected function casts(): array
@@ -56,9 +59,9 @@ class ChildPhoto extends Model
     public function getFileSizeFormattedAttribute(): string
     {
         $bytes = $this->file_size;
-        if ($bytes >= 1048576) {
-            return number_format($bytes / 1048576, 2) . ' MB';
-        }
-        return number_format($bytes / 1024, 2) . ' KB';
+
+        return $bytes >= 1048576
+            ? number_format($bytes / 1048576, 2) . ' MB'
+            : number_format($bytes / 1024, 2) . ' KB';
     }
 }

@@ -4,12 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreFeeInvoiceRequest;
+use App\Http\Requests\StoreFeePlanRequest;
 use App\Http\Requests\StorePaymentRequest;
 use App\Models\Child;
 use App\Models\FeeInvoice;
 use App\Models\FeePlan;
-use App\Notifications\InvoiceOverdueNotification;
-use App\Notifications\PaymentReceivedNotification;
 use App\Services\FeeService;
 use Illuminate\Http\Request;
 
@@ -19,82 +18,104 @@ class FeeController extends Controller
 
     public function index(Request $request)
     {
-        $invoices = $this->feeService->getInvoices($request->all());
-        $children = Child::active()->get();
-
-        return view('admin.fees.index', compact('invoices', 'children'));
+        return view('admin.fees.index', [
+            'invoices' => $this->feeService->getInvoices($request->only(['status', 'child_id', 'search', 'from_date', 'to_date'])),
+            'children' => Child::active()->orderBy('name')->get(),
+        ]);
     }
 
     public function create()
     {
-        $children = Child::active()->with('stage')->get();
-        $feePlans = FeePlan::where('is_active', true)->with('stage')->get();
-
-        return view('admin.fees.create', compact('children', 'feePlans'));
+        return view('admin.fees.create', [
+            'children' => Child::active()->with('stage')->orderBy('name')->get(),
+            'feePlans' => FeePlan::where('is_active', true)->with('stage')->get(),
+        ]);
     }
 
     public function store(StoreFeeInvoiceRequest $request)
     {
-        $this->feeService->createInvoice($request->validated());
+        $invoice = $this->feeService->createInvoice($request->validated());
 
-        return redirect()->route('admin.fees.index')
-            ->with('success', 'تم إنشاء الفاتورة بنجاح');
+        return redirect()->route('admin.fees.show', $invoice)->with('success', 'تم إنشاء الفاتورة ' . $invoice->invoice_number);
     }
 
     public function show(FeeInvoice $invoice)
     {
-        $invoice->load(['child.parent', 'feePlan', 'payments.receiver']);
-        return view('admin.fees.show', compact('invoice'));
+        $invoice->load(['child.parent', 'feePlan', 'payments.receiver', 'lines', 'vouchers']);
+
+        return view('admin.fees.show', ['invoice' => $invoice]);
+    }
+
+    public function print(FeeInvoice $invoice)
+    {
+        $invoice->load(['child.parent', 'feePlan', 'payments.receiver', 'lines']);
+
+        return view('admin.fees.print', ['invoice' => $invoice]);
+    }
+
+    public function destroy(FeeInvoice $invoice)
+    {
+        $invoice->delete();
+
+        return redirect()->route('admin.fees.index')->with('success', 'تم حذف الفاتورة');
     }
 
     public function addPayment(StorePaymentRequest $request)
     {
         $payment = $this->feeService->recordPayment($request->validated(), $request->user()->id);
 
-        $invoice = $payment->feeInvoice->load('child.parent');
-        $invoice->child->parent->notify(new PaymentReceivedNotification($payment));
-
-        return redirect()->route('admin.fees.show', $payment->fee_invoice_id)
-            ->with('success', 'تم تسجيل الدفعة بنجاح');
+        return redirect()->route('admin.fees.show', $payment->fee_invoice_id)->with('success', 'تم تسجيل الدفعة وسند القبض ' . $payment->receipt_number);
     }
 
     public function overdue()
     {
-        $invoices = $this->feeService->getOverdueInvoices();
-        return view('admin.fees.overdue', compact('invoices'));
+        return view('admin.fees.overdue', ['invoices' => $this->feeService->getOverdueInvoices()]);
     }
 
     public function sendOverdueReminders()
     {
-        $invoices = $this->feeService->getOverdueInvoices();
+        $count = $this->feeService->sendOverdueReminders();
 
-        foreach ($invoices as $invoice) {
-            $invoice->child->parent->notify(new InvoiceOverdueNotification($invoice));
-        }
-
-        return redirect()->route('admin.fees.overdue')
-            ->with('success', 'تم إرسال التذكيرات بنجاح');
+        return back()->with('success', "تم إرسال {$count} تذكير");
     }
+
+    public function generate(Request $request)
+    {
+        $validated = $request->validate(['month' => 'required|date_format:Y-m']);
+
+        [$created, $skipped] = $this->feeService->generateMonthlyInvoices($validated['month']);
+
+        return back()->with('success', "تم إنشاء {$created} فاتورة" . ($skipped > 0 ? " وتخطي {$skipped} اشتراك (فواتيرها موجودة أو موقوفة)" : ''));
+    }
+
+    // ---- Fee plans ----
 
     public function feePlans()
     {
-        $feePlans = FeePlan::with('stage')->paginate(15);
-        return view('admin.fees.plans', compact('feePlans'));
+        return view('admin.fees.plans', [
+            'feePlans' => FeePlan::with('stage')->latest()->paginate(15),
+            'stages' => \App\Models\Stage::active()->get(),
+        ]);
     }
 
-    public function storeFeePlan(Request $request)
+    public function storeFeePlan(StoreFeePlanRequest $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'stage_id' => 'required|exists:stages,id',
-            'amount' => 'required|numeric|min:0',
-            'frequency' => 'required|in:monthly,quarterly,semi_annual,annual',
-            'description' => 'nullable|string',
-        ]);
+        FeePlan::create($request->validated());
 
-        FeePlan::create($validated);
+        return redirect()->route('admin.fee-plans.index')->with('success', 'تمت إضافة الباقة');
+    }
 
-        return redirect()->route('admin.fee-plans.index')
-            ->with('success', 'تم إضافة خطة الرسوم بنجاح');
+    public function updateFeePlan(StoreFeePlanRequest $request, FeePlan $feePlan)
+    {
+        $feePlan->update($request->validated());
+
+        return redirect()->route('admin.fee-plans.index')->with('success', 'تم تحديث الباقة');
+    }
+
+    public function destroyFeePlan(FeePlan $feePlan)
+    {
+        $feePlan->delete();
+
+        return redirect()->route('admin.fee-plans.index')->with('success', 'تم حذف الباقة');
     }
 }

@@ -1,304 +1,165 @@
 @extends('layouts.app')
 
-@section('page-title', 'ملف الطفل')
+@section('title', $child->name)
 
 @section('content')
-<!-- Hero Header -->
-<div class="glass-card glass-card-no-hover mb-4" data-aos="fade-down">
-    <div class="card-body">
-        <div class="d-flex align-items-center gap-4 flex-wrap">
-            <img src="{{ $child->photo_url }}" alt="{{ $child->name }}"
-                 class="rounded-circle flex-shrink-0"
-                 style="width:90px;height:90px;object-fit:cover;border:3px solid var(--primary);box-shadow:0 0 0 4px rgba(var(--primary-rgb),0.15)"
-                 onerror="this.src='https://ui-avatars.com/api/?name={{ urlencode($child->name) }}&background=6366f1&color=fff&size=90'">
-            <div class="flex-grow-1">
-                <h3 class="mb-1 fw-700">{{ $child->name }}</h3>
-                @if($child->national_id)
-                <p class="text-muted small mb-2"><i class="bi bi-credit-card me-1"></i>{{ $child->national_id }}</p>
-                @endif
-                <div class="d-flex gap-2 flex-wrap">
-                    <span class="badge bg-primary rounded-pill">{{ $child->age }} سنة</span>
-                    @php
-                        $statusColors = ['active'=>'success','inactive'=>'secondary','graduated'=>'primary'];
-                        $statusLabels = ['active'=>'نشط','inactive'=>'غير نشط','graduated'=>'متخرج'];
-                    @endphp
-                    <span class="badge bg-{{ $statusColors[$child->status] ?? 'secondary' }} rounded-pill">
-                        {{ $statusLabels[$child->status] ?? $child->status }}
-                    </span>
-                    <span class="badge bg-info rounded-pill">
-                        {{ $child->gender === 'male' ? 'ذكر' : 'أنثى' }}
-                    </span>
-                    @if($child->blood_type)
-                    <span class="badge bg-danger rounded-pill">{{ $child->blood_type }}</span>
-                    @endif
-                </div>
-            </div>
-            <div class="d-flex gap-2 flex-shrink-0">
-                <a href="{{ route('admin.children.edit', $child) }}" class="btn btn-warning btn-sm">
-                    <i class="bi bi-pencil me-1"></i>تعديل
-                </a>
-                <a href="{{ route('admin.children.index') }}" class="btn btn-outline-secondary btn-sm">
-                    <i class="bi bi-arrow-right me-1"></i>رجوع
-                </a>
-            </div>
-        </div>
-    </div>
-</div>
+    <x-z.page-head title="{{ $child->name }}" desc="{{ $child->stage->name }} — {{ $child->classroom->name }} · {{ $child->age_label }}">
+        <x-slot:actions>
+            <a class="z-btn z-btn-text" href="{{ route('admin.children.qr-card', $child) }}"><i class="pi pi-qrcode"></i><span>بطاقة QR</span></a>
+            <a class="z-btn z-btn-secondary" href="{{ route('admin.children.edit', $child) }}"><i class="pi pi-pencil"></i><span>تعديل</span></a>
+        </x-slot:actions>
+    </x-z.page-head>
 
-<!-- Info Cards Row -->
-<div class="row g-4 mb-4">
-    <!-- Basic Information -->
-    <div class="col-lg-4" data-aos="fade-up" data-aos-delay="50">
-        <div class="glass-card glass-card-no-hover h-100">
-            <div class="card-header">
-                <h6><i class="bi bi-info-circle me-2 text-primary"></i>المعلومات الأساسية</h6>
-            </div>
-            <div class="card-body">
-                <div class="info-row">
-                    <span class="info-label text-muted small">تاريخ الميلاد</span>
-                    <span class="info-value">{{ $child->birth_date?->format('Y-m-d') ?? '-' }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label text-muted small">المرحلة</span>
-                    <span class="info-value">{{ $child->stage->name }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label text-muted small">الفصل</span>
-                    <span class="info-value">{{ $child->classroom->name }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label text-muted small">تاريخ الالتحاق</span>
-                    <span class="info-value">{{ $child->enrollment_date?->format('Y-m-d') ?? '-' }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label text-muted small">موافقة الصور</span>
-                    <span class="info-value">
-                        @if($child->photo_consent)
-                        <span class="badge bg-success"><i class="bi bi-check"></i> نعم</span>
-                        @else
-                        <span class="badge bg-danger"><i class="bi bi-x"></i> لا</span>
-                        @endif
-                    </span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Parent Information -->
-    <div class="col-lg-4" data-aos="fade-up" data-aos-delay="100">
-        <div class="glass-card glass-card-no-hover h-100">
-            <div class="card-header">
-                <h6><i class="bi bi-person-badge me-2 text-primary"></i>ولي الأمر</h6>
-            </div>
-            <div class="card-body">
-                <div class="d-flex align-items-center gap-3 mb-3">
-                    <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--secondary));display:flex;align-items:center;justify-content:center;color:white;font-size:1.25rem;">
-                        <i class="bi bi-person"></i>
-                    </div>
-                    <div>
-                        <div class="fw-600">{{ $child->parent->name }}</div>
-                        <small class="text-muted">ولي أمر</small>
-                    </div>
-                </div>
-                <div class="info-row">
-                    <span class="info-label text-muted small"><i class="bi bi-envelope me-1"></i>البريد</span>
-                    <span class="info-value small">{{ $child->parent->email }}</span>
-                </div>
-                @if($child->parent->phone)
-                <div class="info-row">
-                    <span class="info-label text-muted small"><i class="bi bi-phone me-1"></i>الهاتف</span>
-                    <span class="info-value">{{ $child->parent->phone }}</span>
-                </div>
-                @endif
-                @if($child->emergency_contact)
-                <div class="info-row">
-                    <span class="info-label text-muted small"><i class="bi bi-telephone-forward me-1"></i>طوارئ</span>
-                    <span class="info-value">{{ $child->emergency_contact }} - {{ $child->emergency_phone }}</span>
-                </div>
-                @endif
-            </div>
-        </div>
-    </div>
-
-    <!-- Medical Information -->
-    <div class="col-lg-4" data-aos="fade-up" data-aos-delay="150">
-        <div class="glass-card glass-card-no-hover h-100">
-            <div class="card-header">
-                <h6><i class="bi bi-heart-pulse me-2 text-danger"></i>المعلومات الطبية</h6>
-            </div>
-            <div class="card-body">
-                @if($child->blood_type)
-                <div class="info-row">
-                    <span class="info-label text-muted small">فصيلة الدم</span>
-                    <span class="badge bg-danger">{{ $child->blood_type }}</span>
-                </div>
-                @endif
-                @if($child->allergies)
-                <div class="mb-3">
-                    <div class="text-muted small mb-1">الحساسيات</div>
-                    <p class="small bg-danger bg-opacity-10 text-danger p-2 rounded mb-0">{{ $child->allergies }}</p>
-                </div>
-                @endif
+    <div class="app-grid app-grid-main">
+        {{-- Profile --}}
+        <x-z.card>
+            <div class="app-child-card-head">
+                <img class="app-avatar" src="{{ $child->photo_url }}" alt="{{ $child->name }}">
                 <div>
-                    <div class="text-muted small mb-1">ملاحظات طبية</div>
-                    <p class="small mb-0">{{ $child->medical_notes ?? 'لا توجد ملاحظات' }}</p>
+                    <h3 style="margin:0">{{ $child->name }}</h3>
+                    <div style="display:flex;gap:.5rem;align-items:center">
+                        <x-z.status :value="$child->status" />
+                        @if ($child->blood_type)<span class="z-tag">فصيلة {{ $child->blood_type }}</span>@endif
+                    </div>
                 </div>
             </div>
+
+            <dl class="app-kv" style="margin-top:1rem">
+                <dt>تاريخ الميلاد</dt><dd class="z-num">{{ $child->birth_date->format('Y-m-d') }}</dd>
+                <dt>الجنس</dt><dd>{{ label($child->gender) }}</dd>
+                <dt>تاريخ الالتحاق</dt><dd class="z-num">{{ $child->enrollment_date->format('Y-m-d') }}</dd>
+                <dt>الفرع</dt><dd>{{ $child->branch?->name ?? '—' }}</dd>
+                <dt>ولي الأمر</dt><dd>{{ $child->parent->name }} — <span class="z-num" dir="ltr">{{ $child->parent->phone ?? '—' }}</span></dd>
+                <dt>جهة الطوارئ</dt><dd>{{ $child->emergency_contact ?? '—' }} @if ($child->emergency_phone)<span class="z-num" dir="ltr">({{ $child->emergency_phone }})</span>@endif</dd>
+                <dt>الحساسية</dt><dd>{{ $child->allergies ?? 'لا يوجد' }}</dd>
+                <dt>ملاحظات طبية</dt><dd>{{ $child->medical_notes ?? '—' }}</dd>
+                <dt>موافقة التصوير</dt><dd>@if ($child->photo_consent)<span class="z-tag z-tag-good"><i class="pi pi-check-circle"></i>موافق</span>@else<span class="z-tag z-tag-warn"><i class="pi pi-times-circle"></i>غير موافق</span>@endif</dd>
+                @if ($child->pickup_code)
+                    <dt>رمز الاستلام</dt><dd class="z-num">{{ $child->pickup_code }}</dd>
+                @endif
+                @if ($routeAssignment)
+                    <dt>خط الباص</dt><dd>{{ $routeAssignment->busRoute->name }} · {{ $routeAssignment->stop?->name ?? '—' }} ({{ label($routeAssignment->direction) }})</dd>
+                @endif
+            </dl>
+        </x-z.card>
+
+        {{-- Authorized pickups + medications --}}
+        <div class="app-grid" style="align-content:start">
+            <x-z.card title="أشخاص الاستلام" hint="المصرح لهم باستلام الطفل">
+                <x-slot:actions>
+                    @can('manage children')
+                        <a class="z-link" href="#" data-zad-dialog-open="dlg-pickup"><i class="pi pi-plus"></i>إضافة</a>
+                    @endcan
+                </x-slot:actions>
+
+                @forelse ($pickups as $pickup)
+                    <div class="app-pickup-row">
+                        <div>
+                            <b>{{ $pickup->name }}</b>
+                            <small class="app-muted">{{ $pickup->relation }}@if ($pickup->phone) · <span class="z-num" dir="ltr">{{ $pickup->phone }}</span>@endif</small>
+                        </div>
+                        @if ($pickup->is_active)
+                            <x-z.status value="active" />
+                        @else
+                            <x-z.status value="inactive" />
+                        @endif
+                        @can('manage children')
+                            <x-z.delete :action="route('admin.pickups.destroy', $pickup)" :name="$pickup->name" />
+                        @endcan
+                    </div>
+                @empty
+                    <x-z.empty icon="pi-users" title="لا يوجد" hint="أضف الأشخاص المصرح لهم بالاستلام" />
+                @endforelse
+            </x-z.card>
+
+            <x-z.card title="الأدوية الحالية">
+                @forelse ($medications as $medication)
+                    <div class="app-pickup-row">
+                        <div>
+                            <b>{{ $medication->name }}</b>
+                            <small class="app-muted">{{ $medication->dose }} · {{ $medication->times }} · حتى {{ $medication->end_date?->format('Y-m-d') ?? 'إشعار آخر' }}</small>
+                        </div>
+                        @if ($medication->is_active)<x-z.status value="active" />@else<x-z.status value="inactive" />@endif
+                    </div>
+                @empty
+                    <x-z.empty icon="pi-wave-pulse" title="لا أدوية مسجلة" />
+                @endforelse
+            </x-z.card>
         </div>
     </div>
-</div>
 
-<!-- Recent Evaluations -->
-<div class="glass-card glass-card-no-hover mb-4" data-aos="fade-up" data-aos-delay="200">
-    <div class="card-header">
-        <h6><i class="bi bi-clipboard-check me-2 text-primary"></i>آخر التقييمات</h6>
-        <span class="badge bg-primary rounded-pill">{{ $child->evaluations->count() }}</span>
-    </div>
-    <div class="table-responsive d-none d-md-block">
-        <table class="table table-modern mb-0">
-            <thead>
-                <tr>
-                    <th>التاريخ</th>
-                    <th>المادة</th>
-                    <th>المستوى</th>
-                    <th>النسبة</th>
-                    <th>السلوك</th>
-                    <th>المعلم</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($child->evaluations->take(10) as $eval)
-                <tr>
-                    <td>{{ $eval->evaluation_date->format('Y-m-d') }}</td>
-                    <td>{{ $eval->subject->name }}</td>
-                    <td><span class="badge-level {{ $eval->understanding_level }}">{{ $eval->understanding_label }}</span></td>
-                    <td>
-                        <div class="d-flex align-items-center gap-2">
-                            <div class="progress flex-grow-1" style="height:6px;max-width:80px;">
-                                <div class="progress-bar bg-primary" style="width:{{ $eval->comprehension_percentage }}%"></div>
-                            </div>
-                            <small>{{ $eval->comprehension_percentage }}%</small>
-                        </div>
-                    </td>
-                    <td><span class="badge-level {{ $eval->behavior }}">{{ $eval->behavior_label }}</span></td>
-                    <td>{{ $eval->teacher->name }}</td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="6">
-                        <div class="empty-state py-3">
-                            <i class="bi bi-clipboard" style="font-size:2rem;"></i>
-                            <p class="mb-0">لا توجد تقييمات</p>
-                        </div>
-                    </td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<!-- Recent Photos -->
-@if($child->photos->count() > 0)
-<div class="glass-card glass-card-no-hover mb-4" data-aos="fade-up" data-aos-delay="250">
-    <div class="card-header">
-        <h6><i class="bi bi-images me-2 text-primary"></i>أحدث الصور</h6>
-        <span class="badge bg-primary rounded-pill">{{ $child->photos->count() }}</span>
-    </div>
-    <div class="card-body">
-        <div class="row g-2">
-            @foreach($child->photos->take(12) as $photo)
-            <div class="col-4 col-md-2">
-                <div class="photo-card" style="height:100px;">
-                    <a href="{{ asset('storage/' . $photo->photo_path) }}" target="_blank">
-                        <img src="{{ asset('storage/' . ($photo->thumbnail_path ?? $photo->photo_path)) }}"
-                             alt="{{ $photo->description }}"
-                             loading="lazy">
-                        <div class="photo-overlay">
-                            <i class="bi bi-zoom-in"></i>
-                        </div>
-                    </a>
+    {{-- Timeline: attendance, evaluations, invoices, photos, behavior --}}
+    <div class="app-grid app-grid-2" style="margin-top:1rem">
+        <x-z.card title="حضور آخر 10 أيام">
+            @forelse ($child->attendances()->latest('attendance_date')->take(10)->get() as $attendance)
+                <div class="app-timeline-row">
+                    <span class="app-timeline-time z-num">{{ $attendance->attendance_date->format('m-d') }}</span>
+                    <x-z.status :value="$attendance->status" />
+                    <span class="app-muted z-num" dir="ltr">
+                        {{ $attendance->check_in_at?->format('H:i') ?? '—' }} ← {{ $attendance->check_out_at?->format('H:i') ?? '—' }}
+                    </span>
+                    @if ($attendance->released_to)<small class="app-muted">استلمه: {{ $attendance->released_to }}</small>@endif
                 </div>
-                <small class="text-muted d-block text-center mt-1">
-                    {{ $photo->photo_date->format('m/d') }}
-                </small>
+            @empty
+                <x-z.empty icon="pi-verified" title="لا سجلات حضور بعد" />
+            @endforelse
+        </x-z.card>
+
+        <x-z.card title="التقييمات الأخيرة">
+            @forelse ($child->evaluations()->latest('evaluation_date')->take(6)->with(['subject', 'teacher'])->get() as $evaluation)
+                <div class="app-timeline-row">
+                    <span class="app-timeline-time z-num">{{ $evaluation->evaluation_date->format('m-d') }}</span>
+                    <b>{{ $evaluation->subject->name }}</b>
+                    <span class="z-tag">{{ label($evaluation->understanding_level) }}</span>
+                </div>
+            @empty
+                <x-z.empty icon="pi-clipboard" title="لا تقييمات بعد" />
+            @endforelse
+        </x-z.card>
+
+        <x-z.card title="الفواتير">
+            @forelse ($child->feeInvoices()->latest('due_date')->take(6)->get() as $invoice)
+                <div class="app-timeline-row">
+                    <a class="z-link z-num" href="{{ route('admin.fees.show', $invoice) }}">{{ $invoice->invoice_number }}</a>
+                    <span class="z-num">{{ money($invoice->total) }}</span>
+                    <x-z.status :value="$invoice->status" />
+                </div>
+            @empty
+                <x-z.empty icon="pi-receipt" title="لا فواتير بعد" />
+            @endforelse
+        </x-z.card>
+
+        <x-z.card title="آخر الصور">
+            @forelse ($child->photos()->latest('photo_date')->take(8)->get() as $photo)
+                <a href="{{ $photo->photo_url }}" target="_blank" class="app-photo-tile" style="display:inline-block;width:6.5rem">
+                    <img src="{{ $photo->thumbnail_url }}" alt="{{ $photo->activity ?? $child->name }}" loading="lazy">
+                </a>
+            @empty
+                <x-z.empty icon="pi-camera" title="لا صور بعد" />
+            @endforelse
+        </x-z.card>
+    </div>
+
+    {{-- New pickup dialog --}}
+    <div class="z-dialog-mask" id="dlg-pickup">
+        <div class="z-dialog" role="dialog" aria-modal="true">
+            <div class="z-dialog-head">
+                <span class="z-dialog-title">إضافة شخص استلام</span>
+                <button type="button" class="z-btn z-btn-text z-btn-rounded z-btn-icon-only" data-zad-dialog-close aria-label="إغلاق"><i class="pi pi-times"></i></button>
             </div>
-            @endforeach
+            <form method="POST" action="{{ route('admin.children.pickups.store', $child) }}">
+                @csrf
+                <div class="z-dialog-body app-form-grid">
+                    <x-z.field label="الاسم" name="name" required />
+                    <x-z.field label="درجة القرابة" name="relation" required placeholder="أم / عم / جدة…" />
+                    <x-z.field label="الهاتف" name="phone" />
+                    <x-z.field label="الرقم القومي" name="national_id" />
+                </div>
+                <div class="z-dialog-foot">
+                    <button type="button" class="z-btn z-btn-outlined" data-zad-dialog-close><span>إلغاء</span></button>
+                    <button type="submit" class="z-btn"><i class="pi pi-check"></i><span>إضافة</span></button>
+                </div>
+            </form>
         </div>
     </div>
-</div>
-@endif
-
-<!-- Fee Invoices -->
-<div class="glass-card glass-card-no-hover" data-aos="fade-up" data-aos-delay="300">
-    <div class="card-header">
-        <h6><i class="bi bi-receipt me-2 text-primary"></i>الفواتير</h6>
-        <a href="{{ route('admin.fees.index', ['child_id' => $child->id]) }}" class="btn btn-sm btn-outline-primary">
-            عرض الكل
-        </a>
-    </div>
-    <div class="table-responsive">
-        <table class="table table-modern mb-0">
-            <thead>
-                <tr>
-                    <th>رقم الفاتورة</th>
-                    <th>المبلغ الكلي</th>
-                    <th>المدفوع</th>
-                    <th>المتبقي</th>
-                    <th>الاستحقاق</th>
-                    <th>الحالة</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($child->feeInvoices->take(5) as $invoice)
-                <tr>
-                    <td>
-                        <a href="{{ route('admin.fees.show', $invoice) }}" class="text-primary fw-600">
-                            {{ $invoice->invoice_number }}
-                        </a>
-                    </td>
-                    <td>{{ number_format($invoice->amount, 2) }} ج.م</td>
-                    <td class="text-success">{{ number_format($invoice->paid_amount, 2) }} ج.م</td>
-                    <td class="{{ $invoice->remaining_amount > 0 ? 'text-danger' : 'text-success' }}">
-                        {{ number_format($invoice->remaining_amount, 2) }} ج.م
-                    </td>
-                    <td>{{ $invoice->due_date->format('Y-m-d') }}</td>
-                    <td>
-                        @php
-                            $invColors = ['paid'=>'success','pending'=>'warning','overdue'=>'danger','partial'=>'info'];
-                            $invLabels = ['paid'=>'مدفوع','pending'=>'معلق','overdue'=>'متأخر','partial'=>'جزئي'];
-                        @endphp
-                        <span class="badge bg-{{ $invColors[$invoice->status] ?? 'secondary' }} rounded-pill">
-                            {{ $invLabels[$invoice->status] ?? $invoice->status }}
-                        </span>
-                    </td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="6">
-                        <div class="empty-state py-3">
-                            <i class="bi bi-receipt" style="font-size:2rem;"></i>
-                            <p class="mb-0">لا توجد فواتير</p>
-                        </div>
-                    </td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-</div>
 @endsection
-
-@push('styles')
-<style>
-.info-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.5rem 0;
-    border-bottom: 1px solid var(--glass-border);
-}
-.info-row:last-child { border-bottom: none; }
-.info-value { font-weight: 500; }
-</style>
-@endpush

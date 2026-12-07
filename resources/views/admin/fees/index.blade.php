@@ -1,182 +1,82 @@
 @extends('layouts.app')
 
-@section('page-title', 'المصروفات والفواتير')
+@section('title', 'الفواتير')
 
 @section('content')
-<div class="page-header d-flex align-items-center justify-content-between mb-4" data-aos="fade-down">
-    <div>
-        <h1 class="page-title"><i class="bi bi-cash-stack me-2 text-primary"></i>المصروفات والفواتير</h1>
-        <p class="page-subtitle">إدارة فواتير الرسوم الدراسية والمدفوعات</p>
-    </div>
-    <a href="{{ route('admin.fees.create') }}" class="btn btn-primary">
-        <i class="bi bi-plus-circle me-1"></i>إنشاء فاتورة
-    </a>
-</div>
+    <x-z.page-head title="الفواتير" desc="فواتير الاشتراكات والتحصيلات لكل الأطفال">
+        <x-slot:actions>
+            <a class="z-btn" href="{{ route('admin.fees.create') }}"><i class="pi pi-plus"></i><span>فاتورة يدوية</span></a>
+            <form method="POST" action="{{ route('admin.fees.generate') }}" class="app-inline-form">
+                @csrf
+                <input type="hidden" name="month" value="{{ now()->format('Y-m') }}">
+                <button type="submit" class="z-btn z-btn-secondary"><i class="pi pi-bolt"></i><span>توليد فواتير {{ now()->translatedFormat('F Y') }}</span></button>
+            </form>
+        </x-slot:actions>
+    </x-z.page-head>
 
-<!-- Filters -->
-<div class="glass-card glass-card-no-hover mb-4" data-aos="fade-up">
-    <div class="card-body">
-        <form method="GET" action="{{ route('admin.fees.index') }}">
-            <div class="row g-3 align-items-end">
-                <div class="col-md-4">
-                    <label class="form-label">الطفل</label>
-                    <select name="child_id" class="form-select">
-                        <option value="">جميع الأطفال</option>
-                        @foreach($children as $child)
-                        <option value="{{ $child->id }}" {{ request('child_id') == $child->id ? 'selected' : '' }}>
-                            {{ $child->name }}
-                        </option>
-                        @endforeach
-                    </select>
+    <section class="z-section">
+        <div class="z-table-wrap">
+            <form method="GET" class="z-toolbar">
+                <div class="z-field">
+                    <i class="pi pi-search"></i>
+                    <input class="z-input z-input-sm" type="text" name="search" value="{{ request('search') }}" placeholder="اسم الطفل…">
                 </div>
-                <div class="col-md-3">
-                    <label class="form-label">الحالة</label>
-                    <select name="status" class="form-select">
-                        <option value="">جميع الحالات</option>
-                        <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>معلق</option>
-                        <option value="paid" {{ request('status') === 'paid' ? 'selected' : '' }}>مدفوع</option>
-                        <option value="overdue" {{ request('status') === 'overdue' ? 'selected' : '' }}>متأخر</option>
-                        <option value="partial" {{ request('status') === 'partial' ? 'selected' : '' }}>جزئي</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-primary flex-fill">
-                            <i class="bi bi-search me-1"></i>بحث
-                        </button>
-                        @if(request()->hasAny(['child_id','status']))
-                        <a href="{{ route('admin.fees.index') }}" class="btn btn-outline-secondary">
-                            <i class="bi bi-x"></i>
-                        </a>
-                        @endif
-                    </div>
-                </div>
-                <div class="col-md-2 text-end">
-                    <a href="{{ route('admin.fee-plans.index') }}" class="btn btn-outline-secondary w-100">
-                        <i class="bi bi-calculator me-1"></i>خطط الرسوم
-                    </a>
-                </div>
-            </div>
-        </form>
-    </div>
-</div>
+                <select class="z-input z-input-sm" name="status" aria-label="الحالة">
+                    <option value="">{{ __('كل الحالات') }}</option>
+                    @foreach (['pending', 'paid', 'partial', 'overdue', 'cancelled'] as $status)
+                        <option value="{{ $status }}" @selected(request('status') === $status)>{{ label($status) }}</option>
+                    @endforeach
+                </select>
+                <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-filter"></i><span>تصفية</span></button>
+                <a class="z-btn z-btn-sm z-btn-text" href="{{ route('admin.fees.overdue') }}"><i class="pi pi-exclamation-triangle"></i><span>المتأخرة</span></a>
+                <span class="z-spacer"></span>
+                <span class="z-badge">{{ $invoices->total() }}</span>
+            </form>
 
-<div class="glass-card glass-card-no-hover" data-aos="fade-up" data-aos-delay="50">
-    <div class="card-header">
-        <h6><i class="bi bi-receipt me-2"></i>قائمة الفواتير</h6>
-        <span class="badge bg-primary rounded-pill">{{ $invoices->total() }}</span>
-    </div>
-
-    <!-- Desktop Table -->
-    <div class="table-responsive d-none d-md-block">
-        <table class="table table-modern mb-0">
-            <thead>
-                <tr>
-                    <th>رقم الفاتورة</th>
-                    <th>الطفل</th>
-                    <th>المبلغ الكلي</th>
-                    <th>المدفوع</th>
-                    <th>المتبقي</th>
-                    <th>الاستحقاق</th>
-                    <th>الحالة</th>
-                    <th class="text-center">الإجراءات</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($invoices as $invoice)
-                @php
-                    $statusMap = [
-                        'paid'    => ['color'=>'success','label'=>'مدفوع'],
-                        'pending' => ['color'=>'warning','label'=>'معلق'],
-                        'overdue' => ['color'=>'danger','label'=>'متأخر'],
-                        'partial' => ['color'=>'info','label'=>'جزئي'],
-                    ];
-                    $s = $statusMap[$invoice->status] ?? ['color'=>'secondary','label'=>$invoice->status];
-                @endphp
-                <tr>
-                    <td>
-                        <a href="{{ route('admin.fees.show', $invoice) }}" class="text-primary fw-600">
-                            {{ $invoice->invoice_number }}
-                        </a>
-                    </td>
-                    <td>{{ $invoice->child->name }}</td>
-                    <td class="fw-600">{{ number_format($invoice->amount, 2) }} ج.م</td>
-                    <td class="text-success">{{ number_format($invoice->paid_amount, 2) }} ج.م</td>
-                    <td class="{{ $invoice->remaining_amount > 0 ? 'text-danger fw-600' : 'text-success' }}">
-                        {{ number_format($invoice->remaining_amount, 2) }} ج.م
-                    </td>
-                    <td>{{ $invoice->due_date->format('Y-m-d') }}</td>
-                    <td>
-                        <span class="badge bg-{{ $s['color'] }} rounded-pill">{{ $s['label'] }}</span>
-                    </td>
-                    <td>
-                        <div class="d-flex justify-content-center gap-1">
-                            <a href="{{ route('admin.fees.show', $invoice) }}"
-                               class="btn btn-sm btn-outline-info" title="عرض">
-                                <i class="bi bi-eye"></i>
-                            </a>
-                            @if($invoice->status !== 'paid')
-                            <a href="{{ route('admin.fees.show', $invoice) }}#payment-form"
-                               class="btn btn-sm btn-outline-success" title="إضافة دفعة">
-                                <i class="bi bi-cash"></i>
-                            </a>
-                            @endif
-                        </div>
-                    </td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="8">
-                        <div class="empty-state">
-                            <i class="bi bi-receipt"></i>
-                            <h5>لا توجد فواتير</h5>
-                            <p>لم يتم إنشاء أي فواتير بعد</p>
-                            <a href="{{ route('admin.fees.create') }}" class="btn btn-primary">
-                                <i class="bi bi-plus-circle me-1"></i>إنشاء فاتورة
-                            </a>
-                        </div>
-                    </td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    <!-- Mobile -->
-    <div class="d-md-none p-3">
-        <div class="card-list">
-            @forelse($invoices as $invoice)
-            @php
-                $statusMap = ['paid'=>['color'=>'success','label'=>'مدفوع'],'pending'=>['color'=>'warning','label'=>'معلق'],'overdue'=>['color'=>'danger','label'=>'متأخر'],'partial'=>['color'=>'info','label'=>'جزئي']];
-                $s = $statusMap[$invoice->status] ?? ['color'=>'secondary','label'=>$invoice->status];
-            @endphp
-            <div class="list-item">
-                <div style="width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--secondary));display:flex;align-items:center;justify-content:center;color:white;flex-shrink:0;">
-                    <i class="bi bi-receipt"></i>
+            @if ($invoices->isEmpty())
+                <x-z.empty icon="pi-receipt" title="لا فواتير" hint="أنشئ فاتورة يدوياً أو ولّد فواتير الشهر من الاشتراكات" />
+            @else
+                <div class="z-table-scroll">
+                    <table class="z-table">
+                        <thead>
+                            <tr>
+                                <th>{{ __('الفاتورة') }}</th>
+                                <th>{{ __('الطفل') }}</th>
+                                <th>{{ __('الباقة') }}</th>
+                                <th class="is-num">{{ __('الإجمالي') }}</th>
+                                <th class="is-num">{{ __('المتبقي') }}</th>
+                                <th>{{ __('الاستحقاق') }}</th>
+                                <th>{{ __('الحالة') }}</th>
+                                <th class="is-actions"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($invoices as $invoice)
+                                <tr>
+                                    <td><a class="z-link z-num" href="{{ route('admin.fees.show', $invoice) }}">{{ $invoice->invoice_number }}</a></td>
+                                    <td>
+                                        <a class="z-link" href="{{ route('admin.children.show', $invoice->child) }}">{{ $invoice->child->name }}</a>
+                                        @if ($invoice->period)<small class="app-muted z-num">{{ $invoice->period }}</small>@endif
+                                    </td>
+                                    <td>{{ $invoice->feePlan?->name ?? '—' }}</td>
+                                    <td class="is-num z-num">{{ money($invoice->total) }}</td>
+                                    <td class="is-num z-num">{{ money($invoice->remaining_amount) }}</td>
+                                    <td class="z-num">{{ $invoice->due_date->format('Y-m-d') }}</td>
+                                    <td><x-z.status :value="$invoice->isOverdue() ? 'overdue' : $invoice->status" /></td>
+                                    <td class="is-actions">
+                                        <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="{{ route('admin.fees.show', $invoice) }}" data-zad-tooltip="عرض"><i class="pi pi-eye"></i></a>
+                                        <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="{{ route('admin.fees.print', $invoice) }}" data-zad-tooltip="طباعة"><i class="pi pi-print"></i></a>
+                                        @can('manage invoices')
+                                            <x-z.delete :action="route('admin.fees.destroy', $invoice)" :name="'الفاتورة ' . $invoice->invoice_number" />
+                                        @endcan
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
-                <div class="item-content">
-                    <h6>{{ $invoice->child->name }}</h6>
-                    <p>{{ $invoice->invoice_number }} &bull; {{ $invoice->due_date->format('Y-m-d') }}</p>
-                    <div class="item-meta">
-                        <span class="badge bg-{{ $s['color'] }} rounded-pill">{{ $s['label'] }}</span>
-                        <small class="text-muted">{{ number_format($invoice->amount, 2) }} ج.م</small>
-                    </div>
-                </div>
-                <a href="{{ route('admin.fees.show', $invoice) }}" class="btn btn-sm btn-outline-primary">
-                    <i class="bi bi-eye"></i>
-                </a>
-            </div>
-            @empty
-            <div class="empty-state">
-                <i class="bi bi-receipt"></i>
-                <h5>لا توجد فواتير</h5>
-            </div>
-            @endforelse
+                {{ $invoices->links() }}
+            @endif
         </div>
-    </div>
-
-    @if($invoices->hasPages())
-    <div class="card-footer">{{ $invoices->links() }}</div>
-    @endif
-</div>
+    </section>
 @endsection

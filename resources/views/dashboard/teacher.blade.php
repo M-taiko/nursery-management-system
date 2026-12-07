@@ -1,180 +1,95 @@
 @extends('layouts.app')
 
-@section('page-title', 'لوحة تحكم المعلم')
+@section('title', 'لوحة المعلم')
 
 @section('content')
-<div class="page-header mb-4" data-aos="fade-down">
-    <h2 class="page-title">
-        <i class="bi bi-speedometer2 me-2"></i>لوحة تحكم المعلم
-    </h2>
-    <p class="page-subtitle">مرحباً {{ auth()->user()->name }}، إليك ملخص يومك</p>
-</div>
+    <x-z.page-head title="لوحة المعلم" :desc="auth()->user()->name . ' · ' . now()->translatedFormat('l d F Y')">
+        <x-slot:actions>
+            <a class="z-btn" href="{{ route_exists('teacher.attendance.index') ? route('teacher.attendance.index') : route('dashboard') }}"><i class="pi pi-verified"></i><span>تسجيل الحضور</span></a>
+        </x-slot:actions>
+    </x-z.page-head>
 
-<!-- Stats Cards -->
-<div class="row g-3 mb-4">
-    <div class="col-6 col-md-3">
-        <div class="stat-card" data-aos="zoom-in" data-aos-delay="0">
-            <div class="stat-icon bg-primary">
-                <i class="bi bi-door-open"></i>
-            </div>
-            <div class="stat-content">
-                <h3 class="stat-value">{{ $data['my_classrooms'] }}</h3>
-                <p class="stat-label">فصولي</p>
-            </div>
+    <section class="z-section">
+        <div><h2>{{ __('يومي مع الأطفال') }}</h2><p class="z-section-hint">{{ __('فصولي وأطفال اليوم') }}</p></div>
+        <div class="z-kpi-grid">
+            <x-z.kpi label="فصولي" :value="$data['classrooms']->count()" tone="violet" icon="pi-objects-column" />
+            <x-z.kpi label="أطفالي" :value="$data['children_total']" tone="blue" icon="pi-users" />
+            <x-z.kpi label="حاضرون اليوم" :value="$data['children_present']" tone="emerald" icon="pi-check-circle" />
+            <x-z.kpi label="تقييمات اليوم" :value="$data['evaluations_today']" tone="amber" icon="pi-star" :foot="$data['photos_total'] . ' صورة رفعتها حتى الآن'" />
         </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="stat-card" data-aos="zoom-in" data-aos-delay="100">
-            <div class="stat-icon bg-success">
-                <i class="bi bi-people"></i>
-            </div>
-            <div class="stat-content">
-                <h3 class="stat-value">{{ $data['my_students'] }}</h3>
-                <p class="stat-label">طلابي</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="stat-card" data-aos="zoom-in" data-aos-delay="200">
-            <div class="stat-icon bg-info">
-                <i class="bi bi-clipboard-check"></i>
-            </div>
-            <div class="stat-content">
-                <h3 class="stat-value">{{ $data['today_evaluations'] }}</h3>
-                <p class="stat-label">تقييمات اليوم</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="stat-card" data-aos="zoom-in" data-aos-delay="300">
-            <div class="stat-icon bg-warning">
-                <i class="bi bi-camera"></i>
-            </div>
-            <div class="stat-content">
-                <h3 class="stat-value">{{ $data['uploaded_photos'] }}</h3>
-                <p class="stat-label">الصور المرفوعة</p>
-            </div>
-        </div>
-    </div>
-</div>
+    </section>
 
-<!-- Quick Actions -->
-<div class="glass-card glass-card-no-hover mb-4" data-aos="fade-up">
-    <div class="card-header">
-        <h6><i class="bi bi-lightning-charge me-2"></i>إجراءات سريعة</h6>
-    </div>
-    <div class="card-body">
-        <div class="row g-3">
-            <div class="col-6 col-md-3">
-                <a href="{{ route('teacher.evaluations.create') }}" class="btn btn-primary w-100 py-3 d-flex flex-column align-items-center gap-2">
-                    <i class="bi bi-plus-circle fs-4"></i>
-                    <span class="small">إضافة تقييم</span>
-                </a>
-            </div>
-            <div class="col-6 col-md-3">
-                <a href="{{ route('teacher.photos.create') }}" class="btn btn-success w-100 py-3 d-flex flex-column align-items-center gap-2">
-                    <i class="bi bi-camera fs-4"></i>
-                    <span class="small">رفع صور</span>
-                </a>
-            </div>
-            <div class="col-6 col-md-3">
-                <a href="{{ route('teacher.behavior.create') }}" class="btn btn-warning w-100 py-3 d-flex flex-column align-items-center gap-2">
-                    <i class="bi bi-emoji-smile fs-4"></i>
-                    <span class="small">تسجيل سلوك</span>
-                </a>
-            </div>
-            <div class="col-6 col-md-3">
-                <a href="{{ route('teacher.evaluations.daily-report') }}" class="btn btn-info w-100 py-3 d-flex flex-column align-items-center gap-2">
-                    <i class="bi bi-file-earmark-bar-graph fs-4"></i>
-                    <span class="small">التقرير اليومي</span>
-                </a>
-            </div>
-        </div>
-    </div>
-</div>
+    <section class="z-section">
+        <div class="z-grid-main">
+            <x-z.card title="فصولي" hint="الأطفال النشطون في كل فصل">
+                <div class="z-ranked">
+                    @forelse ($data['classrooms'] as $classroom)
+                        @php($percent = $data['children_total'] > 0 ? round($classroom->children_count / $data['children_total'] * 100) : 0)
+                        <div class="z-ranked-row">
+                            <span class="z-ranked-name">
+                                <span>{{ $classroom->name }}</span>
+                                <span class="z-mute z-num">{{ $classroom->children_count }} طفلاً</span>
+                            </span>
+                            <span class="z-ranked-pct">{{ $percent }}%</span>
+                            <div class="z-ranked-bar"><i style="width:{{ $percent }}%"></i></div>
+                        </div>
+                    @empty
+                        <x-z.empty icon="pi-objects-column" title="لا فصول مسندة" hint="اسأل الإدارة لإسناد فصول لك" />
+                    @endforelse
+                </div>
+            </x-z.card>
 
-<!-- Main Content -->
-<div class="row g-4">
-    <!-- My Classrooms -->
-    <div class="col-lg-5">
-        <div class="glass-card glass-card-no-hover h-100" data-aos="fade-up" data-aos-delay="50">
-            <div class="card-header">
-                <h6><i class="bi bi-door-open me-2"></i>فصولي الدراسية</h6>
-                <a href="{{ route('teacher.classrooms.index') }}" class="btn btn-sm btn-outline-primary">
-                    عرض الكل
-                </a>
-            </div>
-            <div class="card-body">
-                @forelse($data['classrooms'] as $classroom)
-                @php
-                    $fillPct = min(100, ($classroom->children_count / max(1,$classroom->capacity)) * 100);
-                    $c = $fillPct >= 100 ? 'danger' : ($fillPct >= 75 ? 'warning' : 'success');
-                @endphp
-                <div class="d-flex justify-content-between align-items-center p-3 mb-2 rounded-3" style="background:var(--glass-backdrop);">
-                    <div>
-                        <h6 class="mb-1 fw-600">{{ $classroom->name }}</h6>
-                        <small class="text-muted">{{ $classroom->stage->name }}</small>
+            <x-z.card title="أنشطة اليوم" hint="ما يمارسه الأطفال في فصولي">
+                @if ($data['today_activities']->isEmpty())
+                    <x-z.empty icon="pi-bolt" title="لا أنشطة اليوم" hint="سجل نشاطاً من صفحة الأنشطة" />
+                @else
+                    <div class="z-ranked">
+                        @foreach ($data['today_activities'] as $activity)
+                            <div class="z-ranked-row">
+                                <span class="z-ranked-name">
+                                    <span>{{ $activity->title }}</span>
+                                    <span class="z-mute">{{ $activity->classroom?->name }}</span>
+                                </span>
+                                <span class="z-ranked-pct z-num">{{ $activity->activity_date->format('d/m') }}</span>
+                            </div>
+                        @endforeach
                     </div>
-                    <span class="badge bg-{{ $c }} rounded-pill">{{ $classroom->children_count }} طفل</span>
-                </div>
-                @empty
-                <div class="empty-state">
-                    <i class="bi bi-door-closed"></i>
-                    <p>لا توجد فصول مخصصة</p>
-                </div>
-                @endforelse
-            </div>
+                @endif
+            </x-z.card>
         </div>
-    </div>
+    </section>
 
-    <!-- Recent Evaluations -->
-    <div class="col-lg-7">
-        <div class="glass-card glass-card-no-hover" data-aos="fade-up" data-aos-delay="100">
-            <div class="card-header">
-                <h6><i class="bi bi-clipboard-data me-2"></i>آخر التقييمات</h6>
-                <a href="{{ route('teacher.evaluations.index') }}" class="btn btn-sm btn-outline-primary">
-                    عرض الكل
-                </a>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-modern mb-0">
-                    <thead>
-                        <tr>
-                            <th>الطفل</th>
-                            <th>المادة</th>
-                            <th>المستوى</th>
-                            <th>التاريخ</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @php
-                        $levelMap = [
-                            'excellent' => 'success', 'very_good' => 'primary',
-                            'good' => 'info', 'average' => 'warning', 'needs_improvement' => 'danger',
-                        ];
-                        @endphp
-                        @forelse($data['recent_evaluations'] as $eval)
-                        @php $lc = $levelMap[$eval->understanding_level] ?? 'secondary'; @endphp
-                        <tr>
-                            <td><strong>{{ $eval->child->name }}</strong></td>
-                            <td>{{ $eval->subject->name }}</td>
-                            <td><span class="badge bg-{{ $lc }} rounded-pill">{{ $eval->understanding_label }}</span></td>
-                            <td>{{ $eval->evaluation_date->format('Y-m-d') }}</td>
-                        </tr>
-                        @empty
-                        <tr>
-                            <td colspan="4">
-                                <div class="empty-state py-4">
-                                    <i class="bi bi-clipboard-x"></i>
-                                    <p>لا توجد تقييمات</p>
-                                </div>
-                            </td>
-                        </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+    <section class="z-section">
+        <div><h2>{{ __('آخر تقييماتي') }}</h2><p class="z-section-hint">{{ __('تقييماتي اليومية للأطفال') }}</p></div>
+        <div class="z-table-wrap">
+            @if ($data['recent_evaluations']->isEmpty())
+                <x-z.empty icon="pi-star" title="لا تقييمات بعد" hint="ابدأ من صفحة التقييمات" />
+            @else
+                <div class="z-table-scroll">
+                    <table class="z-table">
+                        <thead>
+                            <tr>
+                                <th>{{ __('الطفل') }}</th>
+                                <th>{{ __('المادة') }}</th>
+                                <th>{{ __('مستوى الفهم') }}</th>
+                                <th class="is-num">{{ __('نسبة الفهم') }}</th>
+                                <th>{{ __('التاريخ') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($data['recent_evaluations'] as $evaluation)
+                                <tr>
+                                    <td>{{ $evaluation->child?->name }}</td>
+                                    <td>{{ $evaluation->subject?->name ?? '—' }}</td>
+                                    <td><x-z.status :value="$evaluation->understanding_level" /></td>
+                                    <td class="is-num z-num">{{ $evaluation->comprehension_percentage ? $evaluation->comprehension_percentage . '%' : '—' }}</td>
+                                    <td class="z-num">{{ $evaluation->evaluation_date->format('Y-m-d') }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
         </div>
-    </div>
-</div>
+    </section>
 @endsection

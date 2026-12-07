@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Tenancy\TenantScoped;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class BehaviorRecord extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, TenantScoped;
 
     protected $fillable = [
         'child_id',
@@ -20,6 +21,8 @@ class BehaviorRecord extends Model
         'description',
         'action_taken',
         'parent_notified',
+        'tenant_id',
+        'branch_id',
     ];
 
     protected function casts(): array
@@ -38,25 +41,5 @@ class BehaviorRecord extends Model
     public function teacher(): BelongsTo
     {
         return $this->belongsTo(User::class, 'teacher_id');
-    }
-
-    public function getTypeLabelAttribute(): string
-    {
-        return match ($this->type) {
-            'positive' => 'إيجابي',
-            'negative' => 'سلبي',
-            'neutral' => 'محايد',
-            default => $this->type,
-        };
-    }
-
-    public function getTypeColorAttribute(): string
-    {
-        return match ($this->type) {
-            'positive' => 'green',
-            'negative' => 'red',
-            'neutral' => 'gray',
-            default => 'gray',
-        };
     }
 }

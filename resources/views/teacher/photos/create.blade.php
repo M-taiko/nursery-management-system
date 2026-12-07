@@ -1,158 +1,65 @@
 @extends('layouts.app')
 
-@section('page-title', 'رفع صور جديدة')
+@section('title', 'رفع صور')
 
 @section('content')
-<div class="page-header mb-4" data-aos="fade-down">
-    <div class="d-flex align-items-center gap-3">
-        <a href="{{ route('teacher.photos.index') }}" class="btn btn-sm btn-outline-secondary">
-            <i class="bi bi-arrow-right"></i>
-        </a>
-        <div>
-            <h1 class="page-title"><i class="bi bi-cloud-upload me-2 text-primary"></i>رفع صور جديدة</h1>
+    <x-z.page-head title="رفع صور" desc="يمكن اختيار أكثر من صورة — يُشعَر ولي الأمر فور الرفع" />
+
+    <section class="z-section">
+        <div class="z-grid-main">
+            <x-z.card title="الصور">
+                <form method="POST" action="{{ route('teacher.photos.store') }}" enctype="multipart/form-data" class="app-form-grid">
+                    @csrf
+
+                    <x-z.select label="الفصل" name="classroom_id" :options="$classrooms->mapWithKeys(fn ($c) => [$c->id => $c->name])->all()" :selected="old('classroom_id')" required />
+                    <x-z.select label="الطفل" name="child_id" :options="$children->mapWithKeys(fn ($c) => [$c->id => $c->name])->all()" :selected="old('child_id')" placeholder="اختر الفصل أولاً" required hint="تظهر فقط الأطفال الذين وافق ولي أمرهم على التصوير" />
+                    <x-z.field label="تاريخ الصور" name="photo_date" type="date" :value="old('photo_date', now()->toDateString())" required />
+                    <div class="app-col-span-2">
+                        <div class="app-kv">
+                            <span>{{ __('الصور') }} <b class="app-req">*</b></span>
+                            <input class="z-input" type="file" name="photos[]" multiple accept="image/jpeg,image/png,image/webp" required aria-label="اختر الصور">
+                        </div>
+                        @if (isset($errors) && $errors->any())
+                            @error('photos')<small class="app-field-error">{{ $message }}</small>@enderror
+                            @error('photos.*')<small class="app-field-error">{{ $message }}</small>@enderror
+                        @endif
+                    </div>
+                    <x-z.field label="النشاط" name="activity" :value="old('activity')" placeholder="مثال: وقت اللعب" />
+                    <div class="app-col-span-2">
+                        <x-z.textarea label="الوصف" name="description" :value="old('description')" />
+                    </div>
+
+                    <div class="app-form-actions app-col-span-2">
+                        <button type="submit" class="z-btn"><i class="pi pi-cloud-upload"></i><span>رفع الصور</span></button>
+                        <a class="z-btn z-btn-outlined" href="{{ route('teacher.photos.index') }}"><span>إلغاء</span></a>
+                    </div>
+                </form>
+            </x-z.card>
+
+            <x-z.card title="أطفال الفصل" hint="حدد الفصل ثم اضغط تحديث">
+                <form method="GET" class="z-toolbar" style="margin:0 0 12px">
+                    <select class="z-input z-input-sm" name="classroom_id" aria-label="الفصل">
+                        <option value="">{{ __('اختر فصلاً…') }}</option>
+                        @foreach ($classrooms as $classroom)
+                            <option value="{{ $classroom->id }}" @selected((string) $classroom->id === request('classroom_id'))>{{ $classroom->name }}</option>
+                        @endforeach
+                    </select>
+                    <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-users"></i><span>عرض الأطفال</span></button>
+                </form>
+
+                @if ($children->isEmpty())
+                    <x-z.empty icon="pi-users" title="لا أطفال بموافقة تصوير" hint="حدد فصلاً واضغط عرض الأطفال" />
+                @else
+                    <div class="z-ranked">
+                        @foreach ($children as $child)
+                            <div class="z-ranked-row">
+                                <span class="z-ranked-name"><span>{{ $child->name }}</span></span>
+                                <span class="z-ranked-pct z-num">{{ $child->age_label }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </x-z.card>
         </div>
-    </div>
-</div>
-
-<div class="row justify-content-center">
-    <div class="col-lg-8">
-        <form action="{{ route('teacher.photos.store') }}" method="POST" enctype="multipart/form-data">
-            @csrf
-
-            <div class="glass-card glass-card-no-hover mb-4" data-aos="fade-up">
-                <div class="card-header">
-                    <h6><i class="bi bi-person me-2 text-primary"></i>اختيار الطالب</h6>
-                </div>
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label">الفصل <span class="text-danger">*</span></label>
-                            <select name="classroom_id" id="classroom_id"
-                                    class="form-select @error('classroom_id') is-invalid @enderror"
-                                    onchange="this.form.submit()">
-                                <option value="">اختر الفصل...</option>
-                                @foreach($classrooms as $classroom)
-                                <option value="{{ $classroom->id }}" {{ request('classroom_id') == $classroom->id ? 'selected' : '' }}>
-                                    {{ $classroom->name }} — {{ $classroom->stage->name }}
-                                </option>
-                                @endforeach
-                            </select>
-                            @error('classroom_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label">الطفل <span class="text-danger">*</span></label>
-                            <select name="child_id" id="child_id"
-                                    class="form-select @error('child_id') is-invalid @enderror" required
-                                    {{ $children->isEmpty() ? 'disabled' : '' }}>
-                                <option value="">اختر الطفل...</option>
-                                @foreach($children as $child)
-                                <option value="{{ $child->id }}" {{ old('child_id') == $child->id ? 'selected' : '' }}>
-                                    {{ $child->name }}
-                                </option>
-                                @endforeach
-                            </select>
-                            @if($children->isEmpty())
-                            <small class="text-muted">اختر الفصل أولاً (الأطفال الذين لديهم موافقة التصوير فقط)</small>
-                            @endif
-                            @error('child_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="glass-card glass-card-no-hover mb-4" data-aos="fade-up" data-aos-delay="50">
-                <div class="card-header">
-                    <h6><i class="bi bi-info-circle me-2 text-primary"></i>تفاصيل الصور</h6>
-                </div>
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label">تاريخ الصورة <span class="text-danger">*</span></label>
-                            <input type="date" name="photo_date" id="photo_date"
-                                   class="form-control @error('photo_date') is-invalid @enderror"
-                                   value="{{ old('photo_date', date('Y-m-d')) }}" required>
-                            @error('photo_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label">النشاط</label>
-                            <input type="text" name="activity" id="activity"
-                                   class="form-control @error('activity') is-invalid @enderror"
-                                   value="{{ old('activity') }}"
-                                   placeholder="مثال: رسم، موسيقى، ألعاب...">
-                            @error('activity')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
-
-                        <div class="col-12">
-                            <label class="form-label">الوصف</label>
-                            <textarea name="description" id="description" rows="2"
-                                      class="form-control @error('description') is-invalid @enderror"
-                                      placeholder="وصف الصور...">{{ old('description') }}</textarea>
-                            @error('description')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
-
-                        <div class="col-12">
-                            <label class="form-label">الصور <span class="text-danger">*</span></label>
-                            <input type="file" name="photos[]" id="photos" multiple accept="image/*"
-                                   class="form-control @error('photos') is-invalid @enderror"
-                                   required {{ $children->isEmpty() ? 'disabled' : '' }}>
-                            <small class="text-muted">يمكنك اختيار عدة صور في نفس الوقت</small>
-                            @error('photos')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            @error('photos.*')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                        </div>
-
-                        <!-- Preview Area -->
-                        <div class="col-12">
-                            <div id="preview-area" class="row g-2" style="display:none;"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="glass-card glass-card-no-hover mb-4" data-aos="fade-up" data-aos-delay="100" style="border-right:4px solid var(--info);">
-                <div class="card-body">
-                    <p class="mb-0 text-muted">
-                        <i class="bi bi-info-circle text-info me-2"></i>
-                        <strong>ملاحظة:</strong> سيتم عرض الأطفال الذين لديهم موافقة ولي الأمر على التصوير فقط
-                    </p>
-                </div>
-            </div>
-
-            <div class="d-flex justify-content-between" data-aos="fade-up" data-aos-delay="150">
-                <a href="{{ route('teacher.photos.index') }}" class="btn btn-outline-secondary">
-                    <i class="bi bi-x-circle me-1"></i>إلغاء
-                </a>
-                <button type="submit" class="btn btn-primary" {{ $children->isEmpty() ? 'disabled' : '' }}>
-                    <i class="bi bi-cloud-upload me-1"></i>رفع الصور
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
-
-@push('scripts')
-<script>
-document.getElementById('photos').addEventListener('change', function(e) {
-    const previewArea = document.getElementById('preview-area');
-    previewArea.innerHTML = '';
-    previewArea.style.display = 'flex';
-    previewArea.style.flexWrap = 'wrap';
-    previewArea.style.gap = '8px';
-
-    Array.from(e.target.files).forEach(file => {
-        if (file.type.startsWith('image/')) {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const div = document.createElement('div');
-                div.style.cssText = 'width:80px;height:80px;border-radius:8px;overflow:hidden;border:2px solid var(--glass-border);';
-                div.innerHTML = `<img src="${e.target.result}" style="width:100%;height:100%;object-fit:cover;">`;
-                previewArea.appendChild(div);
-            };
-            reader.readAsDataURL(file);
-        }
-    });
-});
-</script>
-@endpush
+    </section>
 @endsection

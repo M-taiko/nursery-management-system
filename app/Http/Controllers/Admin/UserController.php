@@ -3,54 +3,49 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreStaffRequest;
+use App\Http\Requests\UpdateStaffRequest;
 use App\Models\Classroom;
 use App\Models\Subject;
 use App\Models\User;
+use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules;
 use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
+    public function __construct(private TenantContext $context) {}
+
+    /** Staff directory (everyone except parents). */
     public function index(Request $request)
     {
-        $query = User::with('roles')
-            ->where('email', '!=', 'donia.a5ra2019@gmail.com');
+        $staff = User::query()
+            ->where(fn ($q) => $q->whereNull('is_super_admin')->orWhere('is_super_admin', false))
+            ->whereDoesntHave('roles', fn ($q) => $q->where('name', 'Parent'))
+            ->when($request->input('role'), fn ($q, $role) => $q->role($role))
+            ->when($request->input('search'), function ($q, $search) {
+                $q->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+            })
+            ->with(['roles', 'branch'])
+            ->orderBy('name')
+            ->paginate(15);
 
-        if ($request->filled('role')) {
-            $query->role($request->role);
-        }
-
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
-            });
-        }
-
-        $users = $query->paginate(15);
-        $roles = Role::all();
-
-        return view('admin.users.index', compact('users', 'roles'));
-    }
-
-    public function create()
-    {
-        $roles = Role::all();
-        return view('admin.users.create', compact('roles'));
-    }
-
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users',
-            'phone' => 'nullable|string|max:20',
-            'password' => ['required', Rules\Password::defaults()],
-            'role' => 'required|exists:roles,name',
+        return view('admin.users.index', [
+            'staff' => $staff,
+            'roles' => $this->staffRoles(),
+            'branches' => $this->context->branchesFor($request->user()),
         ]);
+    }
+
+    public function create(Request $request)
+    {
+        return view('admin.users.create', $this->formContext(new User(), $request->user()));
+    }
+
+    public function store(StoreStaffRequest $request)
+    {
+        $validated = $request->validated();
 
         $user = User::create([
             'name' => $validated['name'],
@@ -58,73 +53,103 @@ class UserController extends Controller
             'phone' => $validated['phone'] ?? null,
             'password' => Hash::make($validated['password']),
             'email_verified_at' => now(),
+            'job_title' => $validated['job_title'] ?? null,
+            'hire_date' => $validated['hire_date'] ?? null,
+            'base_salary' => $validated['base_salary'] ?? null,
+            'national_id' => $validated['national_id'] ?? null,
+            'branch_id' => $validated['branch_id'] ?? null,
         ]);
 
         $user->assignRole($validated['role']);
 
         return redirect()->route('admin.users.index')
-            ->with('success', 'تم إضافة المستخدم بنجاح');
+            ->with('success', 'تم إضافة ' . $validated['name'] . ' إلى فريق العمل');
     }
 
-    public function edit(User $user)
+    public function edit(Request $request, User $user)
     {
-        $roles = Role::all();
-        $classrooms = Classroom::with('stage')->where('is_active', true)->get();
-        $subjects = Subject::where('is_active', true)->get();
-
-        return view('admin.users.edit', compact('user', 'roles', 'classrooms', 'subjects'));
+        return view('admin.users.edit', $this->formContext($user, $request->user()));
     }
 
-    public function update(Request $request, User $user)
+    public function update(UpdateStaffRequest $request, User $user)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $user->id,
-            'phone' => 'nullable|string|max:20',
-            'password' => ['nullable', Rules\Password::defaults()],
-            'role' => 'required|exists:roles,name',
-            'is_active' => 'boolean',
-        ]);
+        $validated = $request->validated();
 
         $user->update([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
-            'is_active' => $validated['is_active'] ?? true,
+            'is_active' => $validated['is_active'] ?? false,
+            'job_title' => $validated['job_title'] ?? null,
+            'hire_date' => $validated['hire_date'] ?? null,
+            'base_salary' => $validated['base_salary'] ?? null,
+            'national_id' => $validated['national_id'] ?? null,
+            'branch_id' => $validated['branch_id'] ?? null,
         ]);
 
-        if (!empty($validated['password'])) {
+        if (! empty($validated['password'])) {
             $user->update(['password' => Hash::make($validated['password'])]);
         }
 
-        $user->syncRoles([$validated['role']]);
-
-        // Assign teacher to classrooms/subjects
-        if ($validated['role'] === 'Teacher' && $request->has('assignments')) {
-            $user->teacherSubjects()->detach();
-            foreach ($request->assignments as $assignment) {
-                if (!empty($assignment['subject_id']) && !empty($assignment['classroom_id'])) {
-                    $user->teacherSubjects()->attach($assignment['subject_id'], [
-                        'classroom_id' => $assignment['classroom_id'],
-                    ]);
-                }
-            }
+        if ($user->getRoleNames()->first() !== $validated['role']) {
+            $user->syncRoles([$validated['role']]);
         }
 
+        $this->syncTeachingAssignments($user, $validated);
+
         return redirect()->route('admin.users.index')
-            ->with('success', 'تم تحديث المستخدم بنجاح');
+            ->with('success', 'تم تحديث بيانات ' . $validated['name']);
     }
 
     public function destroy(User $user)
     {
         if ($user->id === auth()->id()) {
             return redirect()->route('admin.users.index')
-                ->with('error', 'لا يمكنك حذف حسابك');
+                ->with('error', 'لا يمكنك حذف حسابك الشخصي');
         }
 
         $user->delete();
 
         return redirect()->route('admin.users.index')
-            ->with('success', 'تم حذف المستخدم بنجاح');
+            ->with('success', 'تم حذف ' . $user->name);
+    }
+
+    /** Roles available in this tenant, minus Parent (parents come from the children module). */
+    private function staffRoles()
+    {
+        $tenantId = $this->context->tenantId();
+
+        return Role::where('tenant_id', $tenantId)
+            ->where('name', '!=', 'Parent')
+            ->orderBy('name')
+            ->pluck('name');
+    }
+
+    private function formContext(User $user, ?User $actor): array
+    {
+        return [
+            'user' => $user,
+            'roles' => $this->staffRoles(),
+            'branches' => collect($actor ? $this->context->branchesFor($actor) : []),
+            'classrooms' => Classroom::where('is_active', true)->with('stage')->orderBy('name')->get(),
+            'subjects' => Subject::active()->orderBy('name')->get(),
+        ];
+    }
+
+    private function syncTeachingAssignments(User $user, array $validated): void
+    {
+        if ($validated['role'] !== 'Teacher' || ! array_key_exists('assignments', $validated)) {
+            return;
+        }
+
+        $user->teacherSubjects()->detach();
+
+        foreach ($validated['assignments'] as $assignment) {
+            if (! empty($assignment['subject_id']) && ! empty($assignment['classroom_id'])) {
+                $user->teacherSubjects()->attach($assignment['subject_id'], [
+                    'classroom_id' => $assignment['classroom_id'],
+                ]);
+            }
+        }
     }
 }

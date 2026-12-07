@@ -8,19 +8,15 @@
     },
     "devDependencies": {
         "@alpinejs/persist": "^3.13.3",
-        "@popperjs/core": "^2.11.8",
-        "@tailwindcss/forms": "^0.5.2",
-        "@vite-pwa/assets-generator": "^0.2.4",
         "alpinejs": "^3.13.5",
         "aos": "^2.3.4",
-        "autoprefixer": "^10.4.2",
+        "autoprefixer": "^10.7.1",
         "axios": "^1.11.0",
-        "bootstrap": "^5.3.8",
+        "bootstrap": "^5.3.9",
         "concurrently": "^9.0.1",
         "laravel-vite-plugin": "^2.0.0",
-        "postcss": "^8.4.31",
-        "sass": "^1.97.3",
-        "vite": "^7.0.7",
-        "vite-plugin-pwa": "^1.2.0"
+        "postcss": "^8.5.34",
+        "sass": "^1.108.2",
+        "vite": "^7.0.7"
     }
 }

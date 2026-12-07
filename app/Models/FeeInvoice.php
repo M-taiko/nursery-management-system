@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Auditing\Auditable;
+use App\Tenancy\TenantScoped;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,18 +12,21 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class FeeInvoice extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, TenantScoped, Auditable;
 
     protected $fillable = [
         'invoice_number',
         'child_id',
         'fee_plan_id',
+        'period',
         'amount',
         'discount',
         'total',
         'due_date',
         'status',
         'notes',
+        'tenant_id',
+        'branch_id',
     ];
 
     protected function casts(): array
@@ -49,52 +54,39 @@ class FeeInvoice extends Model
         return $this->hasMany(Payment::class);
     }
 
+    public function lines(): HasMany
+    {
+        return $this->hasMany(FeeInvoiceLine::class);
+    }
+
+    public function vouchers(): HasMany
+    {
+        return $this->hasMany(Voucher::class);
+    }
+
     public function getPaidAmountAttribute(): float
     {
-        return $this->payments()->sum('amount');
+        return (float) $this->payments()->sum('amount');
     }
 
     public function getRemainingAmountAttribute(): float
     {
-        return $this->total - $this->paid_amount;
-    }
-
-    public function getStatusLabelAttribute(): string
-    {
-        return match ($this->status) {
-            'pending' => 'قيد الانتظار',
-            'paid' => 'مدفوعة',
-            'partial' => 'مدفوعة جزئياً',
-            'overdue' => 'متأخرة',
-            'cancelled' => 'ملغاة',
-            default => $this->status,
-        };
-    }
-
-    public function getStatusColorAttribute(): string
-    {
-        return match ($this->status) {
-            'pending' => 'yellow',
-            'paid' => 'green',
-            'partial' => 'blue',
-            'overdue' => 'red',
-            'cancelled' => 'gray',
-            default => 'gray',
-        };
+        return (float) $this->total - $this->paid_amount;
     }
 
     public static function generateInvoiceNumber(): string
     {
-        $latest = static::withTrashed()->latest('id')->first();
+        // Numbers are global, so the lookup ignores the tenant/branch scopes.
+        $latest = static::allTenants()->withTrashed()->latest('id')->first();
         $number = $latest ? intval(substr($latest->invoice_number, 4)) + 1 : 1;
-        return 'INV-' . str_pad($number, 6, '0', STR_PAD_LEFT);
+
+        return 'INV-' . str_pad((string) $number, 6, '0', STR_PAD_LEFT);
     }
 
     public function scopeOverdue($query)
     {
-        return $query->where('status', '!=', 'paid')
-            ->where('status', '!=', 'cancelled')
-            ->where('due_date', '<', now());
+        return $query->whereNotIn('status', ['paid', 'cancelled'])
+            ->where('due_date', '<', today());
     }
 
     public function scopePending($query)
@@ -104,8 +96,19 @@ class FeeInvoice extends Model
 
     public function isOverdue(): bool
     {
-        return $this->status !== 'paid'
-            && $this->status !== 'cancelled'
+        return ! in_array($this->status, ['paid', 'cancelled'], strict: true)
             && $this->due_date->isPast();
+    }
+
+    /** Refresh status from the payments actually recorded against this invoice. */
+    public function recalculateStatus(): void
+    {
+        $paid = $this->paid_amount;
+
+        $this->update([
+            'status' => $paid >= (float) $this->total
+                ? 'paid'
+                : ($paid > 0 ? 'partial' : 'pending'),
+        ]);
     }
 }

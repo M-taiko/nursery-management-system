@@ -1,79 +1,237 @@
+@php
+    $user = auth()->user();
+    $nav = app(\App\Support\Nav::class);
+    $navModel = $nav->model($user);
+    $crumbs = $nav->crumbs();
+    $tabs = session('zad_tabs', []);
+    $currentUrl = url()->current();
+    $branches = app(\App\Tenancy\TenantContext::class)->branchesFor($user);
+    $unreadNotifications = $user->unreadNotifications->take(30);
+    $latestNotifications = $user->notifications->take(6);
+    $tenant = tenant();
+    $searchItems = collect($navModel['modules'])
+        ->flatMap(fn ($module) => collect($module['loose'] ?? [])->map(fn ($row) => $row + ['module' => $module['label']])
+            ->merge(collect($module['sections'] ?? [])->flatMap(fn ($section) => collect($section['items'])->map(fn ($row) => $row + ['module' => $module['label'] . ' · ' . $section['label']]))))
+        ->values()
+        ->map(fn ($row) => ['label' => $row['label'], 'module' => $row['module'], 'icon' => $row['icon'], 'href' => $row['href']])
+        ->all();
+@endphp
+
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" x-data="{ darkMode: $persist(false).as('theme-dark') }" :data-theme="darkMode ? 'dark' : 'light'">
+<html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" :content="darkMode ? '#0f172a' : '#4e73df'">
-    <title>@yield('title', 'نظام إدارة الحضانة')</title>
+    <meta name="theme-color" content="#0f172a">
+    <title>@yield('title', 'نظام إدارة الحضانات') @hasSection('title') — {{ $tenant?->name ?? 'نظام إدارة الحضانات' }}@endif</title>
 
-    <!-- PWA Meta Tags -->
     <link rel="manifest" href="/manifest.json">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="apple-touch-icon" href="/images/icons/icon-192x192.png">
+    <link rel="apple-touch-icon" href="/images/logo.jpg">
 
-    <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    {{-- Zad pattern: frozen assets, original load order --}}
+    <link rel="stylesheet" href="{{ asset('assets/zad/icons/primeicons.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-fonts.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-tokens.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-shell.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-nav.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-kit.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-controls.css') }}">
 
-    <!-- Vite -->
-    @vite(['resources/sass/app.scss', 'resources/js/app.js'])
-
+    @vite('resources/js/app.js')
     @stack('styles')
 </head>
-<body x-init="$store.theme.init()">
-    <!-- Animated Background -->
-    <div class="app-background"></div>
+<body class="zad zad-dark zad-nav-primary">
 
-    <div class="app-wrapper">
-        <!-- Sidebar -->
-        @include('layouts.sidebar')
+<header class="z-topbar">
+    <a class="z-logo app-logo" href="{{ route('dashboard') }}" aria-label="{{ $tenant?->name }}">
+        <img src="{{ $tenant?->logo_url ?? asset('images/logo.jpg') }}" alt="{{ $tenant?->name ?? 'الحضانة' }}">
+        <span class="app-logo-name">{{ $tenant?->name ?? 'نظام إدارة الحضانات' }}</span>
+    </a>
 
-        <!-- Overlay for mobile -->
-        <div id="sidebar-overlay" class="sidebar-overlay" x-bind:class="{ 'show': $store.sidebar.open }" @click="$store.sidebar.close()"></div>
+    {{-- Open-page tabs (SLOT: server-side session list) --}}
+    <ul class="z-tabs">
+        @foreach ($tabs as $key => $tab)
+            <li>
+                <a href="{{ $tab['url'] }}" @class(['z-tab' => true, 'is-active' => $tab['url'] === $currentUrl]) @if ($tab['url'] === $currentUrl) aria-current="page" @endif>{{ $tab['title'] }}</a>
+                <button type="button" class="z-tab-close" data-zad-tab-close data-tab-key="{{ $key }}" aria-label="إغلاق {{ $tab['title'] }}"><i class="pi pi-times"></i></button>
+            </li>
+        @endforeach
+    </ul>
 
-        <!-- Main Content -->
-        <div class="main-content flex-grow-1">
-            <!-- Top Navigation -->
-            @include('layouts.topnav')
+    <div class="z-search-host">
+        <button type="button" class="z-search" data-zad-popover="search">
+            <i class="pi pi-search" aria-hidden="true"></i><span class="z-search-text">ابحث في الصفحات</span><kbd class="z-search-kbd">Ctrl K</kbd>
+        </button>
+    </div>
 
-            <!-- Flash Messages -->
-            @if(session('success'))
-                <div class="container-fluid px-4 pt-3">
-                    <div class="alert alert-success alert-dismissible fade show alert-modern" role="alert" data-aos="fade-down">
-                        <i class="bi bi-check-circle-fill text-success"></i>
-                        <span>{{ session('success') }}</span>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                </div>
+    <ul class="z-bar-items">
+        <li><button type="button" class="z-btn-bar" data-zad-toggle="theme" aria-label="تبديل الوضع الليلي"><i class="pi pi-sun" data-zad-theme-icon aria-hidden="true"></i></button></li>
+        <li><button type="button" class="z-btn-bar" data-zad-popover="appearance" data-zad-autofocus="false" data-zad-tooltip="شكل القائمة" aria-expanded="false"><i class="pi pi-palette" aria-hidden="true"></i></button></li>
+        <li><button type="button" class="z-btn-bar-fullscreen" data-zad-toggle="fullscreen" aria-label="ملء الشاشة"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" fill="currentColor" aria-hidden="true"><path d="M32 32C14.3 32 0 46.3 0 64l0 96c0 17.7 14.3 32 32 32s32-14.3 32-32l0-64 64 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L32 32zM64 352c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 96c0 17.7 14.3 32 32 32l96 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-64 0 0-64zM320 32c-17.7 0-32 14.3-32 32s14.3 32 32 32l64 0 0 64c0 17.7 14.3 32 32 32s32-14.3 32-32l0-96c0-17.7-14.3-32-32-32l-96 0zM448 352c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 64-64 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l96 0c17.7 0 32-14.3 32-32l0-96z"/></svg></button></li>
+        <li><button type="button" class="z-btn-bar" data-zad-popover="notifications" data-zad-autofocus="false" data-zad-tooltip="الإشعارات" aria-expanded="false">
+            <span class="z-bell-wrap"><i class="pi pi-bell" aria-hidden="true"></i>@if ($unreadNotifications->isNotEmpty())<span class="z-bell-badge"><span>{{ $unreadNotifications->count() }}</span></span>@endif</span>
+        </button></li>
+        <li><button type="button" class="z-btn-bar z-account" data-zad-popover="account" data-zad-autofocus="false" aria-expanded="false">
+            <span class="z-avatar z-avatar--brand" aria-hidden="true">{{ $user->initials }}</span>
+            <span class="z-account-text"><span class="z-account-name">{{ $user->name }}</span><span class="z-account-tenant">{{ current_branch()?->name ?? $tenant?->name }}</span></span>
+            <i class="pi pi-angle-down z-chevron" aria-hidden="true"></i>
+        </button></li>
+    </ul>
+    <button type="button" class="z-menu-button" aria-label="القائمة"><span></span></button>
+</header>
+
+<aside class="z-nav-column">
+    <div class="z-nav-menu"><div class="z-nav-scroll" data-zad-nav-slot="z-nav-static"></div></div>
+    <div class="z-nav-menu" data-zad-nav-slot="rail"></div>
+</aside>
+<div class="z-nav-flyout" role="menu">
+    <div class="z-nav-flyout-header"><i class="pi pi-folder z-nav-icon" aria-hidden="true"></i><span>الوحدة</span></div>
+    <div class="z-nav-flyout-body"><div class="z-nav-panel"></div></div>
+</div>
+<div class="z-nav-drawer z-nav-menu">
+    <div class="z-nav-drawer-header">
+        <div class="z-nav-drawer-brand">
+            <span class="z-logo"><img src="{{ $tenant?->logo_url ?? asset('images/logo.jpg') }}" alt=""></span>
+            <span class="z-nav-drawer-tenant">{{ $tenant?->name ?? 'نظام إدارة الحضانات' }}</span>
+        </div>
+        <button type="button" class="z-btn z-btn-text z-btn-rounded z-btn-icon-only" data-zad-drawer-close aria-label="إغلاق"><i class="pi pi-times"></i></button>
+    </div>
+    <div class="z-nav-drawer-body z-nav-scroll" data-zad-nav-slot="z-nav-drawer-body"></div>
+</div>
+<div class="z-nav-drawer z-nav-sheet z-nav-menu">
+    <div class="z-nav-drawer-body z-nav-scroll" data-zad-nav-slot="z-nav-sheet-body"></div>
+</div>
+<div class="z-overlay-mask"></div>
+<div class="z-sheet-mask"></div>
+<div class="z-nav-edge"></div>
+
+<div class="z-dock">
+    <button type="button" class="z-dock-arrow" data-zad-dock-toggle aria-label="إرساء أو تحرير القائمة"><i class="pi pi-angle-double-left"></i></button>
+    <button type="button" data-zad-popover="dock-menu" data-zad-autofocus="false" aria-label="شكل القائمة" aria-expanded="false"><i class="pi pi-sliders-h"></i></button>
+</div>
+
+<main class="z-content">
+    <div class="z-workspace">
+        <div class="z-workspace-inner">
+            <nav class="z-crumbs" aria-label="مسار الصفحة"><ol>
+                <li><div class="z-crumb-pill">
+                    @foreach ($crumbs as $i => $crumb)
+                        @if ($i > 0)<i class="pi pi-angle-right z-crumb-sep" aria-hidden="true"></i>@endif
+                        <a @class(['z-crumb' => true, 'is-current' => $i === count($crumbs) - 1]) @if ($i === count($crumbs) - 1) aria-current="page" @endif><i class="pi {{ $crumb['icon'] }}" aria-hidden="true"></i><span class="z-crumb-label">{{ $crumb['label'] }}</span></a>
+                    @endforeach
+                </div></li>
+            </ol></nav>
+
+            @if (session('success'))
+                <div hidden data-flash="{{ session('success') }}" data-flash-severity="success" data-flash-summary="تم"></div>
+            @endif
+            @if (session('error'))
+                <div hidden data-flash="{{ session('error') }}" data-flash-severity="danger" data-flash-summary="خطأ"></div>
             @endif
 
-            @if(session('error'))
-                <div class="container-fluid px-4 pt-3">
-                    <div class="alert alert-danger alert-dismissible fade show alert-modern" role="alert" data-aos="fade-down">
-                        <i class="bi bi-exclamation-circle-fill text-danger"></i>
-                        <span>{{ session('error') }}</span>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                </div>
-            @endif
-
-            <!-- Page Content -->
-            <div class="container-fluid p-4">
-                @yield('content')
-            </div>
-
-            <!-- Footer -->
-            <footer class="footer glass-card">
-                <span style="color:var(--text-muted);font-size:0.8rem;">
-                    نظام إدارة الحضانة &copy; {{ date('Y') }} &mdash;
-                    تم التطوير بواسطة <a href="https://masarsoft.io" target="_blank" rel="noopener" style="color:var(--primary);text-decoration:none;font-weight:600;">masarsoft.io</a>
-                </span>
-                <button @click="darkMode = !darkMode" class="btn-icon btn-sm" title="تبديل الوضع">
-                    <i :class="darkMode ? 'bi-sun-fill' : 'bi-moon-fill'"></i>
-                </button>
-            </footer>
+            @yield('content')
         </div>
     </div>
+</main>
+
+{{-- Popovers --}}
+<div class="z-popover z-popover--bar" id="search" style="min-width:22rem" role="dialog" aria-label="بحث">
+    <div class="z-field"><i class="pi pi-search"></i><input id="app-search-input" class="z-input z-input-fluid" type="text" placeholder="ابحث في الصفحات…" aria-label="ابحث في الصفحات"></div>
+    <ul class="z-menu" id="app-search-results" style="margin-top:.5rem"></ul>
+</div>
+<div class="z-popover z-popover--bar" id="appearance" style="min-width:15rem" role="dialog" aria-label="المظهر">
+    <div class="z-popover-head">المظهر</div>
+    <ul class="z-menu">
+        <li><button class="z-menu-item" type="button" data-zad-mode="static"><i class="pi pi-th-large"></i>قائمة كاملة<i class="pi pi-check z-menu-end"></i></button></li>
+        <li><button class="z-menu-item" type="button" data-zad-mode="slim-plus"><i class="pi pi-objects-column"></i>شريط ضيق بالأسماء</button></li>
+        <li><button class="z-menu-item" type="button" data-zad-mode="slim"><i class="pi pi-align-justify"></i>شريط ضيق بالأيقونات</button></li>
+        <li><button class="z-menu-item" type="button" data-zad-mode="overlay"><i class="pi pi-external-link"></i>درج منسدل</button></li>
+    </ul>
+</div>
+<div class="z-popover z-popover--bar" id="notifications" style="min-width:22rem" role="dialog" aria-label="الإشعارات">
+    <div class="z-popover-head">الإشعارات<a class="z-link" href="{{ route('notifications.index') }}">عرض الكل</a></div>
+    <ul class="z-menu">
+        @forelse ($latestNotifications as $notification)
+            <li>
+                <a class="z-menu-item" href="{{ $notification->data['route'] ?? route('notifications.index') }}">
+                    <i class="pi {{ \App\Support\NotificationIcons::for($notification->data['kind'] ?? '') }}"></i>
+                    <span>{{ \App\Support\NotificationText::for($notification) }}</span>
+                    @if (! $notification->read_at)<span class="z-badge z-badge-danger z-badge-sm">جديد</span>@endif
+                </a>
+            </li>
+        @empty
+            <li><span class="z-menu-item"><i class="pi pi-inbox"></i>لا توجد إشعارات</span></li>
+        @endforelse
+    </ul>
+</div>
+<div class="z-popover z-popover--bar" id="account" style="min-width:17rem" role="menu" aria-label="الحساب">
+    <div class="z-popover-head"><span class="z-avatar z-avatar--brand">{{ $user->initials }}</span> {{ $user->name }}</div>
+    @if (count($branches) > 1)
+        <form method="POST" action="{{ route('branch.switch') }}" class="z-popover-head app-branch-form">
+            @csrf
+            <i class="pi pi-building"></i>
+            <select name="branch_id" class="z-input z-input-sm" onchange="this.form.submit()" aria-label="الفرع الحالي">
+                @foreach ($branches as $branchItem)
+                    <option value="{{ $branchItem->id }}" @selected(current_branch()?->id === $branchItem->id)>{{ $branchItem->name }}</option>
+                @endforeach
+            </select>
+        </form>
+    @endif
+    <ul class="z-menu">
+        <li><a class="z-menu-item" href="{{ route('profile.edit') }}"><i class="pi pi-user"></i>الملف الشخصي</a></li>
+        <li><a class="z-menu-item" href="{{ route('notifications.index') }}"><i class="pi pi-bell"></i>الإشعارات</a></li>
+        @if ($user->hasAnyRole(['Admin', 'Manager']) && route_exists('admin.settings.edit'))
+            <li><a class="z-menu-item" href="{{ route('admin.settings.edit') }}"><i class="pi pi-cog"></i>إعدادات الحضانة</a></li>
+        @endif
+        <li><div class="z-menu-sep"></div></li>
+        <li>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="z-menu-item z-menu-item-danger"><i class="pi pi-sign-out"></i>تسجيل الخروج</button>
+            </form>
+        </li>
+    </ul>
+</div>
+<div class="z-dock-menu z-popover" id="dock-menu" role="menu" aria-label="شكل القائمة">
+    <h3>تخطيط القائمة</h3>
+    <button type="button" class="z-dock-option" data-zad-mode="static"><span class="z-dock-thumb"></span><span class="z-dock-option-label">قائمة كاملة</span><i class="pi pi-check z-dock-check"></i></button>
+    <button type="button" class="z-dock-option" data-zad-mode="slim-plus"><span class="z-dock-thumb"></span><span class="z-dock-option-label">شريط ضيق بالأسماء</span><i class="pi pi-check z-dock-check"></i></button>
+    <button type="button" class="z-dock-option" data-zad-mode="slim"><span class="z-dock-thumb"></span><span class="z-dock-option-label">شريط ضيق بالأيقونات</span><i class="pi pi-check z-dock-check"></i></button>
+    <button type="button" class="z-dock-option" data-zad-mode="overlay"><span class="z-dock-thumb"></span><span class="z-dock-option-label">درج منسدل</span><i class="pi pi-check z-dock-check"></i></button>
+    <h3>اللون</h3>
+    <button type="button" class="z-dock-swatch" data-zad-tooltip="لون القائمة" aria-label="تبديل لون القائمة"></button>
+</div>
+
+<script src="{{ asset('assets/zad/js/zad-ui.js') }}"></script>
+<script src="{{ asset('assets/zad/js/zad-render.js') }}"></script>
+<script>
+    window.addEventListener('DOMContentLoaded', () => {
+        const root = document.querySelector('.zad');
+        ZadRender.nav(root, @json($navModel));
+        ZadUI.mount(root);
+
+        // Ctrl-K page search over the nav model.
+        const items = @json($searchItems);
+        const input = document.getElementById('app-search-input');
+        const results = document.getElementById('app-search-results');
+
+        const render = (term) => {
+            const found = items
+                .filter((item) => !term || item.label.includes(term) || (item.module || '').includes(term))
+                .slice(0, 12);
+
+            results.innerHTML = found.length === 0
+                ? '<li><span class="z-menu-item"><i class="pi pi-inbox"></i>لا توجد نتائج</span></li>'
+                : found.map((item) =>
+                    `<li><a class="z-menu-item" href="${item.href}"><i class="pi ${item.icon}"></i>${item.label}<span class="z-menu-end">${item.module}</span></a></li>`
+                ).join('');
+        };
+
+        input.addEventListener('input', () => render(input.value.trim()));
+        render('');
+    });
+</script>
+@stack('scripts')
 </body>
 </html>

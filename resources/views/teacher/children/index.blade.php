@@ -1,100 +1,69 @@
 @extends('layouts.app')
 
-@section('page-title', 'طلابي')
+@section('title', 'أطفالي')
 
 @section('content')
-<div class="page-header mb-4" data-aos="fade-down">
-    <div>
-        <h1 class="page-title"><i class="bi bi-people me-2 text-primary"></i>قائمة طلابي</h1>
-        <p class="page-subtitle">الأطفال في فصولك الدراسية</p>
-    </div>
-</div>
+    <x-z.page-head title="أطفالي" desc="أطفال الفصول المسندة لي" />
 
-<div class="glass-card glass-card-no-hover" data-aos="fade-up">
-    <div class="card-header">
-        <h6><i class="bi bi-people me-2"></i>الطلاب</h6>
-        <span class="badge bg-primary rounded-pill">{{ $children->total() }}</span>
-    </div>
-
-    <!-- Desktop Table -->
-    <div class="table-responsive d-none d-md-block">
-        <table class="table table-modern mb-0">
-            <thead>
-                <tr>
-                    <th>الطالب</th>
-                    <th>العمر</th>
-                    <th>المرحلة</th>
-                    <th>الفصل</th>
-                    <th>ولي الأمر</th>
-                    <th>الحالة</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($children as $child)
-                <tr>
-                    <td>
-                        <div class="d-flex align-items-center gap-3">
-                            <img src="{{ $child->photo_url }}" alt="{{ $child->name }}"
-                                 class="rounded-circle" style="width:40px;height:40px;object-fit:cover;border:2px solid var(--glass-border);">
-                            <strong>{{ $child->name }}</strong>
-                        </div>
-                    </td>
-                    <td>{{ $child->age }} سنوات</td>
-                    <td>{{ $child->stage->name }}</td>
-                    <td>{{ $child->classroom->name }}</td>
-                    <td>
-                        <div>{{ $child->parent->name }}</div>
-                        <small class="text-muted">{{ $child->parent->phone }}</small>
-                    </td>
-                    <td>
-                        <span class="badge bg-{{ $child->status === 'active' ? 'success' : 'secondary' }} rounded-pill">
-                            {{ $child->status_label }}
-                        </span>
-                    </td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="6">
-                        <div class="empty-state">
-                            <i class="bi bi-people"></i>
-                            <h5>لا يوجد طلاب</h5>
-                            <p>لم يتم تعيين أي طلاب لفصولك</p>
-                        </div>
-                    </td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    <!-- Mobile -->
-    <div class="d-md-none p-3">
-        <div class="card-list">
-            @forelse($children as $child)
-            <div class="list-item">
-                <img src="{{ $child->photo_url }}" alt="{{ $child->name }}" class="item-avatar">
-                <div class="item-content">
-                    <h6>{{ $child->name }}</h6>
-                    <p>{{ $child->classroom->name }} &bull; {{ $child->age }} سنوات</p>
-                    <div class="item-meta">
-                        <span class="badge bg-{{ $child->status === 'active' ? 'success' : 'secondary' }} rounded-pill">
-                            {{ $child->status_label }}
-                        </span>
-                        <small class="text-muted">{{ $child->parent->name }}</small>
-                    </div>
+    <section class="z-section">
+        <div class="z-table-wrap">
+            <form method="GET" class="z-toolbar">
+                <div class="z-field">
+                    <i class="pi pi-search"></i>
+                    <input class="z-input z-input-sm" type="text" name="search" value="{{ request('search') }}" placeholder="اسم الطفل…">
                 </div>
-            </div>
-            @empty
-            <div class="empty-state">
-                <i class="bi bi-people"></i>
-                <h5>لا يوجد طلاب</h5>
-            </div>
-            @endforelse
-        </div>
-    </div>
+                <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-search"></i><span>بحث</span></button>
+                <span class="z-spacer"></span>
+                <span class="z-badge">{{ $children->total() }}</span>
+            </form>
 
-    @if($children->hasPages())
-    <div class="card-footer">{{ $children->links() }}</div>
-    @endif
-</div>
+            @if ($children->isEmpty())
+                <x-z.empty icon="pi-users" title="لا أطفال" hint="لا يوجد أطفال في فصولك بعد" />
+            @else
+                <div class="z-table-scroll">
+                    <table class="z-table">
+                        <thead>
+                            <tr>
+                                <th>{{ __('الطفل') }}</th>
+                                <th>{{ __('الفصل') }}</th>
+                                <th>{{ __('العمر') }}</th>
+                                <th>{{ __('حضور اليوم') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($children as $child)
+                                <tr>
+                                    <td>
+                                        <div class="app-person-cell">
+                                            <span class="app-avatar-sm">{{ $child->initials }}</span>
+                                            <div>
+                                                <span>{{ $child->name }}</span>
+                                                <small class="app-muted">{{ $child->stage?->name }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ $child->classroom?->name }}</td>
+                                    <td>{{ $child->age_label }}</td>
+                                    <td>
+                                        @if ($child->todayAttendance)
+                                            @if ($child->todayAttendance->check_in_at && ! $child->todayAttendance->check_out_at)
+                                                <span class="z-tag z-tag-good"><i class="pi pi-check-circle"></i>داخل الروضة</span>
+                                            @elseif ($child->todayAttendance->check_out_at)
+                                                <span class="z-tag z-tag-info"><i class="pi pi-home"></i>غادر</span>
+                                            @else
+                                                <x-z.status :value="$child->todayAttendance->status" />
+                                            @endif
+                                        @else
+                                            <span class="z-tag"><i class="pi pi-question-circle"></i>لم يُسجل</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                {{ $children->links() }}
+            @endif
+        </div>
+    </section>
 @endsection

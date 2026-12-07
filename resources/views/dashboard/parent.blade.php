@@ -1,229 +1,132 @@
 @extends('layouts.app')
 
-@section('page-title', 'لوحة تحكم ولي الأمر')
+@section('title', 'بوابة الأهل')
 
 @section('content')
-<!-- My Children -->
-<div class="row g-4 mb-4">
-    @forelse($data['children'] as $child)
-    <div class="col-md-6 col-lg-4">
-        <div class="card custom-card h-100">
-            <div class="card-body text-center">
-                <img src="{{ $child->photo_url }}" alt="{{ $child->name }}"
-                     class="rounded-circle mb-3" style="width: 100px; height: 100px; object-fit: cover;">
-                <h5 class="mb-2">{{ $child->name }}</h5>
-                <p class="text-muted mb-2">{{ $child->stage->name }} - {{ $child->classroom->name }}</p>
-                <div class="d-flex justify-content-center gap-2 mb-3">
-                    <span class="badge bg-primary">{{ $child->age }} سنوات</span>
-                    <span class="badge bg-{{ $child->status === 'active' ? 'success' : 'secondary' }}">
-                        {{ $child->status_label }}
-                    </span>
-                </div>
-                <div class="d-grid gap-2">
-                    <a href="{{ route('parent.children.show', $child) }}" class="btn btn-sm btn-primary">
-                        <i class="bi bi-eye me-1"></i>عرض التفاصيل
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-    @empty
-    <div class="col-12">
-        <div class="alert alert-info">
-            <i class="bi bi-info-circle me-2"></i>لا يوجد أطفال مسجلين
-        </div>
-    </div>
-    @endforelse
-</div>
+    <x-z.page-head title="مرحباً {{ auth()->user()->name }}" :desc="now()->translatedFormat('l d F Y')">
+        <x-slot:actions>
+            <a class="z-btn" href="{{ route_exists('parent.invoices.index') ? route('parent.invoices.index') : route('dashboard') }}"><i class="pi pi-receipt"></i><span>فواتيري</span></a>
+        </x-slot:actions>
+    </x-z.page-head>
 
-@if($data['children']->isNotEmpty())
-<!-- Stats Overview -->
-<div class="row g-3 mb-4">
-    <!-- Total Evaluations -->
-    <div class="col-md-6 col-xl-3">
-        <div class="card stat-card h-100">
-            <div class="card-body d-flex align-items-center gap-3">
-                <div class="stat-icon bg-primary">
-                    <i class="bi bi-clipboard-check"></i>
-                </div>
-                <div>
-                    <div class="stat-value">{{ $data['total_evaluations'] }}</div>
-                    <div class="stat-label">إجمالي التقييمات</div>
-                </div>
-            </div>
+    <section class="z-section">
+        <div><h2>{{ __('أبنائي اليوم') }}</h2><p class="z-section-hint">{{ __('حالة كل طفل الآن') }}</p></div>
+        <div class="app-cards-grid">
+            @forelse ($data['children'] as $child)
+                <x-z.card>
+                    <div class="app-child-card-head">
+                        <span class="app-avatar">{{ $child->initials }}</span>
+                        <div>
+                            <a class="z-link" href="{{ route_exists('parent.children.show') ? route('parent.children.show', $child) : route('dashboard') }}">{{ $child->name }}</a>
+                            <small class="app-muted">{{ $child->classroom?->name }} · {{ $child->age_label }}</small>
+                        </div>
+                        @if ($child->todayAttendance)
+                            @if ($child->todayAttendance->check_in_at && ! $child->todayAttendance->check_out_at)
+                                <span class="z-tag z-tag-good"><i class="pi pi-check-circle"></i>داخل الروضة</span>
+                            @elseif ($child->todayAttendance->check_out_at)
+                                <span class="z-tag z-tag-info"><i class="pi pi-home"></i>غادر</span>
+                            @else
+                                <x-z.status :value="$child->todayAttendance->status" />
+                            @endif
+                        @else
+                            <span class="z-tag"><i class="pi pi-question-circle"></i>لم يُسجل</span>
+                        @endif
+                    </div>
+                    @if ($child->todayAttendance?->check_in_at)
+                        <div class="app-kv">
+                            <span>{{ __('دخول') }}</span>
+                            <span class="z-num">{{ $child->todayAttendance->check_in_at->format('H:i') }}</span>
+                        </div>
+                        @if ($child->todayAttendance->check_out_at)
+                            <div class="app-kv">
+                                <span>{{ __('خروج') }}</span>
+                                <span class="z-num">{{ $child->todayAttendance->check_out_at->format('H:i') }}</span>
+                            </div>
+                        @endif
+                    @endif
+                </x-z.card>
+            @empty
+                <x-z.empty icon="pi-users" title="لا أبناء مسجلين" />
+            @endforelse
         </div>
-    </div>
+    </section>
 
-    <!-- Total Photos -->
-    <div class="col-md-6 col-xl-3">
-        <div class="card stat-card h-100">
-            <div class="card-body d-flex align-items-center gap-3">
-                <div class="stat-icon bg-success">
-                    <i class="bi bi-images"></i>
-                </div>
-                <div>
-                    <div class="stat-value">{{ $data['total_photos'] }}</div>
-                    <div class="stat-label">الصور المتاحة</div>
-                </div>
-            </div>
+    <section class="z-section">
+        <div><h2>{{ __('ملخصي') }}</h2><p class="z-section-hint">{{ __('كل ما يخص أبنائي') }}</p></div>
+        <div class="z-kpi-grid">
+            <x-z.kpi label="تقييمات تلقيتها" :value="$data['total_evaluations']" tone="violet" icon="pi-star" />
+            <x-z.kpi label="صور جديدة" :value="$data['total_photos']" tone="blue" icon="pi-image" />
+            <x-z.kpi label="فواتير غير مسددة" :value="$data['pending_invoices']" tone="amber" icon="pi-receipt" :foot="'إجمالي ' . money($data['total_due'])" />
         </div>
-    </div>
+    </section>
 
-    <!-- Pending Invoices -->
-    <div class="col-md-6 col-xl-3">
-        <div class="card stat-card h-100">
-            <div class="card-body d-flex align-items-center gap-3">
-                <div class="stat-icon bg-warning">
-                    <i class="bi bi-receipt"></i>
-                </div>
-                <div>
-                    <div class="stat-value">{{ $data['pending_invoices'] }}</div>
-                    <div class="stat-label">فواتير معلقة</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Total Due Amount -->
-    <div class="col-md-6 col-xl-3">
-        <div class="card stat-card h-100">
-            <div class="card-body d-flex align-items-center gap-3">
-                <div class="stat-icon bg-danger">
-                    <i class="bi bi-cash-stack"></i>
-                </div>
-                <div>
-                    <div class="stat-value">{{ number_format($data['total_due'], 0) }}</div>
-                    <div class="stat-label">ج.م المبلغ المستحق</div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Recent Data -->
-<div class="row g-4">
-    <!-- Recent Evaluations -->
-    <div class="col-lg-6">
-        <div class="card custom-card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="bi bi-clipboard-check me-2"></i>آخر التقييمات</h5>
-                @if($data['children']->isNotEmpty())
-                <a href="{{ route('parent.evaluations.index', $data['children']->first()) }}" class="btn btn-sm btn-outline-primary">
-                    عرض الكل
-                </a>
+    <section class="z-section">
+        <div class="z-grid-main">
+            <x-z.card title="فواتير بانتظار السداد">
+                @if ($data['pending_invoices_list']->isEmpty())
+                    <x-z.empty icon="pi-check-circle" title="لا فواتير معلقة" hint="تم سداد كل الفواتير" />
+                @else
+                    <div class="z-ranked">
+                        @foreach ($data['pending_invoices_list'] as $invoice)
+                            @php($percent = (float) $invoice->total > 0 ? round((float) $invoice->paid_amount / (float) $invoice->total * 100) : 0)
+                            <div class="z-ranked-row">
+                                <span class="z-ranked-name">
+                                    <span>{{ $invoice->child?->name }} · {{ $invoice->invoice_number }}</span>
+                                    <span class="z-mute z-num">متبقٍ {{ money($invoice->remaining_amount) }}</span>
+                                </span>
+                                <span class="z-ranked-pct z-num">{{ money($invoice->total) }}</span>
+                                <div class="z-ranked-bar"><i style="width:{{ $percent }}%"></i></div>
+                            </div>
+                        @endforeach
+                    </div>
                 @endif
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-modern mb-0">
+            </x-z.card>
+
+            <x-z.card title="أحدث الصور" hint="لحظات أبنائك في الروضة">
+                @if ($data['recent_photos']->isEmpty())
+                    <x-z.empty icon="pi-image" title="لا صور بعد" />
+                @else
+                    <div class="app-photo-grid">
+                        @foreach ($data['recent_photos']->take(6) as $photo)
+                            <div class="app-photo-item"><img src="{{ $photo->photo_url }}" alt="{{ $photo->child?->name }}" loading="lazy"></div>
+                        @endforeach
+                    </div>
+                @endif
+            </x-z.card>
+        </div>
+    </section>
+
+    <section class="z-section">
+        <div><h2>{{ __('آخر التقييمات') }}</h2><p class="z-section-hint">{{ __('تقييمات المعلمين لأبنائك') }}</p></div>
+        <div class="z-table-wrap">
+            @if ($data['recent_evaluations']->isEmpty())
+                <x-z.empty icon="pi-star" title="لا تقييمات بعد" />
+            @else
+                <div class="z-table-scroll">
+                    <table class="z-table">
                         <thead>
                             <tr>
-                                <th>الطفل</th>
-                                <th>المادة</th>
-                                <th>المستوى</th>
-                                <th>التاريخ</th>
+                                <th>{{ __('الطفل') }}</th>
+                                <th>{{ __('المادة') }}</th>
+                                <th>{{ __('مستوى الفهم') }}</th>
+                                <th class="is-num">{{ __('نسبة الفهم') }}</th>
+                                <th>{{ __('التاريخ') }}</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse($data['recent_evaluations'] as $eval)
-                            <tr>
-                                <td>{{ $eval->child->name }}</td>
-                                <td>{{ $eval->subject->name }}</td>
-                                <td><span class="badge-level {{ $eval->understanding_level }}">{{ $eval->understanding_label }}</span></td>
-                                <td>{{ $eval->evaluation_date->format('Y-m-d') }}</td>
-                            </tr>
-                            @empty
-                            <tr>
-                                <td colspan="4" class="text-center text-muted py-4">لا توجد تقييمات</td>
-                            </tr>
-                            @endforelse
+                            @foreach ($data['recent_evaluations'] as $evaluation)
+                                <tr>
+                                    <td>{{ $evaluation->child?->name }}</td>
+                                    <td>{{ $evaluation->subject?->name ?? '—' }}</td>
+                                    <td><x-z.status :value="$evaluation->understanding_level" /></td>
+                                    <td class="is-num z-num">{{ $evaluation->comprehension_percentage ? $evaluation->comprehension_percentage . '%' : '—' }}</td>
+                                    <td class="z-num">{{ $evaluation->evaluation_date->format('Y-m-d') }}</td>
+                                </tr>
+                            @endforeach
                         </tbody>
                     </table>
                 </div>
-            </div>
+            @endif
         </div>
-    </div>
-
-    <!-- Recent Photos -->
-    <div class="col-lg-6">
-        <div class="card custom-card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="bi bi-images me-2"></i>أحدث الصور</h5>
-                @if($data['children']->isNotEmpty())
-                <a href="{{ route('parent.photos.index', $data['children']->first()) }}" class="btn btn-sm btn-outline-primary">
-                    عرض الكل
-                </a>
-                @endif
-            </div>
-            <div class="card-body">
-                <div class="row g-2">
-                    @forelse($data['recent_photos'] as $photo)
-                    <div class="col-4">
-                        <a href="{{ asset('storage/' . $photo->photo_path) }}" target="_blank">
-                            <img src="{{ asset('storage/' . $photo->thumbnail_path) }}"
-                                 alt="{{ $photo->description }}"
-                                 class="img-thumbnail"
-                                 style="width: 100%; height: 100px; object-fit: cover;">
-                        </a>
-                        <small class="text-muted d-block text-center mt-1">
-                            {{ $photo->photo_date->format('Y-m-d') }}
-                        </small>
-                    </div>
-                    @empty
-                    <div class="col-12">
-                        <p class="text-center text-muted py-4">لا توجد صور</p>
-                    </div>
-                    @endforelse
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Pending Invoices -->
-    <div class="col-12">
-        <div class="card custom-card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="bi bi-receipt me-2"></i>الفواتير المعلقة</h5>
-                <a href="{{ route('parent.invoices.index') }}" class="btn btn-sm btn-outline-primary">
-                    عرض الكل
-                </a>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-modern mb-0">
-                        <thead>
-                            <tr>
-                                <th>رقم الفاتورة</th>
-                                <th>الطفل</th>
-                                <th>المبلغ</th>
-                                <th>تاريخ الاستحقاق</th>
-                                <th>الحالة</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($data['pending_invoices_list'] as $invoice)
-                            <tr>
-                                <td>{{ $invoice->invoice_number }}</td>
-                                <td>{{ $invoice->child->name }}</td>
-                                <td>{{ number_format($invoice->amount, 2) }} ج.م</td>
-                                <td>{{ $invoice->due_date->format('Y-m-d') }}</td>
-                                <td>
-                                    <span class="badge bg-{{ $invoice->isOverdue() ? 'danger' : 'warning' }}">
-                                        {{ $invoice->isOverdue() ? 'متأخر' : 'معلق' }}
-                                    </span>
-                                </td>
-                            </tr>
-                            @empty
-                            <tr>
-                                <td colspan="5" class="text-center text-muted py-4">لا توجد فواتير معلقة</td>
-                            </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-@endif
+    </section>
 @endsection

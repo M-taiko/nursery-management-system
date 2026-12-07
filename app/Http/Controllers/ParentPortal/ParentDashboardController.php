@@ -5,107 +5,224 @@ namespace App\Http\Controllers\ParentPortal;
 use App\Http\Controllers\Controller;
 use App\Models\BehaviorRecord;
 use App\Models\Child;
+use App\Models\ChildAttendance;
 use App\Models\ChildPhoto;
+use App\Models\ChildRouteAssignment;
+use App\Models\DailyCareLog;
 use App\Models\DailyEvaluation;
 use App\Models\FeeInvoice;
+use App\Models\Incident;
+use App\Models\SkillAssessment;
+use App\Services\ChildService;
 use Illuminate\Http\Request;
 
 class ParentDashboardController extends Controller
 {
     public function children(Request $request)
     {
-        $children = Child::where('parent_id', $request->user()->id)
-            ->with(['stage', 'classroom'])
+        $children = $this->myChildren($request)
+            ->load(['stage', 'classroom', 'todayAttendance', 'activeSubscription.feePlan']);
+
+        return view('parent.children.index', ['children' => $children]);
+    }
+
+    public function childProfile(Request $request, Child $child)
+    {
+        $child = $this->ownedChild($request, $child);
+
+        return view('parent.children.show', [
+            'child' => app(ChildService::class)->getChildWithRelations($child->id),
+        ]);
+    }
+
+    public function attendance(Request $request)
+    {
+        $validated = $request->validate([
+            'child' => 'nullable|integer',
+            'month' => 'nullable|date_format:Y-m',
+        ]);
+
+        $children = $this->filterChild($request);
+        $month = $validated['month'] ?? now()->format('Y-m');
+
+        $attendances = ChildAttendance::whereIn('child_id', $children->pluck('id'))
+            ->whereLike('attendance_date', $month . '%')
+            ->with('child')
+            ->orderByDesc('attendance_date')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('parent.attendance.index', [
+            'attendances' => $attendances,
+            'children' => $children,
+            'month' => $month,
+        ]);
+    }
+
+    public function care(Request $request)
+    {
+        $children = $this->filterChild($request);
+
+        $logs = DailyCareLog::whereIn('child_id', $children->pluck('id'))
+            ->with('child')
+            ->orderByDesc('care_date')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('parent.care.index', ['logs' => $logs, 'children' => $children]);
+    }
+
+    public function transport(Request $request)
+    {
+        $children = $this->myChildren($request);
+
+        $assignments = ChildRouteAssignment::whereIn('child_id', $children->pluck('id'))
+            ->where('is_active', true)
+            ->with(['child', 'busRoute.driver', 'stop'])
             ->get();
 
-        return view('parent.children.index', compact('children'));
+        return view('parent.transport.index', [
+            'assignments' => $assignments,
+            'children' => $children,
+        ]);
     }
 
-    public function childProfile(Child $child, Request $request)
+    public function evaluations(Request $request)
     {
-        abort_if($child->parent_id !== $request->user()->id, 403);
+        $children = $this->filterChild($request);
 
-        $child->load(['stage', 'classroom', 'evaluations' => function ($q) {
-            $q->latest('evaluation_date')->with('subject', 'teacher')->limit(20);
-        }, 'behaviorRecords' => function ($q) {
-            $q->latest('record_date')->limit(10);
-        }]);
+        $evaluations = DailyEvaluation::whereIn('child_id', $children->pluck('id'))
+            ->with(['child', 'subject', 'teacher'])
+            ->orderByDesc('evaluation_date')
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('parent.children.show', compact('child'));
+        return view('parent.evaluations.index', ['evaluations' => $evaluations, 'children' => $children]);
     }
 
-    public function evaluations(Child $child, Request $request)
+    public function behavior(Request $request)
     {
-        abort_if($child->parent_id !== $request->user()->id, 403);
+        $children = $this->filterChild($request);
 
-        $evaluations = DailyEvaluation::where('child_id', $child->id)
-            ->with(['subject', 'teacher'])
-            ->when($request->filled('date'), fn($q) => $q->where('evaluation_date', $request->date))
-            ->when($request->filled('subject_id'), fn($q) => $q->where('subject_id', $request->subject_id))
-            ->latest('evaluation_date')
-            ->paginate(15);
+        $records = BehaviorRecord::whereIn('child_id', $children->pluck('id'))
+            ->with('child')
+            ->orderByDesc('record_date')
+            ->paginate(15)
+            ->withQueryString();
 
-        $subjects = $child->stage->subjects;
-
-        return view('parent.evaluations.index', compact('child', 'evaluations', 'subjects'));
+        return view('parent.behavior.index', ['records' => $records, 'children' => $children]);
     }
 
-    public function photos(Child $child, Request $request)
+    public function photos(Request $request)
     {
-        abort_if($child->parent_id !== $request->user()->id, 403);
-        abort_if(!$child->photo_consent, 403, 'لم يتم الموافقة على التصوير');
+        $children = $this->filterChild($request);
 
-        $photos = ChildPhoto::where('child_id', $child->id)
-            ->with('uploader')
+        $photos = ChildPhoto::whereIn('child_id', $children->pluck('id'))
+            ->with('child')
             ->latest('photo_date')
-            ->paginate(12);
+            ->paginate(24)
+            ->withQueryString();
 
-        return view('parent.photos.index', compact('child', 'photos'));
+        return view('parent.photos.index', ['photos' => $photos, 'children' => $children]);
+    }
+
+    public function incidents(Request $request)
+    {
+        $children = $this->filterChild($request);
+
+        $incidents = Incident::whereIn('child_id', $children->pluck('id'))
+            ->with('child')
+            ->orderByDesc('incident_date')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('parent.incidents.index', ['incidents' => $incidents, 'children' => $children]);
+    }
+
+    public function assessments(Request $request)
+    {
+        $validated = $request->validate([
+            'child' => 'nullable|integer',
+            'period' => 'nullable|date_format:Y-m',
+        ]);
+
+        $children = $this->filterChild($request);
+        $period = $validated['period'] ?? now()->format('Y-m');
+
+        $assessments = SkillAssessment::whereIn('child_id', $children->pluck('id'))
+            ->where('period', $period)
+            ->with(['child', 'skill'])
+            ->get()
+            ->groupBy('child_id');
+
+        $periods = SkillAssessment::whereIn('child_id', $children->pluck('id'))
+            ->selectRaw('DISTINCT period')
+            ->orderByDesc('period')
+            ->limit(12)
+            ->pluck('period');
+
+        return view('parent.assessments.index', [
+            'assessments' => $assessments,
+            'children' => $children,
+            'period' => $period,
+            'periods' => $periods->isEmpty() ? collect([$period]) : $periods,
+        ]);
     }
 
     public function invoices(Request $request)
     {
-        $childrenIds = Child::where('parent_id', $request->user()->id)->pluck('id');
+        $validated = $request->validate(['status' => 'nullable|in:pending,partial,paid,overdue']);
+        $children = $this->filterChild($request);
 
-        $invoices = FeeInvoice::whereIn('child_id', $childrenIds)
-            ->with(['child', 'feePlan', 'payments'])
-            ->latest('due_date')
-            ->paginate(15);
+        $invoices = FeeInvoice::whereIn('child_id', $children->pluck('id'))
+            ->when($validated['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
+            ->with(['child', 'payments'])
+            ->orderByDesc('due_date')
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('parent.fees.index', compact('invoices'));
+        return view('parent.invoices.index', [
+            'invoices' => $invoices,
+            'children' => $children,
+            'status' => $validated['status'] ?? null,
+        ]);
     }
 
-    public function invoiceDetail(FeeInvoice $invoice, Request $request)
+    public function invoiceDetail(Request $request, FeeInvoice $invoice)
     {
-        abort_if($invoice->child->parent_id !== $request->user()->id, 403);
+        $this->ownedChild($request, $invoice->child);
 
-        $invoice->load(['child', 'feePlan', 'payments.receiver']);
-        return view('parent.fees.show', compact('invoice'));
+        $invoice->load(['child.parent', 'feePlan', 'lines', 'payments.receiver']);
+
+        return view('parent.invoices.show', ['invoice' => $invoice]);
     }
 
-    public function behavior(Child $child, Request $request)
+    public function invoicePrint(Request $request, FeeInvoice $invoice)
     {
-        abort_if($child->parent_id !== $request->user()->id, 403);
+        $this->ownedChild($request, $invoice->child);
 
-        $records = BehaviorRecord::where('child_id', $child->id)
-            ->with('teacher')
-            ->latest('record_date')
-            ->paginate(15);
+        $invoice->load(['child.parent', 'feePlan', 'lines', 'payments']);
 
-        return view('parent.behavior.index', compact('child', 'records'));
+        return view('parent.invoices.print', ['invoice' => $invoice]);
     }
 
-    public function notifications(Request $request)
+    /** Guard: every child a parent touches must be their own. */
+    private function myChildren(Request $request)
     {
-        $notifications = $request->user()->notifications()->paginate(20);
-        return view('parent.notifications.index', compact('notifications'));
+        return Child::where('parent_id', $request->user()->id)->orderBy('name')->get();
     }
 
-    public function markNotificationRead(Request $request, $id)
+    private function ownedChild(Request $request, Child $child): Child
     {
-        $notification = $request->user()->notifications()->findOrFail($id);
-        $notification->markAsRead();
+        abort_if($child->parent_id !== $request->user()->id, 403, 'هذا الطفل غير مسجل تحت حسابك');
 
-        return redirect()->back()->with('success', 'تم تحديد الإشعار كمقروء');
+        return $child;
+    }
+
+    private function filterChild(Request $request)
+    {
+        $childId = $request->query('child');
+
+        return $childId ? $this->myChildren($request)->where('id', (int) $childId)->values() : $this->myChildren($request);
     }
 }

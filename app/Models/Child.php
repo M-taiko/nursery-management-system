@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Auditing\Auditable;
+use App\Tenancy\TenantScoped;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 
 class Child extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, TenantScoped, Auditable;
 
     protected $fillable = [
         'name',
@@ -26,11 +28,14 @@ class Child extends Model
         'emergency_contact',
         'emergency_phone',
         'photo_consent',
+        'pickup_code',
         'parent_id',
         'stage_id',
         'classroom_id',
         'enrollment_date',
         'status',
+        'tenant_id',
+        'branch_id',
     ];
 
     protected function casts(): array
@@ -40,6 +45,16 @@ class Child extends Model
             'enrollment_date' => 'date',
             'photo_consent' => 'boolean',
         ];
+    }
+
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
     public function parent(): BelongsTo
@@ -77,14 +92,77 @@ class Child extends Model
         return $this->hasMany(FeeInvoice::class);
     }
 
-    public function getAgeAttribute(): string
+    public function attendances(): HasMany
     {
-        if (!$this->birth_date) {
-            return '-';
+        return $this->hasMany(ChildAttendance::class);
+    }
+
+    public function authorizedPickups(): HasMany
+    {
+        return $this->hasMany(AuthorizedPickup::class);
+    }
+
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(ChildSubscription::class);
+    }
+
+    public function activeSubscription()
+    {
+        return $this->hasOne(ChildSubscription::class)->where('status', 'active')->latestOfMany('start_date');
+    }
+
+    public function careLogs(): HasMany
+    {
+        return $this->hasMany(DailyCareLog::class);
+    }
+
+    public function todayCareLog(): HasMany
+    {
+        return $this->careLogs()->whereDate('care_date', today());
+    }
+
+    public function incidents(): HasMany
+    {
+        return $this->hasMany(Incident::class);
+    }
+
+    public function medications(): HasMany
+    {
+        return $this->hasMany(Medication::class);
+    }
+
+    public function routeAssignments(): HasMany
+    {
+        return $this->hasMany(ChildRouteAssignment::class);
+    }
+
+    public function skillAssessments(): HasMany
+    {
+        return $this->hasMany(SkillAssessment::class);
+    }
+
+    public function todayAttendance()
+    {
+        return $this->hasOne(ChildAttendance::class)
+            ->whereDate('attendance_date', today())
+            ->latestOfMany();
+    }
+
+    public function getAgeLabelAttribute(): string
+    {
+        if (! $this->birth_date) {
+            return '—';
         }
-        $age = $this->birth_date->age;
+
+        $years = $this->birth_date->age;
         $months = $this->birth_date->diffInMonths(now()) % 12;
-        return "{$age} سنة و {$months} شهر";
+
+        if ($years < 1) {
+            return __('children.months_only', ['months' => $months]);
+        }
+
+        return __('children.years_months', ['years' => $years, 'months' => $months]);
     }
 
     public function getPhotoUrlAttribute(): string
@@ -92,7 +170,8 @@ class Child extends Model
         if ($this->photo) {
             return Storage::disk('public')->url($this->photo);
         }
-        return 'https://ui-avatars.com/api/?name=' . urlencode($this->name) . '&background=f472b6&color=fff';
+
+        return 'https://ui-avatars.com/api/?name=' . urlencode($this->name) . '&background=e11d48&color=fff&size=128';
     }
 
     public function scopeActive($query)
@@ -108,5 +187,13 @@ class Child extends Model
     public function scopeByClassroom($query, $classroomId)
     {
         return $query->where('classroom_id', $classroomId);
+    }
+
+    public function scopeSearch($query, ?string $term)
+    {
+        return $query->when($term, fn ($q) => $q->where(fn ($w) => $w
+            ->where('name', 'like', "%{$term}%")
+            ->orWhere('name_ar', 'like', "%{$term}%")
+            ->orWhere('national_id', 'like', "%{$term}%")));
     }
 }

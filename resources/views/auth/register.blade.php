@@ -1,66 +1,87 @@
 <x-guest-layout>
-    <h4 class="fw-bold mb-1 text-center">إنشاء حساب جديد</h4>
-    <p class="text-muted text-center small mb-4">أنشئ حسابك للبدء</p>
-
-    <form method="POST" action="{{ route('register') }}">
-        @csrf
-
-        <div class="mb-3">
-            <label for="name" class="form-label">الاسم الكامل</label>
-            <div class="input-group">
-                <span class="input-group-text"><i class="bi bi-person"></i></span>
-                <input id="name" type="text" name="name" value="{{ old('name') }}"
-                       class="form-control @error('name') is-invalid @enderror"
-                       required autofocus autocomplete="name" placeholder="أدخل اسمك الكامل">
-            </div>
-            @error('name')
-            <div class="invalid-feedback d-block">{{ $message }}</div>
-            @enderror
-        </div>
-
-        <div class="mb-3">
-            <label for="email" class="form-label">البريد الإلكتروني</label>
-            <div class="input-group">
-                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-                <input id="email" type="email" name="email" value="{{ old('email') }}"
-                       class="form-control @error('email') is-invalid @enderror"
-                       required autocomplete="username" placeholder="example@email.com">
-            </div>
-            @error('email')
-            <div class="invalid-feedback d-block">{{ $message }}</div>
-            @enderror
-        </div>
-
-        <div class="mb-3">
-            <label for="password" class="form-label">كلمة المرور</label>
-            <div class="input-group">
-                <span class="input-group-text"><i class="bi bi-lock"></i></span>
-                <input id="password" type="password" name="password"
-                       class="form-control @error('password') is-invalid @enderror"
-                       required autocomplete="new-password" placeholder="••••••••">
-            </div>
-            @error('password')
-            <div class="invalid-feedback d-block">{{ $message }}</div>
-            @enderror
-        </div>
-
-        <div class="mb-4">
-            <label for="password_confirmation" class="form-label">تأكيد كلمة المرور</label>
-            <div class="input-group">
-                <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
-                <input id="password_confirmation" type="password" name="password_confirmation"
-                       class="form-control" required autocomplete="new-password" placeholder="••••••••">
+    <div class="app-auth-card">
+        <div class="app-auth-brand">
+            <img src="{{ asset('images/logo.jpg') }}" alt="نظام إدارة الحضانات">
+            <div>
+                <h2>أنشئ روضتك على النظام</h2>
+                <p>دقيقتان فقط: بيانات الروضة ثم حساب المدير — وتجرب النظام كاملاً</p>
             </div>
         </div>
 
-        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold mb-3">
-            <i class="bi bi-person-plus me-2"></i>إنشاء الحساب
-        </button>
+        <form method="POST" action="{{ route('register') }}">
+            @csrf
 
-        <div class="text-center">
-            <a href="{{ route('login') }}" class="small text-decoration-none text-muted">
-                لديك حساب بالفعل؟ <span class="text-primary">سجّل دخولك</span>
-            </a>
-        </div>
-    </form>
+            <div class="app-field">
+                <label class="app-field-label" for="nursery_name">اسم الروضة <b class="app-req">*</b></label>
+                <div class="z-field">
+                    <i class="pi pi-building"></i>
+                    <input class="z-input @error('nursery_name') app-input-bad @enderror" id="nursery_name" type="text" name="nursery_name" value="{{ old('nursery_name') }}" required autofocus placeholder="روضة الأمل">
+                </div>
+                @error('nursery_name')<small class="app-field-error">{{ $message }}</small>@enderror
+            </div>
+
+            <div class="app-field">
+                <label class="app-field-label" for="branch_name">المقر الأول <b class="app-req">*</b></label>
+                <div class="z-field">
+                    <i class="pi pi-map-marker"></i>
+                    <input class="z-input @error('branch_name') app-input-bad @enderror" id="branch_name" type="text" name="branch_name" value="{{ old('branch_name', 'الفرع الرئيسي') }}" required>
+                </div>
+                @error('branch_name')<small class="app-field-error">{{ $message }}</small>@enderror
+            </div>
+
+            <div class="app-field">
+                <label class="app-field-label" for="phone">هاتف الروضة</label>
+                <div class="z-field">
+                    <i class="pi pi-phone"></i>
+                    <input class="z-input @error('phone') app-input-bad @enderror" id="phone" type="text" name="phone" value="{{ old('phone') }}" dir="ltr" placeholder="01xxxxxxxxx">
+                </div>
+                @error('phone')<small class="app-field-error">{{ $message }}</small>@enderror
+            </div>
+
+            <div class="app-field">
+                <label class="app-field-label" for="name">اسمك (مدير الروضة) <b class="app-req">*</b></label>
+                <div class="z-field">
+                    <i class="pi pi-user"></i>
+                    <input class="z-input @error('name') app-input-bad @enderror" id="name" type="text" name="name" value="{{ old('name') }}" required autocomplete="name">
+                </div>
+                @error('name')<small class="app-field-error">{{ $message }}</small>@enderror
+            </div>
+
+            <div class="app-field">
+                <label class="app-field-label" for="email">البريد الإلكتروني <b class="app-req">*</b></label>
+                <div class="z-field">
+                    <i class="pi pi-envelope"></i>
+                    <input class="z-input @error('email') app-input-bad @enderror" id="email" type="email" name="email" value="{{ old('email') }}" required autocomplete="email" placeholder="you@example.com" dir="ltr">
+                </div>
+                @error('email')<small class="app-field-error">{{ $message }}</small>@enderror
+            </div>
+
+            <div class="app-field">
+                <label class="app-field-label" for="password">كلمة المرور <b class="app-req">*</b></label>
+                <div class="z-field">
+                    <i class="pi pi-lock"></i>
+                    <input class="z-input @error('password') app-input-bad @enderror" id="password" type="password" name="password" required autocomplete="new-password" placeholder="••••••••">
+                </div>
+                @error('password')<small class="app-field-error">{{ $message }}</small>@enderror
+            </div>
+
+            <div class="app-field">
+                <label class="app-field-label" for="password_confirmation">تأكيد كلمة المرور <b class="app-req">*</b></label>
+                <div class="z-field">
+                    <i class="pi pi-lock"></i>
+                    <input class="z-input" id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password" placeholder="••••••••">
+                </div>
+            </div>
+
+            <button type="submit" class="z-btn app-btn-block" style="margin-top:8px">
+                <i class="pi pi-sparkles"></i><span>إنشاء الروضة والبدء</span>
+            </button>
+        </form>
+
+        @if (session('error'))
+            <div hidden data-flash="{{ session('error') }}" data-flash-severity="danger" data-flash-summary="خطأ"></div>
+        @endif
+    </div>
+
+    <p class="app-auth-alt">لديك حساب بالفعل؟ <a class="z-link" href="{{ route('login') }}">سجّل دخولك من هنا</a></p>
 </x-guest-layout>
