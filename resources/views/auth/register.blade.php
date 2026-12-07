@@ -1,11 +1,8 @@
 <x-guest-layout>
-    <div class="app-auth-card">
-        <div class="app-auth-brand">
-            <img src="{{ asset('images/logo.jpg') }}" alt="نظام إدارة الحضانات">
-            <div>
-                <h2>أنشئ روضتك على النظام</h2>
-                <p>دقيقتان فقط: بيانات الروضة ثم حساب المدير — وتجرب النظام كاملاً</p>
-            </div>
+    <div class="app-auth-form" style="max-width:none">
+        <div class="app-auth-head">
+            <h2>أنشئ روضتك على النظام</h2>
+            <p>دقيقتان: بيانات الروضة ثم حساب المدير — وتجرب النظام كاملاً</p>
         </div>
 
         <form method="POST" action="{{ route('register') }}">
@@ -56,31 +53,30 @@
                 @error('email')<small class="app-field-error">{{ $message }}</small>@enderror
             </div>
 
-            <div class="app-field">
-                <label class="app-field-label" for="password">كلمة المرور <b class="app-req">*</b></label>
-                <div class="z-field">
-                    <i class="pi pi-lock"></i>
-                    <input class="z-input @error('password') app-input-bad @enderror" id="password" type="password" name="password" required autocomplete="new-password" placeholder="••••••••">
+            <div class="app-form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:0.875rem">
+                <div class="app-field">
+                    <label class="app-field-label" for="password">كلمة المرور <b class="app-req">*</b></label>
+                    <div class="z-field">
+                        <i class="pi pi-lock"></i>
+                        <input class="z-input @error('password') app-input-bad @enderror" id="password" type="password" name="password" required autocomplete="new-password" placeholder="••••••••">
+                        <button type="button" class="app-password-toggle" data-toggle-password aria-label="إظهار كلمة المرور" aria-pressed="false"><i class="pi pi-eye" aria-hidden="true"></i></button>
+                    </div>
                 </div>
-                @error('password')<small class="app-field-error">{{ $message }}</small>@enderror
-            </div>
-
-            <div class="app-field">
-                <label class="app-field-label" for="password_confirmation">تأكيد كلمة المرور <b class="app-req">*</b></label>
-                <div class="z-field">
-                    <i class="pi pi-lock"></i>
-                    <input class="z-input" id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password" placeholder="••••••••">
+                <div class="app-field">
+                    <label class="app-field-label" for="password_confirmation">التأكيد <b class="app-req">*</b></label>
+                    <div class="z-field">
+                        <i class="pi pi-lock"></i>
+                        <input class="z-input" id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password" placeholder="••••••••">
+                        <button type="button" class="app-password-toggle" data-toggle-password aria-label="إظهار كلمة المرور" aria-pressed="false"><i class="pi pi-eye" aria-hidden="true"></i></button>
+                    </div>
                 </div>
             </div>
+            @error('password')<small class="app-field-error">{{ $message }}</small>@enderror
 
-            <button type="submit" class="z-btn app-btn-block" style="margin-top:8px">
+            <button type="submit" class="z-btn app-btn-block" style="margin-top:0.5rem">
                 <i class="pi pi-sparkles"></i><span>إنشاء الروضة والبدء</span>
             </button>
         </form>
-
-        @if (session('error'))
-            <div hidden data-flash="{{ session('error') }}" data-flash-severity="danger" data-flash-summary="خطأ"></div>
-        @endif
     </div>
 
     <p class="app-auth-alt">لديك حساب بالفعل؟ <a class="z-link" href="{{ route('login') }}">سجّل دخولك من هنا</a></p>

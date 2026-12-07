@@ -60,20 +60,16 @@ class DashboardService
 
     private function dueAmount(): float
     {
-        $rows = FeeInvoice::whereIn('status', ['pending', 'partial', 'overdue'])
-            ->selectRaw('COALESCE(SUM(total), 0) - COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.fee_invoice_id = fee_invoices.id), 0) as remaining')
+        return (float) FeeInvoice::whereIn('status', ['pending', 'partial', 'overdue'])
+            ->remainingSum()
             ->value('remaining');
-
-        return (float) $rows;
     }
 
     private function overdueAmount(): float
     {
-        $rows = FeeInvoice::overdue()
-            ->selectRaw('COALESCE(SUM(total), 0) - COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.fee_invoice_id = fee_invoices.id), 0) as remaining')
+        return (float) FeeInvoice::overdue()
+            ->remainingSum()
             ->value('remaining');
-
-        return (float) $rows;
     }
 
     /**
@@ -149,7 +145,9 @@ class DashboardService
             'total_photos' => ChildPhoto::whereIn('child_id', $childrenIds)->count(),
             'pending_invoices' => FeeInvoice::whereIn('child_id', $childrenIds)->whereIn('status', ['pending', 'partial', 'overdue'])->count(),
             'total_due' => (float) FeeInvoice::whereIn('child_id', $childrenIds)
-                ->selectRaw("COALESCE(SUM(total), 0) - COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.fee_invoice_id = fee_invoices.id), 0) as remaining")->value('remaining'),
+                ->whereIn('status', ['pending', 'partial', 'overdue'])
+                ->remainingSum()
+                ->value('remaining'),
             'recent_evaluations' => DailyEvaluation::whereIn('child_id', $childrenIds)->with(['child', 'subject'])->latest('evaluation_date')->take(6)->get(),
             'recent_photos' => ChildPhoto::whereIn('child_id', $childrenIds)->latest('photo_date')->take(8)->get(),
             'pending_invoices_list' => FeeInvoice::whereIn('child_id', $childrenIds)->whereIn('status', ['pending', 'partial', 'overdue'])->with('child')->latest('due_date')->take(5)->get(),

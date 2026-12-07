@@ -8,7 +8,9 @@
     <title>@yield('title', 'تسجيل الدخول') — نظام إدارة الحضانات</title>
 
     <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="{{ asset('images/logo.jpg') }}">
 
+    {{-- Zad pattern: frozen assets, original load order --}}
     <link rel="stylesheet" href="{{ asset('assets/zad/icons/primeicons.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-fonts.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/zad/css/zad-tokens.css') }}">
@@ -20,28 +22,58 @@
     @vite('resources/js/app.js')
     @stack('styles')
 </head>
-<body class="zad zad-dark zad-nav-primary app-auth">
+<body class="zad zad-dark zad-nav-primary app-auth" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 
-<header class="z-topbar">
-    <a class="z-logo app-logo" href="{{ route('login') }}" aria-label="نظام إدارة الحضانات">
-        <img src="{{ asset('images/logo.jpg') }}" alt="نظام إدارة الحضانات">
-        <span class="app-logo-name">نظام إدارة الحضانات</span>
-    </a>
-    <ul class="z-bar-items" style="margin-inline-start:auto">
-        <li><button type="button" class="z-btn-bar" data-zad-toggle="theme" aria-label="تبديل الوضع الليلي"><i class="pi pi-sun" data-zad-theme-icon aria-hidden="true"></i></button></li>
-    </ul>
-</header>
+<div class="app-auth-split">
+    <aside class="app-auth-showcase">
+        <div class="app-auth-showcase-inner">
+            <div class="app-auth-showcase-brand">
+                <img src="{{ asset('images/logo.jpg') }}" alt="نظام إدارة الحضانات">
+                <div>
+                    <h1>نظام إدارة الحضانات</h1>
+                    <p>كل ما تحتاجه روضتك في مكان واحد — من الحضور إلى التحصيل</p>
+                </div>
+            </div>
 
-<main class="z-content app-auth-content">
-    <div class="z-workspace">
-        <div class="z-workspace-inner app-auth-inner">
+            <ul class="app-auth-points">
+                <li><i class="pi pi-users"></i><span>ملفات الأطفال والحضور اليومي مع نقطة استلام آمنة</span></li>
+                <li><i class="pi pi-receipt"></i><span>اشتراكات وفواتير وتحصيل مع خصم الأشقاء تلقائياً</span></li>
+                <li><i class="pi pi-bell"></i><span>بوابة أولياء الأمور: تقييمات وصور وإشعارات لحظية</span></li>
+                <li><i class="pi pi-chart-line"></i><span>لوحات متابعة وتقارير مالية ومسير رواتب</span></li>
+            </ul>
+
+            <div class="app-auth-showcase-foot">
+                نظام متعدد الفروع — كل فرع ببياناته وفريقه وصلاحياته
+            </div>
+        </div>
+    </aside>
+
+    <main class="app-auth-panel">
+        <div class="app-auth-panel-inner">
             {{ $slot }}
         </div>
-    </div>
-</main>
+    </main>
+</div>
+
+<button type="button" class="z-btn-bar app-auth-theme" data-zad-toggle="theme" aria-label="تبديل الوضع الليلي"><i class="pi pi-sun" data-zad-theme-icon aria-hidden="true"></i></button>
 
 <script src="{{ asset('assets/zad/js/zad-ui.js') }}"></script>
 <script>window.addEventListener('DOMContentLoaded', () => ZadUI.mount(document.querySelector('.zad')));</script>
+<script>
+    // Password fields: reveal/cloak toggle on every auth page.
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-toggle-password]');
+        if (!btn) return;
+        const input = btn.closest('.z-field')?.querySelector('input');
+        if (!input) return;
+        const reveal = input.type === 'password';
+        input.type = reveal ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', String(reveal));
+        btn.setAttribute('aria-label', reveal ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
+        const icon = btn.querySelector('i');
+        if (icon) icon.className = reveal ? 'pi pi-eye-slash' : 'pi pi-eye';
+    });
+</script>
 @stack('scripts')
 </body>
 </html>

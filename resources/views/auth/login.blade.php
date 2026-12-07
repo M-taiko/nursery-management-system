@@ -1,11 +1,8 @@
 <x-guest-layout>
-    <div class="app-auth-card">
-        <div class="app-auth-brand">
-            <img src="{{ asset('images/logo.jpg') }}" alt="نظام إدارة الحضانات">
-            <div>
-                <h2>مرحباً بك مجدداً</h2>
-                <p>سجّل دخولك لمتابعة إدارة روضتك</p>
-            </div>
+    <div class="app-auth-form">
+        <div class="app-auth-head">
+            <h2>مرحباً بك مجدداً</h2>
+            <p>سجّل دخولك لمتابعة إدارة روضتك</p>
         </div>
 
         @if (session('status'))
@@ -35,20 +32,22 @@
                 <div class="z-field">
                     <i class="pi pi-lock"></i>
                     <input class="z-input @error('password') app-input-bad @enderror" id="password" type="password" name="password" required autocomplete="current-password" placeholder="••••••••">
+                    <button type="button" class="app-password-toggle" data-toggle-password aria-label="إظهار كلمة المرور" aria-pressed="false"><i class="pi pi-eye" aria-hidden="true"></i></button>
                 </div>
                 @error('password')<small class="app-field-error">{{ $message }}</small>@enderror
             </div>
 
-            <label class="app-switch-field">
-                <input type="checkbox" name="remember" {{ old('remember') ? 'checked' : '' }}>
-                <span>تذكرني</span>
-            </label>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap">
+                <label class="app-switch-field" style="margin:0">
+                    <input type="checkbox" name="remember" {{ old('remember') ? 'checked' : '' }}>
+                    <span>تذكرني</span>
+                </label>
+                @if (Route::has('password.request'))
+                    <a class="z-link" href="{{ route('password.request') }}">نسيت كلمة المرور؟</a>
+                @endif
+            </div>
 
-            @if (Route::has('password.request'))
-                <a class="z-link" href="{{ route('password.request') }}">نسيت كلمة المرور؟</a>
-            @endif
-
-            <button type="submit" class="z-btn app-btn-block" style="margin-top:16px">
+            <button type="submit" class="z-btn app-btn-block">
                 <i class="pi pi-sign-in"></i><span>تسجيل الدخول</span>
             </button>
         </form>

@@ -19,7 +19,7 @@
         @media print { .app-print-bar { display: none; } }
     </style>
 </head>
-<body class="zad app-print-body">
+<body class="zad app-print-body" dir="rtl">
 <div class="app-print-sheet">
     <div class="app-print-bar">
         <button type="button" class="z-btn" onclick="window.print()"><i class="pi pi-print"></i><span>طباعة</span></button>

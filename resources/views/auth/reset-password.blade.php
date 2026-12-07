@@ -1,11 +1,8 @@
 <x-guest-layout>
-    <div class="app-auth-card">
-        <div class="app-auth-brand">
-            <img src="{{ asset('images/logo.jpg') }}" alt="نظام إدارة الحضانات">
-            <div>
-                <h2>كلمة مرور جديدة</h2>
-                <p>اختر كلمة مرور قوية لحسابك</p>
-            </div>
+    <div class="app-auth-form">
+        <div class="app-auth-head">
+            <h2>كلمة مرور جديدة</h2>
+            <p>اختر كلمة مرور قوية لحسابك</p>
         </div>
 
         <form method="POST" action="{{ route('password.store') }}">
@@ -27,6 +24,7 @@
                 <div class="z-field">
                     <i class="pi pi-lock"></i>
                     <input class="z-input @error('password') app-input-bad @enderror" id="password" type="password" name="password" required autocomplete="new-password" placeholder="••••••••">
+                    <button type="button" class="app-password-toggle" data-toggle-password aria-label="إظهار كلمة المرور" aria-pressed="false"><i class="pi pi-eye" aria-hidden="true"></i></button>
                 </div>
                 @error('password')<small class="app-field-error">{{ $message }}</small>@enderror
             </div>
@@ -36,6 +34,7 @@
                 <div class="z-field">
                     <i class="pi pi-lock"></i>
                     <input class="z-input" id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password" placeholder="••••••••">
+                    <button type="button" class="app-password-toggle" data-toggle-password aria-label="إظهار كلمة المرور" aria-pressed="false"><i class="pi pi-eye" aria-hidden="true"></i></button>
                 </div>
             </div>
 

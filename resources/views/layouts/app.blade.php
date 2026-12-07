@@ -41,7 +41,7 @@
     @vite('resources/js/app.js')
     @stack('styles')
 </head>
-<body class="zad zad-dark zad-nav-primary">
+<body class="zad zad-dark zad-nav-primary" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 
 <header class="z-topbar">
     <a class="z-logo app-logo" href="{{ route('dashboard') }}" aria-label="{{ $tenant?->name }}">
@@ -67,7 +67,7 @@
 
     <ul class="z-bar-items">
         <li><button type="button" class="z-btn-bar" data-zad-toggle="theme" aria-label="تبديل الوضع الليلي"><i class="pi pi-sun" data-zad-theme-icon aria-hidden="true"></i></button></li>
-        <li><button type="button" class="z-btn-bar" data-zad-popover="appearance" data-zad-autofocus="false" data-zad-tooltip="شكل القائمة" aria-expanded="false"><i class="pi pi-palette" aria-hidden="true"></i></button></li>
+        <li><button type="button" class="z-btn-bar" data-zad-popover="dock-menu" data-zad-autofocus="false" data-zad-tooltip="شكل القائمة" aria-expanded="false"><i class="pi pi-palette" aria-hidden="true"></i></button></li>
         <li><button type="button" class="z-btn-bar-fullscreen" data-zad-toggle="fullscreen" aria-label="ملء الشاشة"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" fill="currentColor" aria-hidden="true"><path d="M32 32C14.3 32 0 46.3 0 64l0 96c0 17.7 14.3 32 32 32s32-14.3 32-32l0-64 64 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L32 32zM64 352c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 96c0 17.7 14.3 32 32 32l96 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-64 0 0-64zM320 32c-17.7 0-32 14.3-32 32s14.3 32 32 32l64 0 0 64c0 17.7 14.3 32 32 32s32-14.3 32-32l0-96c0-17.7-14.3-32-32-32l-96 0zM448 352c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 64-64 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l96 0c17.7 0 32-14.3 32-32l0-96z"/></svg></button></li>
         <li><button type="button" class="z-btn-bar" data-zad-popover="notifications" data-zad-autofocus="false" data-zad-tooltip="الإشعارات" aria-expanded="false">
             <span class="z-bell-wrap"><i class="pi pi-bell" aria-hidden="true"></i>@if ($unreadNotifications->isNotEmpty())<span class="z-bell-badge"><span>{{ $unreadNotifications->count() }}</span></span>@endif</span>
@@ -140,15 +140,6 @@
     <div class="z-field"><i class="pi pi-search"></i><input id="app-search-input" class="z-input z-input-fluid" type="text" placeholder="ابحث في الصفحات…" aria-label="ابحث في الصفحات"></div>
     <ul class="z-menu" id="app-search-results" style="margin-top:.5rem"></ul>
 </div>
-<div class="z-popover z-popover--bar" id="appearance" style="min-width:15rem" role="dialog" aria-label="المظهر">
-    <div class="z-popover-head">المظهر</div>
-    <ul class="z-menu">
-        <li><button class="z-menu-item" type="button" data-zad-mode="static"><i class="pi pi-th-large"></i>قائمة كاملة<i class="pi pi-check z-menu-end"></i></button></li>
-        <li><button class="z-menu-item" type="button" data-zad-mode="slim-plus"><i class="pi pi-objects-column"></i>شريط ضيق بالأسماء</button></li>
-        <li><button class="z-menu-item" type="button" data-zad-mode="slim"><i class="pi pi-align-justify"></i>شريط ضيق بالأيقونات</button></li>
-        <li><button class="z-menu-item" type="button" data-zad-mode="overlay"><i class="pi pi-external-link"></i>درج منسدل</button></li>
-    </ul>
-</div>
 <div class="z-popover z-popover--bar" id="notifications" style="min-width:22rem" role="dialog" aria-label="الإشعارات">
     <div class="z-popover-head">الإشعارات<a class="z-link" href="{{ route('notifications.index') }}">عرض الكل</a></div>
     <ul class="z-menu">
@@ -210,6 +201,37 @@
         const root = document.querySelector('.zad');
         ZadRender.nav(root, @json($navModel));
         ZadUI.mount(root);
+
+        // Kit RTL fix: the dock-menu popover is anchored through
+        // inset-inline-start, which mirrors to the opposite edge in RTL —
+        // opened from the dock at the right it rendered at the far left.
+        // Pin it to the opening button's edge with a physical offset instead,
+        // so it always lands under that button.
+        root.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-zad-popover="dock-menu"]');
+            if (!btn) return;
+            const menu = document.getElementById('dock-menu');
+            if (!menu || !menu.classList.contains('is-open')) return;
+            const r = btn.getBoundingClientRect();
+            menu.style.insetInlineStart = '';
+            menu.style.left = '';
+            // clientWidth, not innerWidth: the scrollbar must not count
+            const vw = document.documentElement.clientWidth;
+            const offset = Math.max(4, Math.min(vw - r.right, vw - menu.offsetWidth - 4));
+            menu.style.right = offset + 'px';
+        });
+
+        // Open-page tabs: the kit removes the closed tab's DOM node only —
+        // also drop it from the session so it stays closed on the next page.
+        root.addEventListener('click', (e) => {
+            const close = e.target.closest('[data-zad-tab-close]');
+            if (!close || !close.dataset.tabKey) return;
+            const token = document.querySelector('meta[name="csrf-token"]')?.content;
+            fetch(`/tabs/${close.dataset.tabKey}/close`, {
+                method: 'POST',
+                headers: token ? { 'X-CSRF-TOKEN': token } : {},
+            }).catch(() => {});
+        });
 
         // Ctrl-K page search over the nav model.
         const items = @json($searchItems);

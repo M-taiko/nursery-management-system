@@ -89,6 +89,25 @@ class FeeInvoice extends Model
             ->where('due_date', '<', today());
     }
 
+    /**
+     * Sums every invoice's remaining (total − payments) into one "remaining"
+     * column. A single query joining a per-invoice payments aggregate — the
+     * previous correlated-subquery form mixed an aggregate with a bare
+     * column, which MySQL rejects (SQLite tolerated it).
+     */
+    public function scopeRemainingSum($query)
+    {
+        return $query
+            ->selectRaw('COALESCE(SUM(fee_invoices.total - COALESCE(p.paid, 0)), 0) as remaining')
+            ->leftJoinSub(
+                Payment::selectRaw('fee_invoice_id, SUM(amount) as paid')->groupBy('fee_invoice_id'),
+                'p',
+                'p.fee_invoice_id',
+                '=',
+                'fee_invoices.id',
+            );
+    }
+
     public function scopePending($query)
     {
         return $query->where('status', 'pending');

@@ -78,14 +78,14 @@ class ReportsController extends Controller
     private function dueAmount(): float
     {
         return (float) FeeInvoice::whereIn('status', ['pending', 'partial', 'overdue'])
-            ->selectRaw('COALESCE(SUM(total), 0) - COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.fee_invoice_id = fee_invoices.id), 0) as remaining')
+            ->remainingSum()
             ->value('remaining');
     }
 
     private function overdueAmount(): float
     {
         return (float) FeeInvoice::overdue()
-            ->selectRaw('COALESCE(SUM(total), 0) - COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.fee_invoice_id = fee_invoices.id), 0) as remaining')
+            ->remainingSum()
             ->value('remaining');
     }
 }

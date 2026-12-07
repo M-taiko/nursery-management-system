@@ -1,11 +1,8 @@
 <x-guest-layout>
-    <div class="app-auth-card">
-        <div class="app-auth-brand">
-            <img src="{{ asset('images/logo.jpg') }}" alt="نظام إدارة الحضانات">
-            <div>
-                <h2>نسيت كلمة المرور؟</h2>
-                <p>أدخل بريدك وسنرسل لك رابط إعادة التعيين</p>
-            </div>
+    <div class="app-auth-form">
+        <div class="app-auth-head">
+            <h2>نسيت كلمة المرور؟</h2>
+            <p>أدخل بريدك وسنرسل لك رابط إعادة التعيين</p>
         </div>
 
         @if (session('status'))
