@@ -56,7 +56,7 @@
                                     <td>{{ $log->snack ? label($log->snack_rating) : '—' }}</td>
                                     <td class="z-num">
                                         @if ($log->nap_start)
-                                            {{ $log->nap_start->format('H:i') }} → {{ $log->nap_end?->format('H:i') ?? '—' }}
+                                            <span dir="ltr">{{ $log->nap_start->format('H:i') }} → {{ $log->nap_end?->format('H:i') ?? '—' }}</span>
                                             @if ($log->nap_minutes)
                                                 <small class="app-muted">({{ $log->nap_minutes }} د)</small>
                                             @endif

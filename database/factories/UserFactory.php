@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Models\Tenant;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -15,6 +17,31 @@ class UserFactory extends Factory
      * The current password being used by the factory.
      */
     protected static ?string $password;
+
+    /**
+     * Every account belongs to a nursery: a user without one is signed out by
+     * SetTenantContext, so factory users get their own unless the state sets a tenant.
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            if ($user->tenant_id !== null) {
+                return;
+            }
+
+            $tenant = Tenant::create([
+                'name' => $this->faker->company(),
+                'slug' => 'nursery-' . $this->faker->unique()->slug(2),
+                'locale' => 'ar',
+                'currency' => 'EGP',
+                'is_active' => true,
+            ]);
+
+            $branch = $tenant->branches()->create(['name' => 'المقر', 'code' => 'MAIN', 'is_active' => true]);
+
+            $user->forceFill(['tenant_id' => $tenant->id, 'branch_id' => $branch->id])->save();
+        });
+    }
 
     /**
      * Define the model's default state.

@@ -11,13 +11,12 @@
                 <form method="POST" action="{{ route('teacher.photos.store') }}" enctype="multipart/form-data" class="app-form-grid">
                     @csrf
 
-                    <x-z.select label="الفصل" name="classroom_id" :options="$classrooms->mapWithKeys(fn ($c) => [$c->id => $c->name])->all()" :selected="old('classroom_id')" required />
+                    <x-z.select label="الفصل" name="classroom_id" :options="$classrooms->mapWithKeys(fn ($c) => [$c->id => $c->name])->all()" :selected="old('classroom_id', request('classroom_id'))" data-classroom-picker required />
                     <x-z.select label="الطفل" name="child_id" :options="$children->mapWithKeys(fn ($c) => [$c->id => $c->name])->all()" :selected="old('child_id')" placeholder="اختر الفصل أولاً" required hint="تظهر فقط الأطفال الذين وافق ولي أمرهم على التصوير" />
                     <x-z.field label="تاريخ الصور" name="photo_date" type="date" :value="old('photo_date', now()->toDateString())" required />
                     <div class="app-col-span-2">
-                        <div class="app-kv">
-                            <span>{{ __('الصور') }} <b class="app-req">*</b></span>
-                            <input class="z-input" type="file" name="photos[]" multiple accept="image/jpeg,image/png,image/webp" required aria-label="اختر الصور">
+                        <div class="app-col-span-2">
+                            <x-z.file label="الصور" name="photos" accept="image/jpeg,image/png,image/webp" multiple required />
                         </div>
                         @if (isset($errors) && $errors->any())
                             @error('photos')<small class="app-field-error">{{ $message }}</small>@enderror
@@ -36,8 +35,8 @@
                 </form>
             </x-z.card>
 
-            <x-z.card title="أطفال الفصل" hint="حدد الفصل ثم اضغط تحديث">
-                <form method="GET" class="z-toolbar" style="margin:0 0 12px">
+            <x-z.card title="أطفال الفصل" hint="يتحدث تلقائياً عند تغيير الفصل في النموذج">
+                <form method="GET" class="z-toolbar" style="margin:0 0 12px" data-children-filter>
                     <select class="z-input z-input-sm" name="classroom_id" aria-label="الفصل">
                         <option value="">{{ __('اختر فصلاً…') }}</option>
                         @foreach ($classrooms as $classroom)

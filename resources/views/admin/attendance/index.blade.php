@@ -85,12 +85,20 @@
                                         <span class="z-tag z-tag-good"><i class="pi pi-check-circle"></i>مكتمل</span>
                                     @endif
 
-                                    @if ($attendance === null || $attendance->status === 'present')
+                                    @if ($attendance === null || in_array($attendance->status, ['present', 'late'], strict: true))
                                         <form method="POST" action="{{ route('admin.attendance.mark') }}" class="app-inline-form">
                                             @csrf
                                             <input type="hidden" name="child_id" value="{{ $child->id }}">
                                             <input type="hidden" name="status" value="absent">
-                                            <button type="submit" class="z-btn z-btn-sm z-btn-text" data-zad-tooltip="تسجيل غياب"><i class="pi pi-times-circle"></i></button>
+                                            <button type="submit" class="z-btn z-btn-sm z-btn-text" data-zad-tooltip="تسجيل غياب" aria-label="تسجيل غياب"><i class="pi pi-times-circle"></i></button>
+                                        </form>
+                                    @else
+                                        {{-- A marked absence stays correctable until the day sheet is closed. --}}
+                                        <form method="POST" action="{{ route('admin.attendance.mark') }}" class="app-inline-form">
+                                            @csrf
+                                            <input type="hidden" name="child_id" value="{{ $child->id }}">
+                                            <input type="hidden" name="status" value="present">
+                                            <button type="submit" class="z-btn z-btn-sm z-btn-text" data-zad-tooltip="تصحيح إلى حضور" aria-label="تصحيح إلى حضور"><i class="pi pi-check-circle"></i></button>
                                         </form>
                                     @endif
                                 </td>

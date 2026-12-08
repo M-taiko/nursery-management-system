@@ -27,6 +27,13 @@ return [
     'bus' => 'Bus',
     'meal' => 'Meals',
     'other' => 'Other',
+    'rent' => 'Rent',
+    'utilities' => 'Utilities',
+    'salaries' => 'Salaries',
+    'supplies' => 'Supplies',
+    'maintenance' => 'Maintenance',
+    'marketing' => 'Marketing',
+    'transport' => 'Transport',
 
     'cash' => 'Cash',
     'bank_transfer' => 'Bank transfer',
@@ -96,6 +103,7 @@ return [
 
     // homework
     'done' => 'Homework done',
+    'partial' => 'Homework partly done',
     'not_done' => 'Homework not done',
 
     'created' => 'Created',
@@ -112,4 +120,10 @@ return [
 
     'receipt' => 'Receipt',
     'payment' => 'Payment',
+
+    // invoice line kinds
+    'plan' => 'Subscription',
+    'addon' => 'Add-on',
+    'discount' => 'Discount',
+    'adjustment' => 'Adjustment',
 ];

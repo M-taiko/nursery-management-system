@@ -62,7 +62,7 @@
                                     <td>{{ $medication->name }}</td>
                                     <td>{{ $medication->dose }}</td>
                                     <td class="z-num">{{ $medication->times }}</td>
-                                    <td class="z-num">{{ $medication->start_date->format('Y-m-d') }} → {{ $medication->end_date?->format('Y-m-d') ?? 'مستمر' }}</td>
+                                    <td class="z-num"><span dir="ltr">{{ $medication->start_date->format('Y-m-d') }} → {{ $medication->end_date?->format('Y-m-d') ?? 'مستمر' }}</span></td>
                                     <td>
                                         @if ($medication->is_active)
                                             <span class="z-tag z-tag-good"><i class="pi pi-check-circle"></i>نشط</span>

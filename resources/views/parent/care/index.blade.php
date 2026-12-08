@@ -44,7 +44,7 @@
                                     <td>{{ $log->snack ? label($log->snack_rating) : '—' }}</td>
                                     <td class="is-num z-num">
                                         @if ($log->nap_start)
-                                            {{ $log->nap_start->format('H:i') }} → {{ $log->nap_end?->format('H:i') ?? '—' }}
+                                            <span dir="ltr">{{ $log->nap_start->format('H:i') }} → {{ $log->nap_end?->format('H:i') ?? '—' }}</span>
                                         @else
                                             —
                                         @endif

@@ -32,11 +32,7 @@
                             <img src="{{ $photo->photo_url }}" alt="{{ $photo->child?->name }}" loading="lazy">
                             <small>{{ $photo->child?->name }} · {{ $photo->photo_date->format('Y-m-d') }}</small>
                             @can('delete child photos')
-                                <form method="POST" action="{{ route('teacher.photos.destroy', $photo) }}" class="app-inline-form">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button class="z-btn z-btn-sm z-btn-danger" type="submit" data-zad-tooltip="{{ __('حذف') }}"><i class="pi pi-trash"></i></button>
-                                </form>
+                                <x-z.delete :action="route('teacher.photos.destroy', $photo)" :name="'صورة ' . ($photo->child?->name ?? '')" />
                             @endcan
                         </div>
                     @endforeach

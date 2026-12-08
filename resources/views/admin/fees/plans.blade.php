@@ -5,7 +5,7 @@
 @section('content')
     <x-z.page-head title="باقات الاشتراك" desc="اشتراكات شهرية وأسبوعية ويومية — يوم كامل أو نصف يوم">
         <x-slot:actions>
-            <a class="z-link" href="#" data-zad-dialog-open="dlg-plan"><i class="pi pi-plus"></i>إضافة باقة</a>
+            <button type="button" class="z-link" data-zad-dialog-open="dlg-plan"><i class="pi pi-plus"></i>إضافة باقة</button>
         </x-slot:actions>
     </x-z.page-head>
 
@@ -34,7 +34,7 @@
                                 <td class="is-num z-num">{{ money($plan->amount) }}</td>
                                 <td><x-z.status :value="$plan->is_active ? 'active' : 'inactive'" /></td>
                                 <td class="is-actions">
-                                    <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="#" data-zad-dialog-open="dlg-plan-{{ $plan->id }}" data-zad-tooltip="تعديل"><i class="pi pi-pencil"></i></a>
+                                    <button type="button" class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" data-zad-dialog-open="dlg-plan-{{ $plan->id }}" data-zad-tooltip="تعديل"><i class="pi pi-pencil"></i></button>
                                     @can('manage plans')
                                         <x-z.delete :action="route('admin.fee-plans.destroy', $plan)" :name="'الباقة ' . $plan->name" />
                                     @endcan

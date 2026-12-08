@@ -22,10 +22,10 @@
 
         <x-z.card title="البيانات التعليمية">
             <div class="app-form-grid">
-                <x-z.select label="ولي الأمر" name="parent_id" :options="$parents->mapWithKeys(fn ($p) => [$p->id => $p->name . ' — ' . $p->email])->all()" :selected="$child?->parent_id ?? old('parent_id')" required placeholder="اختر ولي الأمر" />
-                <x-z.select label="المرحلة" name="stage_id" :options="$stages->mapWithKeys(fn ($s) => [$s->id => $s->name . ' (' . $s->age_range . ')'])->all()" :selected="$child?->stage_id ?? old('stage_id')" required placeholder="اختر المرحلة" />
-                <x-z.select label="الفصل" name="classroom_id" :options="$classrooms->mapWithKeys(fn ($c) => [$c->id => $c->name])->all()" :selected="$child?->classroom_id ?? old('classroom_id')" required placeholder="اختر الفصل" />
-                <x-z.field label="صورة الطفل" name="photo" type="file" accept="image/*" hint="PNG أو JPG، بحد أقصى 2 ميجابايت" />
+                <x-z.select class="app-col-span-2" label="ولي الأمر" name="parent_id" :options="$parents->mapWithKeys(fn ($p) => [$p->id => $p->name . ' — ' . Str::before($p->email, '@')])->all()" :selected="$child?->parent_id ?? old('parent_id')" required placeholder="اختر ولي الأمر" />
+                <x-z.select class="app-col-span-2" label="المرحلة" name="stage_id" :options="$stages->mapWithKeys(fn ($s) => [$s->id => $s->name . ' (' . $s->age_range . ')'])->all()" :selected="$child?->stage_id ?? old('stage_id')" required placeholder="اختر المرحلة" />
+                <x-z.select class="app-col-span-2" label="الفصل" name="classroom_id" :options="$classrooms->mapWithKeys(fn ($c) => [$c->id => $c->name])->all()" :selected="$child?->classroom_id ?? old('classroom_id')" required placeholder="اختر الفصل" />
+                <x-z.file label="صورة الطفل" name="photo" accept="image/*" hint="PNG أو JPG، بحد أقصى 2 ميجابايت" />
                 <x-z.field label="رمز بطاقة الاستلام" name="pickup_code" :value="$child?->pickup_code ?? old('pickup_code', strtoupper(\Illuminate\Support\Str::random(8)))" hint="يُطبع كـ QR على بطاقة الطفل" />
                 <x-z.switch label="موافقة ولي الأمر على التصوير" name="photo_consent" :checked="$child?->photo_consent ?? old('photo_consent')" />
             </div>

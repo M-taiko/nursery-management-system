@@ -18,7 +18,7 @@
                 <x-z.textarea label="تقدم المنهج" name="curriculum_progress" :value="old('curriculum_progress', $evaluation->curriculum_progress)" />
                 <x-z.select label="الواجب" name="homework" :options="['done' => 'أدى الواجب', 'partial' => 'أدى جزءاً', 'not_done' => 'لم يؤده']" :selected="old('homework', $evaluation->homework)" />
                 <x-z.select label="الأداء داخل الفصل" name="class_performance" :options="['excellent' => 'ممتاز', 'very_good' => 'جيد جداً', 'good' => 'جيد', 'average' => 'مقبول', 'needs_improvement' => 'يحتاج تحسين']" :selected="old('class_performance', $evaluation->class_performance)" />
-                <x-z.select label="السلوك" name="behavior" :options="['positive' => 'إيجابي', 'neutral' => 'محايد', 'negative' => 'سلبي']" :selected="old('behavior', $evaluation->behavior)" />
+                <x-z.select label="السلوك" name="behavior" :options="['excellent' => 'ممتاز', 'very_good' => 'جيد جداً', 'good' => 'جيد', 'average' => 'مقبول', 'needs_improvement' => 'يحتاج تحسين']" :selected="old('behavior', $evaluation->behavior)" />
                 <x-z.textarea label="ملاحظات المعلم" name="teacher_notes" :value="old('teacher_notes', $evaluation->teacher_notes)" />
 
                 <div class="app-form-actions app-col-span-2">

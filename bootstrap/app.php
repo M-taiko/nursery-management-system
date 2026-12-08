@@ -14,10 +14,18 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Route models must resolve only once the tenant context is set, otherwise
+        // the tenant scope is missing from the binding query and any id in the URL
+        // resolves, across nurseries.
+        $middleware->web(remove: [
+            \Illuminate\Routing\Middleware\SubstituteBindings::class,
+        ]);
+
         $middleware->web(append: [
             SetTenantContext::class,
             SetLocale::class,
             TrackOpenTabs::class,
+            \Illuminate\Routing\Middleware\SubstituteBindings::class,
         ]);
 
         $middleware->alias([

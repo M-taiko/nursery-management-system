@@ -5,7 +5,7 @@
 @endphp
 
 <button type="button" {{ $attributes->class([$small ? 'z-btn z-btn-sm z-btn-danger' : 'z-btn z-btn-danger']) }}
-        data-zad-dialog-open="{{ $dialogId }}" data-zad-tooltip="{{ __('حذف') }}">
+        data-zad-dialog-open="{{ $dialogId }}" data-zad-tooltip="{{ __('حذف') }}" aria-label="{{ __('حذف') }}">
     <i class="pi {{ $icon }}"></i>
     @isset($slot){{ $slot }}@endisset
 </button>

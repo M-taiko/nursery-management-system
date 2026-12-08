@@ -5,6 +5,7 @@ namespace App\Tenancy;
 use App\Models\Branch;
 use App\Models\Tenant;
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Holds the tenant (nursery) and branch the current request operates on.
@@ -66,6 +67,21 @@ class TenantContext
         }
 
         return Branch::where('tenant_id', $user->tenant_id)->orderBy('name')->get()->all();
+    }
+
+    /**
+     * The branch a cross-branch user's new rows are filed under when none is
+     * active: their own branch, else the nursery's first active branch.
+     */
+    public function workingBranchId(): ?int
+    {
+        $user = Auth::user();
+
+        if ($user instanceof User && $user->branch_id !== null) {
+            return $user->branch_id;
+        }
+
+        return $this->tenant?->activeBranches()->orderBy('id')->value('id');
     }
 
     /**

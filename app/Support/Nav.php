@@ -4,6 +4,8 @@ namespace App\Support;
 
 use App\Models\User;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Route;
 
 /**
  * Builds the Zad navigation model (modules → sections → pages) for the
@@ -15,6 +17,12 @@ use App\Tenancy\TenantContext;
 class Nav
 {
     public function __construct(private TenantContext $context) {}
+
+    private ?array $resolved = null;
+
+    private bool $resolvedFor = false;
+
+    private ?int $resolvedUser = null;
 
     /** Full ZadRender nav model for the current user. */
     public function model(User $user): array
@@ -36,9 +44,9 @@ class Nav
             'roots' => [
                 ['label' => 'الرئيسية', 'icon' => 'pi-home', 'href' => route('dashboard'), 'active' => request()->routeIs('dashboard')],
             ],
-            'quick' => $quick === [] ? null : ['label' => 'وصول سريع', 'items' => $this->rows($quick)],
+            'quick' => $quick === [] ? null : ['label' => 'وصول سريع', 'items' => $this->rows($quick, $user)],
             'modules' => array_values(array_filter(array_map(
-                fn (array $module) => $this->module($module),
+                fn (array $module) => $this->module($module, $user),
                 $this->modulesFor($user)
             ))),
         ];
@@ -47,36 +55,73 @@ class Nav
     /** Breadcrumb trail: [icon, label] pairs ending with the current page. */
     public function crumbs(): array
     {
-        $user = auth()->user();
+        $page = $this->currentPage();
 
-        if ($user === null) {
-            return [];
+        if ($page === null) {
+            $utility = [
+                'notifications.index' => ['icon' => 'pi-bell', 'label' => 'الإشعارات'],
+                'profile.edit' => ['icon' => 'pi-user', 'label' => 'حسابي'],
+            ][request()->route()?->getName() ?? ''] ?? ['icon' => 'pi-chart-pie', 'label' => 'لوحة التحكم'];
+
+            return [$utility];
         }
 
-        foreach ($this->modulesFor($user) as $module) {
-            if (in_array($module['icon'], ['pi-home'], strict: true)) {
-                continue;
-            }
+        return [
+            ['icon' => $page['module']['icon'], 'label' => $page['module']['label']],
+            ['icon' => $page['item']['icon'], 'label' => $page['item']['label']],
+        ];
+    }
 
-            foreach ($this->modulePages($module) as $page) {
-                if ($this->matches($page)) {
-                    return [
-                        ['icon' => $module['icon'], 'label' => $module['label']],
-                        ['icon' => $page['icon'], 'label' => $page['label']],
-                    ];
+    /**
+     * The nav page that owns the current request: module + item + its href.
+     * Sibling pages (create / edit / show) resolve to their list page, so the
+     * open-page tab and the highlighted row stay one per section.
+     */
+    public function currentPage(): ?array
+    {
+        $user = auth()->user();
+        $current = request()->route()?->getName();
+
+        if ($user === null || $current === null) {
+            return null;
+        }
+
+        if ($this->resolvedFor && $this->resolvedUser === $user->id) {
+            return $this->resolved;
+        }
+
+        $best = null;
+        $bestScore = -1;
+
+        foreach ($this->modulesFor($user) as $module) {
+            foreach ($this->modulePages($module) as $item) {
+                $route = $item['route'] ?? null;
+
+                if ($route === null || ! route_exists($route) || ! $this->mayVisit($user, $route)) {
+                    continue;
+                }
+
+                $score = $this->matchScore($current, $route, $item);
+
+                if ($score > $bestScore) {
+                    $bestScore = $score;
+                    $best = ['module' => $module, 'item' => $item, 'route' => $route];
                 }
             }
         }
 
-        return [['icon' => 'pi-chart-pie', 'label' => 'لوحة التحكم']];
+        $this->resolvedFor = true;
+        $this->resolvedUser = $user->id;
+
+        return $this->resolved = $best;
     }
 
-    private function module(array $module): ?array
+    private function module(array $module, User $user): ?array
     {
         $sections = [];
 
         foreach ($module['sections'] ?? [] as $section) {
-            $items = $this->rows($section['items']);
+            $items = $this->rows($section['items'], $user);
 
             if ($items === []) {
                 continue;
@@ -85,7 +130,7 @@ class Nav
             $sections[] = ['label' => $section['label'], 'open' => $section['open'] ?? false, 'items' => $items];
         }
 
-        $loose = $this->rows($module['loose'] ?? []);
+        $loose = $this->rows($module['loose'] ?? [], $user);
 
         if ($sections === [] && $loose === []) {
             return null;
@@ -104,14 +149,14 @@ class Nav
         ];
     }
 
-    private function rows(array $items): array
+    private function rows(array $items, User $user): array
     {
         $rows = [];
 
         foreach ($items as $item) {
             $route = $item['route'] ?? null;
 
-            if ($route === null || ! route_exists($route)) {
+            if ($route === null || ! route_exists($route) || ! $this->mayVisit($user, $route)) {
                 continue;
             }
 
@@ -119,34 +164,37 @@ class Nav
                 'label' => $item['label'],
                 'icon' => $item['icon'],
                 'href' => route($route),
-                'active' => request()->routeIs(...$this->patterns($route, $item)),
+                'active' => ($this->currentPage()['route'] ?? null) === $route,
             ];
         }
 
         return $rows;
     }
 
-    private function patterns(string $route, array $item): array
+    /**
+     * How specifically a nav item matches the current route name: the length
+     * of the matched prefix, so "بوابة QR" (admin.attendance.kiosk) beats
+     * "كشف اليوم" (admin.attendance.*) on the kiosk page. -1 = no match.
+     */
+    private function matchScore(string $current, string $route, array $item): int
     {
-        if (isset($item['match'])) {
-            return (array) $item['match'];
-        }
-
-        // "admin.children.index" also highlights on admin.children.show etc.
         $base = str_ends_with($route, '.index') ? substr($route, 0, -6) : $route;
+        $patterns = isset($item['match']) ? (array) $item['match'] : [$route, $base . '.*'];
 
-        return [$route, $base . '.*'];
-    }
+        $score = -1;
 
-    private function matches(array $page): bool
-    {
-        $route = $page['route'] ?? null;
+        foreach ($patterns as $pattern) {
+            if (! Str::is($pattern, $current)) {
+                continue;
+            }
 
-        if ($route === null || ! route_exists($route)) {
-            return false;
+            // An exact pattern outranks a wildcard that shares its prefix.
+            $candidate = strlen(rtrim($pattern, '*.')) + (str_contains($pattern, '*') ? 0 : 1);
+
+            $score = max($score, $candidate);
         }
 
-        return request()->routeIs(...$this->patterns($route, $page));
+        return $score;
     }
 
     private function modulePages(array $module): array
@@ -160,18 +208,54 @@ class Nav
         return $pages;
     }
 
-    /** The role's modules; admins see the operations tree plus the staff tree. */
+    /**
+     * The role's modules. Staff without admin permissions see only their own
+     * tree; everyone else sees the operations tree, plus the staff tree only
+     * when the teacher area's role gate lets them in (otherwise the links 403).
+     */
     private function modulesFor(User $user): array
     {
         if ($user->hasRole('Parent')) {
             return $this->parentModules();
         }
 
-        if ($user->hasAnyRole(['Teacher', 'Supervisor', 'Nurse', 'Driver'])) {
+        if ($this->hasStaffRole($user) && ! $this->mayVisit($user, 'admin.children.index')) {
             return $this->staffModules();
         }
 
-        return array_merge($this->adminModules(), $this->staffModules());
+        return $this->hasStaffRole($user)
+            ? array_merge($this->adminModules(), $this->staffModules())
+            : $this->adminModules();
+    }
+
+    private function hasStaffRole(User $user): bool
+    {
+        return $user->is_super_admin || $user->hasAnyRole(['Teacher', 'Supervisor', 'Nurse', 'Driver']);
+    }
+
+    /**
+     * Whether the user passes the page route's own role / permission gates,
+     * so the sidebar only lists pages that will not answer 403.
+     */
+    private function mayVisit(User $user, string $route): bool
+    {
+        if ($user->is_super_admin) {
+            return true;
+        }
+
+        $middleware = collect(Route::getRoutes()->getByName($route)?->gatherMiddleware() ?? []);
+
+        $roles = $middleware->filter(fn (string $m) => str_starts_with($m, 'role:'))
+            ->flatMap(fn (string $m) => explode('|', substr($m, 5)));
+
+        if ($roles->isNotEmpty() && ! $user->hasAnyRole($roles->all())) {
+            return false;
+        }
+
+        $permissions = $middleware->filter(fn (string $m) => str_starts_with($m, 'permission:'))
+            ->flatMap(fn (string $m) => explode('|', substr($m, 11)));
+
+        return $permissions->isEmpty() || $user->hasAnyPermission($permissions->all());
     }
 
     private function adminModules(): array
@@ -287,6 +371,7 @@ class Nav
                         ['label' => 'الصور', 'icon' => 'pi-camera', 'route' => 'teacher.photos.index'],
                     ]],
                 ],
+                'loose' => [['label' => 'فصولي', 'icon' => 'pi-book', 'route' => 'teacher.classrooms.index']],
             ],
             [
                 'label' => 'أطفالى', 'icon' => 'pi-users',

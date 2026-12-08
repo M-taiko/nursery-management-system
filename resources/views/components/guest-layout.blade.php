@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#0f172a">
-    <title>@yield('title', 'تسجيل الدخول') — نظام إدارة الحضانات</title>
+    <title>@hasSection('title')@yield('title')@else{{ $attributes->get('title', 'تسجيل الدخول') }}@endif — نظام إدارة الحضانات</title>
 
     <link rel="manifest" href="/manifest.json">
     <link rel="apple-touch-icon" href="{{ asset('images/logo.jpg') }}">
@@ -22,7 +22,11 @@
     @vite('resources/js/app.js')
     @stack('styles')
 </head>
-<body class="zad zad-dark zad-nav-primary app-auth" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
+<body class="zad zad-nav-primary app-auth" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
+    <script>
+        // The kit only restores a dark preference; light is the one that has to be applied before first paint.
+        if (localStorage.getItem('zad-theme') !== 'light') document.body.classList.add('zad-dark');
+    </script>
 
 <div class="app-auth-split">
     <aside class="app-auth-showcase">
@@ -60,6 +64,14 @@
 <script src="{{ zad_asset('js/zad-ui.js') }}"></script>
 <script>window.addEventListener('DOMContentLoaded', () => ZadUI.mount(document.querySelector('.zad')));</script>
 <script>
+    // Error pages: "back" falls back to the dashboard when there is no history.
+    document.addEventListener('click', function (e) {
+        const back = e.target.closest('[data-history-back]');
+        if (!back) return;
+        if (history.length > 1) history.back();
+        else window.location.assign(document.querySelector('a[href$="/dashboard"], a[href$="/login"]'));
+    });
+
     // Password fields: reveal/cloak toggle on every auth page.
     document.addEventListener('click', function (e) {
         const btn = e.target.closest('[data-toggle-password]');

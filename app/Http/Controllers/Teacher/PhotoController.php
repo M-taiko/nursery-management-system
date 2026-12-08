@@ -17,9 +17,13 @@ class PhotoController extends Controller
 
     public function index(Request $request)
     {
-        $photos = $this->photoService->getPhotos($request->all());
         $teacher = $request->user();
         $classrooms = $teacher->teacherClassrooms()->distinct()->get();
+
+        // A teacher only ever sees photos of their own classrooms.
+        $photos = $this->photoService->getPhotos(array_merge($request->all(), [
+            'classroom_ids' => $classrooms->pluck('id')->all(),
+        ]));
 
         return view('teacher.photos.index', compact('photos', 'classrooms'));
     }
@@ -31,7 +35,8 @@ class PhotoController extends Controller
 
         $children = collect();
         if ($request->filled('classroom_id')) {
-            $children = Child::where('classroom_id', $request->classroom_id)
+            $children = Child::whereIn('classroom_id', $teacher->teacherClassrooms()->pluck('classrooms.id'))
+                ->where('classroom_id', $request->classroom_id)
                 ->where('status', 'active')
                 ->where('photo_consent', true)
                 ->get();

@@ -48,25 +48,25 @@
                 <span class="z-tag z-tag-bad"><i class="pi pi-circle-fill"></i>مصروفات</span>
             </div>
         </div>
-        <div class="z-grid-main">
-            <x-z.card>
-                <div class="z-chart z-chart--h80" data-zad-height="320"
-                     data-zad-labels="{{ json_encode($data['money_labels']) }}"
-                     data-zad-lines=' {!! json_encode([["color" => "#00bc7d", "values" => $data['money_in'], "fill" => 0.35, "width" => 2.5], ["color" => "#ff2056", "values" => $data['money_out'], "fill" => 0.25, "width" => 2.5]]) !!} '>
-                </div>
-            </x-z.card>
+        <x-z.card title="المؤشرات المالية">
+            <div class="z-kpi-grid">
+                <x-z.kpi label="إجمالي المقبوضات" :value="compact_number($data['revenue_total'])" :unit="tenant()->currency" :exact="money($data['revenue_total'])" tone="emerald" icon="pi-money-bill" />
+                <x-z.kpi label="محصل هذا الشهر" :value="compact_number($data['collected_this_month'])" :unit="tenant()->currency" :exact="money($data['collected_this_month'])" tone="teal" icon="pi-wallet" />
+                <x-z.kpi label="إجمالي المصروفات" :value="compact_number($data['expenses_total'])" :unit="tenant()->currency" :exact="money($data['expenses_total'])" tone="rose" icon="pi-arrow-up-right" />
+                <x-z.kpi label="صافي النتيجة" :value="compact_number($data['net_result'])" :unit="tenant()->currency" :exact="money($data['net_result'])" :tone="$data['net_result'] >= 0 ? 'violet' : 'red'" icon="pi-chart-line" />
+                <x-z.kpi label="مستحق غير محصل" :value="compact_number($data['due_amount'])" :unit="tenant()->currency" :exact="money($data['due_amount'])" tone="amber" icon="pi-clock" />
+                <x-z.kpi label="متأخرات" :value="compact_number($data['overdue_amount'])" :unit="tenant()->currency" :exact="money($data['overdue_amount'])" :foot="$data['overdue_invoices'] . ' فاتورة'" tone="red" icon="pi-exclamation-triangle" />
+            </div>
+        </x-z.card>
+    </section>
 
-            <x-z.card title="المؤشرات المالية">
-                <div class="z-kpi-grid">
-                    <x-z.kpi label="إجمالي المقبوضات" :value="compact_number($data['revenue_total'])" :unit="tenant()->currency" :exact="money($data['revenue_total'])" tone="emerald" icon="pi-money-bill" />
-                    <x-z.kpi label="محصل هذا الشهر" :value="compact_number($data['collected_this_month'])" :unit="tenant()->currency" :exact="money($data['collected_this_month'])" tone="teal" icon="pi-wallet" />
-                    <x-z.kpi label="إجمالي المصروفات" :value="compact_number($data['expenses_total'])" :unit="tenant()->currency" :exact="money($data['expenses_total'])" tone="rose" icon="pi-arrow-up-right" />
-                    <x-z.kpi label="صافي النتيجة" :value="compact_number($data['net_result'])" :unit="tenant()->currency" :exact="money($data['net_result'])" :tone="$data['net_result'] >= 0 ? 'violet' : 'red'" icon="pi-chart-line" />
-                    <x-z.kpi label="مستحق غير محصل" :value="compact_number($data['due_amount'])" :unit="tenant()->currency" :exact="money($data['due_amount'])" tone="amber" icon="pi-clock" />
-                    <x-z.kpi label="متأخرات" :value="compact_number($data['overdue_amount'])" :unit="tenant()->currency" :exact="money($data['overdue_amount'])" :foot="$data['overdue_invoices'] . ' فاتورة'" tone="red" icon="pi-exclamation-triangle" />
-                </div>
-            </x-z.card>
-        </div>
+    <section class="z-section">
+        <x-z.card>
+            <div class="z-chart z-chart--h80" data-zad-height="320"
+                 data-zad-labels="{{ json_encode($data['money_labels']) }}"
+                 data-zad-lines=' {!! json_encode([["color" => "#00bc7d", "values" => $data['money_in'], "fill" => 0.35, "width" => 2.5], ["color" => "#ff2056", "values" => $data['money_out'], "fill" => 0.25, "width" => 2.5]]) !!} '>
+            </div>
+        </x-z.card>
     </section>
 
     <section class="z-section">

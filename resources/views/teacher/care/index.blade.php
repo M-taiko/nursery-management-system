@@ -49,7 +49,7 @@
                                     @endif
                                 @endif
 
-                                <form method="POST" action="{{ route('teacher.care.store') }}" class="app-form-grid" style="margin-top:12px">
+                                <form method="POST" action="{{ route('teacher.care.store') }}" class="app-form-grid app-form-stack" style="margin-top:12px">
                                     @csrf
                                     <input type="hidden" name="child_id" value="{{ $child->id }}">
                                     <input type="hidden" name="care_date" value="{{ now()->toDateString() }}">
@@ -81,7 +81,7 @@
                                             @endforeach
                                         </select>
                                     </label>
-                                    <div class="app-form-grid" style="grid-template-columns:1fr 1fr">
+                                    <div class="app-form-grid">
                                         <input class="z-input z-input-sm" type="time" name="nap_start" value="{{ $log?->nap_start?->format('H:i') }}" aria-label="بداية القيلولة">
                                         <input class="z-input z-input-sm" type="time" name="nap_end" value="{{ $log?->nap_end?->format('H:i') }}" aria-label="نهاية القيلولة">
                                     </div>

@@ -19,7 +19,7 @@
             <form method="GET" class="z-toolbar">
                 <div class="z-field">
                     <i class="pi pi-search"></i>
-                    <input class="z-input z-input-sm" type="text" name="search" value="{{ request('search') }}" placeholder="اسم الطفل…">
+                    <input class="z-input z-input-sm" type="text" name="search" aria-label="{{ __('بحث') }}" value="{{ request('search') }}" placeholder="اسم الطفل…">
                 </div>
                 <select class="z-input z-input-sm" name="status" aria-label="الحالة">
                     <option value="">{{ __('كل الحالات') }}</option>

@@ -32,7 +32,7 @@
                         <div class="app-kv">
                             <span>{{ __('الاشتراك') }}</span>
                             @if ($child->activeSubscription)
-                                <span>{{ $child->activeSubscription->status ? label($child->activeSubscription->status) : '—' }} · {{ $child->activeSubscription->end_date?->format('Y-m-d') }}</span>
+                                <span>{{ $child->activeSubscription->status ? label($child->activeSubscription->status) : '—' }}@if ($child->activeSubscription->end_date) <span class="z-num">· {{ $child->activeSubscription->end_date->format('Y-m-d') }}</span>@endif</span>
                             @else
                                 <span class="app-muted">—</span>
                             @endif

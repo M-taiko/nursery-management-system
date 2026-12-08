@@ -14,7 +14,7 @@
             <form method="GET" class="z-toolbar">
                 <div class="z-field">
                     <i class="pi pi-search"></i>
-                    <input class="z-input z-input-sm" type="text" name="search" value="{{ request('search') }}" placeholder="رقم السند أو الطرف…">
+                    <input class="z-input z-input-sm" type="text" name="search" aria-label="{{ __('بحث') }}" value="{{ request('search') }}" placeholder="رقم السند أو الطرف…">
                 </div>
                 <select class="z-input z-input-sm" name="type" aria-label="النوع">
                     <option value="">{{ __('كل السندات') }}</option>

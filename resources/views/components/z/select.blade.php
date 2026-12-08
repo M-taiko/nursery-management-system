@@ -12,9 +12,11 @@
 @php
     $old = old($name, $selected);
     $error = isset($errors) ? $errors->has($name) : false;
+    // Grid placement (app-col-span-*) belongs to the field's cell, never to the control.
+    $span = collect(explode(' ', (string) $attributes->get('class', '')))->filter(fn ($c) => str_starts_with($c, 'app-col-span-'))->implode(' ');
 @endphp
 
-<div class="app-field">
+<div class="app-field {{ $span }}">
     <label class="app-field-label" for="f-{{ $name }}">{{ $label }}@if ($required)<span class="app-req">*</span>@endif</label>
     @if ($icon)
         <div class="z-field"><i class="pi {{ $icon }}"></i>

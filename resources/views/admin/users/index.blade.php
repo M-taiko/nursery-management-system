@@ -14,7 +14,7 @@
             <form method="GET" class="z-toolbar">
                 <div class="z-field">
                     <i class="pi pi-search"></i>
-                    <input class="z-input z-input-sm" type="text" name="search" value="{{ request('search') }}" placeholder="الاسم أو البريد…">
+                    <input class="z-input z-input-sm" type="text" name="search" aria-label="{{ __('بحث') }}" value="{{ request('search') }}" placeholder="الاسم أو البريد…">
                 </div>
                 <select class="z-input z-input-sm" name="role" aria-label="الدور">
                     <option value="">{{ __('كل الأدوار') }}</option>

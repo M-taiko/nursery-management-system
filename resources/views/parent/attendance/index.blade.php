@@ -39,7 +39,7 @@
                                     <td>{{ $attendance->child?->name }}</td>
                                     <td><x-z.status :value="$attendance->status" /></td>
                                     <td class="is-num z-num">
-                                        {{ $attendance->check_in_at?->format('H:i') ?? '—' }} → {{ $attendance->check_out_at?->format('H:i') ?? '—' }}
+                                        <span dir="ltr">{{ $attendance->check_in_at?->format('H:i') ?? '—' }} → {{ $attendance->check_out_at?->format('H:i') ?? '—' }}</span>
                                     </td>
                                 </tr>
                             @endforeach

@@ -30,9 +30,7 @@
                                 <small class="app-muted">لا شعار</small>
                             @endif
                         </div>
-                        <div class="app-kv"><span>شعار جديد</span>
-                            <input class="z-input" type="file" name="logo" accept="image/png,image/jpeg,image/svg+xml,image/webp" aria-label="الشعار">
-                        </div>
+                        <x-z.file label="شعار جديد" name="logo" accept="image/png,image/jpeg,image/svg+xml,image/webp" />
                         <small class="app-field-hint">PNG أو JPG أو SVG بحد أقصى 2 ميجابايت — يظهر في الفواتير المطبوعة والشريط العلوي</small>
                     </div>
 

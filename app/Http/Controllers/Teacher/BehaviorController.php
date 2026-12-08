@@ -31,7 +31,8 @@ class BehaviorController extends Controller
 
         $children = collect();
         if ($request->filled('classroom_id')) {
-            $children = Child::where('classroom_id', $request->classroom_id)
+            $children = Child::whereIn('classroom_id', $teacher->teacherClassrooms()->pluck('classrooms.id'))
+                ->where('classroom_id', $request->classroom_id)
                 ->where('status', 'active')
                 ->get();
         }
@@ -55,16 +56,19 @@ class BehaviorController extends Controller
             ->with('success', 'تم تسجيل السلوك بنجاح');
     }
 
-    public function edit(BehaviorRecord $record)
+    public function edit(BehaviorRecord $behavior)
     {
-        $this->authorize('update', $record);
-        return view('teacher.behavior.edit', compact('record'));
+        $this->authorize('update', $behavior);
+        return view('teacher.behavior.edit', ['record' => $behavior]);
     }
 
-    public function update(StoreBehaviorRecordRequest $request, BehaviorRecord $record)
+    public function update(StoreBehaviorRecordRequest $request, BehaviorRecord $behavior)
     {
-        $this->authorize('update', $record);
-        $record->update($request->validated());
+        $this->authorize('update', $behavior);
+        // The edit form never re-sends the child; the request still requires one.
+        $attributes = array_merge($request->validated(), ['child_id' => $behavior->child_id]);
+
+        $behavior->update($attributes);
 
         return redirect()->route('teacher.behavior.index')
             ->with('success', 'تم تحديث السجل بنجاح');

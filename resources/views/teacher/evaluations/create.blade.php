@@ -11,7 +11,7 @@
                 <form method="POST" action="{{ route('teacher.evaluations.store') }}" class="app-form-grid">
                     @csrf
 
-                    <x-z.select label="الفصل" name="classroom_id" :options="$classrooms->mapWithKeys(fn ($c) => [$c->id => $c->name])->all()" :selected="old('classroom_id')" required />
+                    <x-z.select label="الفصل" name="classroom_id" :options="$classrooms->mapWithKeys(fn ($c) => [$c->id => $c->name])->all()" :selected="old('classroom_id', request('classroom_id'))" data-classroom-picker required />
                     <x-z.select label="المادة" name="subject_id" :options="$subjects->mapWithKeys(fn ($s) => [$s->id => $s->name])->all()" :selected="old('subject_id')" required />
                     <x-z.field label="التاريخ" name="evaluation_date" type="date" :value="old('evaluation_date', now()->toDateString())" required />
                     <x-z.select label="الطفل" name="child_id" :options="$children->mapWithKeys(fn ($c) => [$c->id => $c->name])->all()" :selected="old('child_id')" placeholder="اختر الفصل أولاً" required />
@@ -20,7 +20,7 @@
                     <x-z.textarea label="تقدم المنهج" name="curriculum_progress" :value="old('curriculum_progress')" class="app-col-span-2" />
                     <x-z.select label="الواجب" name="homework" :options="['done' => 'أدى الواجب', 'partial' => 'أدى جزءاً', 'not_done' => 'لم يؤده']" :selected="old('homework', 'done')" />
                     <x-z.select label="الأداء داخل الفصل" name="class_performance" :options="['excellent' => 'ممتاز', 'very_good' => 'جيد جداً', 'good' => 'جيد', 'average' => 'مقبول', 'needs_improvement' => 'يحتاج تحسين']" :selected="old('class_performance', 'good')" />
-                    <x-z.select label="السلوك" name="behavior" :options="['positive' => 'إيجابي', 'neutral' => 'محايد', 'negative' => 'سلبي']" :selected="old('behavior', 'positive')" />
+                    <x-z.select label="السلوك" name="behavior" :options="['excellent' => 'ممتاز', 'very_good' => 'جيد جداً', 'good' => 'جيد', 'average' => 'مقبول', 'needs_improvement' => 'يحتاج تحسين']" :selected="old('behavior', 'good')" />
                     <x-z.textarea label="ملاحظات المعلم" name="teacher_notes" :value="old('teacher_notes')" />
 
                     <div class="app-form-actions app-col-span-2">
@@ -30,8 +30,8 @@
                 </form>
             </x-z.card>
 
-            <x-z.card title="أطفال الفصل" hint="حدد الفصل ثم اضغط تحديث لعرض أطفاله">
-                <form method="GET" class="z-toolbar" style="margin:0 0 12px">
+            <x-z.card title="أطفال الفصل" hint="يتحدث تلقائياً عند تغيير الفصل في النموذج">
+                <form method="GET" class="z-toolbar" style="margin:0 0 12px" data-children-filter>
                     <select class="z-input z-input-sm" name="classroom_id" aria-label="الفصل">
                         <option value="">{{ __('اختر فصلاً…') }}</option>
                         @foreach ($classrooms as $classroom)

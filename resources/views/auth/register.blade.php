@@ -1,4 +1,5 @@
 <x-guest-layout>
+    @section('title', 'إنشاء روضة')
     <div class="app-auth-form" style="max-width:none">
         <div class="app-auth-head">
             <h2>أنشئ روضتك على النظام</h2>

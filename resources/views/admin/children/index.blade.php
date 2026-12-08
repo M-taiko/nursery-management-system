@@ -14,7 +14,7 @@
             <form method="GET" class="z-toolbar">
                 <div class="z-field">
                     <i class="pi pi-search"></i>
-                    <input class="z-input z-input-sm" type="text" name="search" value="{{ request('search') }}" placeholder="اسم الطفل أو الرقم القومي…">
+                    <input class="z-input z-input-sm" type="text" name="search" aria-label="{{ __('بحث') }}" value="{{ request('search') }}" placeholder="اسم الطفل أو الرقم القومي…">
                 </div>
                 <select class="z-input z-input-sm" name="stage_id" aria-label="المرحلة">
                     <option value="">{{ __('جميع المراحل') }}</option>

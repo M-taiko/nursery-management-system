@@ -32,7 +32,8 @@ class StoreStageRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if (empty($this->slug) && $this->name) {
-            $this->merge(['slug' => Str::slug($this->name)]);
+            // Arabic names transliterate to nothing, and the column is unique + not null.
+            $this->merge(['slug' => Str::slug($this->name) ?: 'stage-' . Str::lower(Str::random(8))]);
         }
 
         $this->merge([

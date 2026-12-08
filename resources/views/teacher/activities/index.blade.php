@@ -48,7 +48,7 @@
 
                     <x-z.field label="عنوان النشاط" name="title" :value="old('title')" required />
                     <x-z.field label="التاريخ" name="activity_date" type="date" :value="old('activity_date', now()->toDateString())" required />
-                    <x-z.select label="الفصل" name="classroom_id" :options="$classrooms->mapWithKeys(fn ($c) => [$c->id => $c->name])->all()" :selected="old('classroom_id', $classrooms->first()?->id)" required />
+                    <x-z.select class="app-col-span-2" label="الفصل" name="classroom_id" :options="$classrooms->mapWithKeys(fn ($c) => [$c->id => $c->name])->all()" :selected="old('classroom_id', $classrooms->first()?->id)" required />
                     <x-z.select label="المادة (اختياري)" name="subject_id" :options="$subjects->mapWithKeys(fn ($s) => [$s->id => $s->name])->all()" :selected="old('subject_id')" placeholder="بدون مادة" />
                     <div class="app-col-span-2">
                         <x-z.textarea label="الوصف" name="description" :value="old('description')" />

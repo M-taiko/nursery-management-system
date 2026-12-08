@@ -35,10 +35,7 @@ class AttendanceService
 
     public function checkIn(Child $child, string $method = 'manual', int $recorderId = null): ChildAttendance
     {
-        $attendance = ChildAttendance::firstOrNew([
-            'child_id' => $child->id,
-            'attendance_date' => today()->toDateString(),
-        ]);
+        $attendance = $this->todayRow($child);
 
         if ($attendance->exists && $attendance->check_in_at !== null) {
             return $attendance;
@@ -79,19 +76,38 @@ class AttendanceService
 
     public function markStatus(Child $child, string $status, ?string $notes = null, int $recorderId = null): ChildAttendance
     {
-        $attendance = ChildAttendance::firstOrNew([
-            'child_id' => $child->id,
-            'attendance_date' => today()->toDateString(),
-        ]);
+        $attendance = $this->todayRow($child);
 
         $attendance->fill([
             'status' => $status,
             'notes' => $notes,
             'recorded_by' => $recorderId,
         ]);
+
+        // The times must agree with the status: a non-attendance status drops
+        // them, a corrected presence without them gets the current time.
+        if (in_array($status, ['absent', 'excused', 'holiday'], strict: true)) {
+            $attendance->fill(['check_in_at' => null, 'check_out_at' => null, 'released_to' => null]);
+        } elseif ($attendance->check_in_at === null && in_array($status, ['present', 'late'], strict: true)) {
+            $attendance->fill(['check_in_at' => now(), 'method' => 'manual']);
+        }
+
         $attendance->save();
 
         return $attendance;
+    }
+
+    /**
+     * Today's row for a child, or a fresh one. Compared by date, not by an
+     * equality on the Y-m-d string: SQLite stores "Y-m-d 00:00:00" and would
+     * never match, inserting a duplicate against the (child, date) unique key.
+     */
+    private function todayRow(Child $child): ChildAttendance
+    {
+        return ChildAttendance::where('child_id', $child->id)
+            ->whereDate('attendance_date', today())
+            ->first()
+            ?? new ChildAttendance(['child_id' => $child->id, 'attendance_date' => today()->toDateString()]);
     }
 
     /** QR kiosk lookup: pickup code → child with today's state and pickup list. */

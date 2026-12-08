@@ -48,7 +48,7 @@
             <x-z.card title="أشخاص الاستلام" hint="المصرح لهم باستلام الطفل">
                 <x-slot:actions>
                     @can('manage children')
-                        <a class="z-link" href="#" data-zad-dialog-open="dlg-pickup"><i class="pi pi-plus"></i>إضافة</a>
+                        <button type="button" class="z-link" data-zad-dialog-open="dlg-pickup"><i class="pi pi-plus"></i>إضافة</button>
                     @endcan
                 </x-slot:actions>
 
@@ -131,7 +131,7 @@
 
         <x-z.card title="آخر الصور">
             @forelse ($child->photos()->latest('photo_date')->take(8)->get() as $photo)
-                <a href="{{ $photo->photo_url }}" target="_blank" class="app-photo-tile" style="display:inline-block;width:6.5rem">
+                <a href="{{ $photo->photo_url }}" target="_blank" rel="noopener" class="app-photo-tile" aria-label="{{ __('عرض الصورة في نافذة جديدة') }}" style="display:inline-block;width:6.5rem">
                     <img src="{{ $photo->thumbnail_url }}" alt="{{ $photo->activity ?? $child->name }}" loading="lazy">
                 </a>
             @empty

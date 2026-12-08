@@ -13,7 +13,8 @@ class BranchSwitchController extends Controller
     {
         $validated = $request->validate(['branch_id' => 'nullable|integer']);
 
-        $branches = app(TenantContext::class)->branchesFor($request->user());
+        // branchesFor() returns a plain array, so it is wrapped before collection calls.
+        $branches = collect(app(TenantContext::class)->branchesFor($request->user()));
 
         if ($validated['branch_id'] === null || $validated['branch_id'] === '') {
             $request->session()->forget('branch_id');

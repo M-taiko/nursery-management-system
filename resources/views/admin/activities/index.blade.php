@@ -22,7 +22,7 @@
                 <input class="z-input z-input-sm" type="date" name="to" value="{{ request('to') }}" aria-label="إلى">
                 <div class="z-field">
                     <i class="pi pi-search"></i>
-                    <input class="z-input z-input-sm" type="text" name="search" value="{{ request('search') }}" placeholder="عنوان النشاط…">
+                    <input class="z-input z-input-sm" type="text" name="search" aria-label="{{ __('بحث') }}" value="{{ request('search') }}" placeholder="عنوان النشاط…">
                 </div>
                 <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-filter"></i><span>تصفية</span></button>
                 <span class="z-spacer"></span>

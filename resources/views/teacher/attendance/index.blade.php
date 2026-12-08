@@ -57,7 +57,7 @@
                                     </td>
                                     <td class="is-num z-num">
                                         @if ($attendance?->check_in_at)
-                                            {{ $attendance->check_in_at->format('H:i') }} → {{ $attendance->check_out_at?->format('H:i') ?? '—' }}
+                                            <span dir="ltr">{{ $attendance->check_in_at->format('H:i') }} → {{ $attendance->check_out_at?->format('H:i') ?? '—' }}</span>
                                         @else
                                             —
                                         @endif
@@ -81,7 +81,15 @@
                                                 @csrf
                                                 <input type="hidden" name="child_id" value="{{ $child->id }}">
                                                 <input type="hidden" name="status" value="absent">
-                                                <button class="z-btn z-btn-sm z-btn-outlined" type="submit" data-zad-tooltip="تسجيل غياب"><i class="pi pi-times-circle"></i></button>
+                                                <button class="z-btn z-btn-sm z-btn-outlined" type="submit" data-zad-tooltip="تسجيل غياب" aria-label="تسجيل غياب"><i class="pi pi-times-circle"></i></button>
+                                            </form>
+                                        @else
+                                            {{-- A marked absence stays correctable until the day sheet is closed. --}}
+                                            <form method="POST" action="{{ route('teacher.attendance.mark') }}" class="app-inline-form">
+                                                @csrf
+                                                <input type="hidden" name="child_id" value="{{ $child->id }}">
+                                                <input type="hidden" name="status" value="present">
+                                                <button class="z-btn z-btn-sm z-btn-outlined" type="submit" data-zad-tooltip="تصحيح إلى حضور" aria-label="تصحيح إلى حضور"><i class="pi pi-check-circle"></i></button>
                                             </form>
                                         @endif
                                     </td>

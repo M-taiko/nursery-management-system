@@ -10,7 +10,7 @@
             <form method="GET" class="z-toolbar">
                 <div class="z-field">
                     <i class="pi pi-search"></i>
-                    <input class="z-input z-input-sm" type="text" name="search" value="{{ request('search') }}" placeholder="اسم الطفل…">
+                    <input class="z-input z-input-sm" type="text" name="search" aria-label="{{ __('بحث') }}" value="{{ request('search') }}" placeholder="اسم الطفل…">
                 </div>
                 <select class="z-input z-input-sm" name="status" aria-label="الحالة">
                     <option value="">{{ __('كل الحالات') }}</option>
@@ -59,8 +59,7 @@
                                     </td>
                                     <td class="is-num z-num">{{ money($monthly) }}</td>
                                     <td class="z-num">
-                                        {{ $subscription->start_date->format('Y-m-d') }}
-                                        @if ($subscription->end_date)→ {{ $subscription->end_date->format('Y-m-d') }}@endif
+                                        <span dir="ltr">{{ $subscription->start_date->format('Y-m-d') }}@if ($subscription->end_date) → {{ $subscription->end_date->format('Y-m-d') }}@endif</span>
                                     </td>
                                     <td>
                                         <x-z.status :value="$subscription->status" />

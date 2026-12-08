@@ -149,6 +149,12 @@ class Child extends Model
             ->latestOfMany();
     }
 
+    /** The letter shown in the avatar circle; mirrors User::getInitialsAttribute(). */
+    public function getInitialsAttribute(): string
+    {
+        return mb_strtoupper(mb_substr(trim((string) $this->name), 0, 1));
+    }
+
     public function getAgeLabelAttribute(): string
     {
         if (! $this->birth_date) {

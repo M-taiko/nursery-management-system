@@ -28,12 +28,12 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ParentPortal\ParentDashboardController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\Teacher\ActivityController as TeacherActivityController;
-use App\Http\Controllers\Teacher\AttendanceController as TeacherAttendanceController;
+use App\Http\Controllers\Teacher\TeacherActivityController;
+use App\Http\Controllers\Teacher\TeacherAttendanceController;
 use App\Http\Controllers\Teacher\BehaviorController;
 use App\Http\Controllers\Teacher\CareLogController;
-use App\Http\Controllers\Teacher\ClassroomController as TeacherClassroomController;
-use App\Http\Controllers\Teacher\ChildController as TeacherChildController;
+use App\Http\Controllers\Teacher\TeacherClassroomController;
+use App\Http\Controllers\Teacher\TeacherChildController;
 use App\Http\Controllers\Teacher\EvaluationController;
 use App\Http\Controllers\Teacher\PhotoController;
 use App\Http\Controllers\Utility\BranchSwitchController;
@@ -119,7 +119,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Finance
         Route::resource('expenses', ExpenseController::class)->except('show');
-        Route::resource('vouchers', VoucherController::class)->except(['edit', 'update']);
+        Route::resource('vouchers', VoucherController::class)->except(['show', 'edit', 'update']);
     });
 
     Route::prefix('admin')->name('admin.')->middleware(['permission:view reports|manage invoices|view invoices'])->group(function () {
@@ -130,7 +130,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('admin')->name('admin.')->middleware(['permission:manage users|view staff|manage payroll|view payroll|manage leaves|view leaves|view children'])->group(function () {
 
         // Staff
-        Route::resource('users', UserController::class);
+        Route::resource('users', UserController::class)->except('show');
         Route::get('staff/attendance', [StaffAttendanceController::class, 'index'])->name('staff.attendance.index');
         Route::post('staff/attendance/mark', [StaffAttendanceController::class, 'mark'])->name('staff.attendance.mark');
         Route::get('leaves', [LeaveController::class, 'index'])->name('leaves.index');
@@ -145,7 +145,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Care
         Route::get('care', [CareController::class, 'index'])->name('care.index');
-        Route::resource('incidents', IncidentController::class)->except('edit');
+        Route::resource('incidents', IncidentController::class)->only(['index', 'create', 'store', 'destroy']);
         Route::get('medications', [MedicationController::class, 'index'])->name('medications.index');
         Route::post('medications', [MedicationController::class, 'store'])->name('medications.store');
         Route::put('medications/{medication}', [MedicationController::class, 'update'])->name('medications.update');
@@ -174,7 +174,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Structure
         Route::resource('stages', \App\Http\Controllers\Admin\StageController::class)->except('show');
-        Route::resource('classrooms', \App\Http\Controllers\Admin\ClassroomController::class);
+        Route::resource('classrooms', \App\Http\Controllers\Admin\ClassroomController::class)->except('show');
         Route::resource('subjects', \App\Http\Controllers\Admin\SubjectController::class)->except('show');
 
         // Settings & audit

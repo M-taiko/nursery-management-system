@@ -43,9 +43,9 @@
                     @csrf
                     @method('PUT')
 
-                    <x-z.field label="كلمة المرور الحالية" name="current_password" type="password" required autocomplete="current-password" />
-                    <x-z.field label="كلمة المرور الجديدة" name="password" type="password" required autocomplete="new-password" />
-                    <x-z.field label="تأكيد كلمة المرور" name="password_confirmation" type="password" required autocomplete="new-password" />
+                    <x-z.field label="كلمة المرور الحالية" name="current_password" type="password" required autocomplete="current-password" :error="$errors->updatePassword->first('current_password')" />
+                    <x-z.field label="كلمة المرور الجديدة" name="password" type="password" required autocomplete="new-password" :error="$errors->updatePassword->first('password')" />
+                    <x-z.field label="تأكيد كلمة المرور" name="password_confirmation" type="password" required autocomplete="new-password" :error="$errors->updatePassword->first('password_confirmation')" />
 
                     <div class="app-form-actions app-col-span-2">
                         <button type="submit" class="z-btn"><i class="pi pi-key"></i><span>تغيير كلمة المرور</span></button>

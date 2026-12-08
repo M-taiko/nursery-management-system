@@ -51,12 +51,15 @@
                                     <td><x-z.status :value="$log->action" /></td>
                                     <td><span class="z-tag z-tag-info">{{ $modelShort }}</span> <small class="app-muted z-num">#{{ $log->auditable_id }}</small></td>
                                     <td>
-                                        @foreach (array_slice($log->new_values ?? [], 0, 3, true) as $field => $value)
-                                            <div class="app-kv">
-                                                <span>{{ __('statuses.' . $field, $field) }}</span>
-                                                <small class="z-num">{{ Str::limit((string) $value, 40) }}</small>
+                                        @forelse (array_slice($log->new_values ?? [], 0, 3, true) as $field => $value)
+                                            <div class="app-audit-change">
+                                                {{-- Known columns read as labels; anything else keeps its column name. --}}
+                                                <span>{{ \Illuminate\Support\Facades\Lang::has('fields.' . $field) ? __('fields.' . $field) : $field }}</span>
+                                                <small class="z-num" dir="auto">{{ Str::limit((string) $value, 40) }}</small>
                                             </div>
-                                        @endforeach
+                                        @empty
+                                            <small class="app-muted">—</small>
+                                        @endforelse
                                         @if (count($log->new_values ?? []) > 3)
                                             <small class="app-muted">+{{ count($log->new_values) - 3 }} حقول أخرى</small>
                                         @endif

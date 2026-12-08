@@ -14,7 +14,9 @@ class SubscriptionController extends Controller
 {
     public function index(Request $request)
     {
+        // A subscription whose child is outside the active branch can't be shown or edited.
         $subscriptions = ChildSubscription::with(['child.parent', 'feePlan', 'items.feeItem'])
+            ->whereHas('child')
             ->when($request->input('status'), fn ($q, $status) => $q->where('status', $status))
             ->when($request->input('search'), fn ($q, $term) => $q->whereHas('child', fn ($c) => $c
                 ->where('name', 'like', "%{$term}%")

@@ -10,7 +10,7 @@
             <form method="GET" class="z-toolbar">
                 <div class="z-field">
                     <i class="pi pi-search"></i>
-                    <input class="z-input z-input-sm" type="text" name="search" value="{{ request('search') }}" placeholder="اسم الطفل…">
+                    <input class="z-input z-input-sm" type="text" name="search" aria-label="{{ __('بحث') }}" value="{{ request('search') }}" placeholder="اسم الطفل…">
                 </div>
                 <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-search"></i><span>بحث</span></button>
                 <span class="z-spacer"></span>

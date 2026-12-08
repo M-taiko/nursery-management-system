@@ -45,18 +45,21 @@ class StaffAttendanceController extends Controller
     {
         $validated = $request->validated();
 
-        StaffAttendance::updateOrCreate(
-            [
-                'user_id' => $validated['user_id'],
-                'attendance_date' => $validated['date'],
-            ],
+        // Matched by date: an equality on the Y-m-d string never hits SQLite's
+        // "Y-m-d 00:00:00" value and would insert a duplicate for the same day.
+        $record = StaffAttendance::where('user_id', $validated['user_id'])
+            ->whereDate('attendance_date', $validated['date'])
+            ->first()
+            ?? new StaffAttendance(['user_id' => $validated['user_id'], 'attendance_date' => $validated['date']]);
+
+        $record->fill(
             [
                 'status' => $validated['status'],
                 'check_in_at' => $validated['check_in_at'] ?? null,
                 'check_out_at' => $validated['check_out_at'] ?? null,
                 'notes' => $validated['notes'] ?? null,
             ]
-        );
+        )->save();
 
         $name = User::find($validated['user_id'])?->name ?? '';
 

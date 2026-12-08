@@ -5,7 +5,7 @@
 @section('content')
     <x-z.page-head title="الخدمات الإضافية" desc="رسوم التسجيل والأنشطة والباص والوجبات التي تُضاف للاشتراك">
         <x-slot:actions>
-            <a class="z-link" href="#" data-zad-dialog-open="dlg-item"><i class="pi pi-plus"></i>إضافة خدمة</a>
+            <button type="button" class="z-link" data-zad-dialog-open="dlg-item"><i class="pi pi-plus"></i>إضافة خدمة</button>
         </x-slot:actions>
     </x-z.page-head>
 
@@ -32,7 +32,7 @@
                                 <td class="is-num z-num">{{ money($item->amount) }}</td>
                                 <td><x-z.status :value="$item->is_active ? 'active' : 'inactive'" /></td>
                                 <td class="is-actions">
-                                    <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="#" data-zad-dialog-open="dlg-item-{{ $item->id }}" data-zad-tooltip="تعديل"><i class="pi pi-pencil"></i></a>
+                                    <button type="button" class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" data-zad-dialog-open="dlg-item-{{ $item->id }}" data-zad-tooltip="تعديل"><i class="pi pi-pencil"></i></button>
                                     @can('manage plans')
                                         <x-z.delete :action="route('admin.fee-items.destroy', $item)" :name="'الخدمة ' . $item->name" />
                                     @endcan

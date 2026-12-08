@@ -31,6 +31,13 @@ return [
     'bus' => 'باص',
     'meal' => 'وجبات',
     'other' => 'أخرى',
+    'rent' => 'إيجار',
+    'utilities' => 'مرافق',
+    'salaries' => 'رواتب',
+    'supplies' => 'مستلزمات',
+    'maintenance' => 'صيانة',
+    'marketing' => 'دعاية',
+    'transport' => 'نقل',
 
     // payment methods
     'cash' => 'نقدي',
@@ -109,6 +116,7 @@ return [
 
     // homework
     'done' => 'أدى الواجب',
+    'partial' => 'أدى جزءاً',
     'not_done' => 'لم يؤده',
 
     // payroll
@@ -127,6 +135,12 @@ return [
     'unpaid' => 'بدون راتب',
     'emergency' => 'طارئة',
     'maternity' => 'وضع',
+
+    // invoice line kinds
+    'plan' => 'اشتراك',
+    'addon' => 'خدمة إضافية',
+    'discount' => 'خصم',
+    'adjustment' => 'تسوية',
 
     // voucher types
     'receipt' => 'قبض',

@@ -19,7 +19,7 @@
                                 <small class="app-muted">{{ $classroom->stage?->name }}</small>
                             </div>
                         </div>
-                        <div class="z-kpi-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px">
+                        <div class="z-kpi-grid app-kpi-stack">
                             <x-z.kpi label="أطفالي" :value="$classroom->children_count" tone="blue" icon="pi-users" />
                             <x-z.kpi label="حاضرون اليوم" :value="$classroom->present_count" tone="emerald" icon="pi-check-circle" />
                         </div>

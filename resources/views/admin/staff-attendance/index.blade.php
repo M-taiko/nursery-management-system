@@ -61,7 +61,7 @@
                                     </td>
                                     <td class="z-num">
                                         @if ($record?->check_in_at)
-                                            {{ $record->check_in_at->format('H:i') }} → {{ $record->check_out_at?->format('H:i') ?? '—' }}
+                                            <span dir="ltr">{{ $record->check_in_at->format('H:i') }} → {{ $record->check_out_at?->format('H:i') ?? '—' }}</span>
                                         @else
                                             —
                                         @endif

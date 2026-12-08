@@ -30,18 +30,27 @@ class TrackOpenTabs
             && ! $request->expectsJson()
             && ! $request->routeIs(...self::EXCLUDED)) {
 
-            $key = md5($request->fullUrl());
+            // One tab per sidebar page: create / edit / show URLs resolve to
+            // their list page instead of piling up same-titled tabs.
+            $page = app(Nav::class)->currentPage();
+            $tabUrl = $page !== null ? route($page['route']) : $request->fullUrl();
+
+            $key = md5($tabUrl);
             $tabs = collect(session('zad_tabs', []))->except($key)->all();
 
-            // Title follows the breadcrumb page label of this request.
-            $title = app(Nav::class)->crumbs()[1]['label'] ?? 'صفحة';
+            $tab = [
+                'title' => $page['item']['label'] ?? 'صفحة',
+                'url' => $tabUrl,
+                'route' => $page['route'] ?? $request->route()->getName(),
+            ];
 
             session(['zad_tabs' => array_slice(
-                [$key => ['title' => $title, 'url' => $request->fullUrl()]] + $tabs,
+                [$key => $tab] + $tabs,
                 0,
                 self::MAX_TABS,
                 true
             )]);
+
         }
 
         return $next($request);

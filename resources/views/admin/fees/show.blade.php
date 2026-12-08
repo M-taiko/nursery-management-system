@@ -17,6 +17,7 @@
             {{-- Invoice lines --}}
             <x-z.card title="بنود الفاتورة" hint="الباقة + الخدمات الإضافية − الخصومات">
                 <div class="z-table-wrap">
+                    <div class="z-table-scroll">
                     <table class="z-table">
                         <thead>
                             <tr>
@@ -43,6 +44,7 @@
                             </tr>
                         </tbody>
                     </table>
+                    </div>
                 </div>
             </x-z.card>
 
@@ -50,7 +52,7 @@
             <x-z.card title="التحصيلات" hint="سندات القبض المرتبطة بالفاتورة">
                 @if ($invoice->remaining_amount > 0 && auth()->user()->can('record payments'))
                     <x-slot:actions>
-                        <a class="z-link" href="#" data-zad-dialog-open="dlg-payment"><i class="pi pi-plus"></i>تسجيل دفعة</a>
+                        <button type="button" class="z-link" data-zad-dialog-open="dlg-payment"><i class="pi pi-plus"></i>تسجيل دفعة</button>
                     </x-slot:actions>
                 @endif
 

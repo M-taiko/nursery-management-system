@@ -41,7 +41,7 @@
             </x-z.card>
 
             <x-z.card title="المصروفات بالبنود" hint="من {{ $from }} إلى {{ $to }}">
-                @if (empty($byCategory))
+                @if ($byCategory->isEmpty())
                     <x-z.empty icon="pi-money-bill" title="لا مصروفات في الفترة" />
                 @else
                     <div class="z-ranked">

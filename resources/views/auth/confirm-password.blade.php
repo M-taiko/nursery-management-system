@@ -1,4 +1,5 @@
 <x-guest-layout>
+    @section('title', 'تأكيد كلمة المرور')
     <div class="app-auth-form">
         <div class="app-auth-head">
             <h2>تأكيد كلمة المرور</h2>

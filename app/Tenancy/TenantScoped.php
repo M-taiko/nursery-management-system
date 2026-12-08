@@ -22,6 +22,8 @@ trait TenantScoped
 {
     protected static array $tenantScopedColumns = [];
 
+    protected static array $branchRequired = [];
+
     public static function bootTenantScoped(): void
     {
         static::addGlobalScope('tenant', function (Builder $builder) {
@@ -77,12 +79,39 @@ trait TenantScoped
                     $model->tenant_id = $context->tenantId();
                 }
 
-                if (in_array('branch_id', static::tenantScopedColumns(), strict: true)
-                    && $model->branch_id === null) {
-                    $model->branch_id = $context->branchId();
+                if (in_array('branch_id', static::tenantScopedColumns(), strict: true) && $model->branch_id === null) {
+                    // A child's record (attendance, care log, subscription…) belongs
+                    // to the child's branch, whoever files it and from which view.
+                    $childBranch = $model->child_id !== null
+                        ? Child::query()->withoutGlobalScopes()->whereKey($model->child_id)->value('branch_id')
+                        : null;
+
+                    if ($childBranch !== null) {
+                        $model->branch_id = $childBranch;
+                    } elseif (static::branchIsRequired()) {
+                        // In the "all branches" view there is no active branch;
+                        // a row that must belong to one is filed under the user's
+                        // working branch instead of failing the NOT NULL column.
+                        $model->branch_id = $context->branchId() ?? $context->workingBranchId();
+                    }
                 }
             }
         });
+    }
+
+    /** Whether the table's branch_id column rejects NULL (rows that must sit in one branch). */
+    protected static function branchIsRequired(): bool
+    {
+        $class = static::class;
+
+        if (! array_key_exists($class, static::$branchRequired)) {
+            $column = collect(Schema::getColumns((new $class())->getTable()))
+                ->firstWhere('name', 'branch_id');
+
+            static::$branchRequired[$class] = $column !== null && $column['nullable'] === false;
+        }
+
+        return static::$branchRequired[$class];
     }
 
     protected static function currentUserIsSuperAdmin(): bool

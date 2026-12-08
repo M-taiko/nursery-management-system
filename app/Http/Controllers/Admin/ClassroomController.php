@@ -31,23 +31,19 @@ class ClassroomController extends Controller
             'name' => 'required|string|max:255',
             'stage_id' => 'required|exists:stages,id',
             'capacity' => 'required|integer|min:1|max:50',
+            'is_active' => 'boolean',
         ]);
 
-        Classroom::create($validated);
+        Classroom::create(['is_active' => $request->boolean('is_active', true)] + $validated);
 
         return redirect()->route('admin.classrooms.index')
             ->with('success', 'تم إضافة الفصل بنجاح');
     }
 
-    public function show(Classroom $classroom)
-    {
-        $classroom->load(['stage', 'children.parent', 'teachers']);
-        return view('admin.classrooms.show', compact('classroom'));
-    }
-
     public function edit(Classroom $classroom)
     {
-        $stages = Stage::where('is_active', true)->get();
+        // The classroom's own stage stays selectable even after it was deactivated.
+        $stages = Stage::where('is_active', true)->orWhere('id', $classroom->stage_id)->get();
         return view('admin.classrooms.edit', compact('classroom', 'stages'));
     }
 

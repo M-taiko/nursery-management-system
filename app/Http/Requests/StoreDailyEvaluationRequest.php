@@ -16,15 +16,17 @@ class StoreDailyEvaluationRequest extends FormRequest
         $levels = 'in:excellent,very_good,good,average,needs_improvement';
 
         return [
-            'child_id'                => 'required|exists:children,id',
+            // The edit form never re-sends the child; the controller keeps the stored one.
+            'child_id'                => ($this->isMethod('PUT') ? 'nullable' : 'required') . '|exists:children,id',
             'subject_id'              => 'required|exists:subjects,id',
             'evaluation_date'         => 'required|date',
             'understanding_level'     => "required|$levels",
             'comprehension_percentage'=> 'nullable|integer|min:0|max:100',
             'curriculum_progress'     => 'nullable|string|max:500',
-            'homework'                => "nullable|$levels",
+            'homework'                => 'nullable|string|max:255',
             'class_performance'       => "nullable|$levels",
-            'behavior'                => "nullable|$levels",
+            // NOT NULL in the schema: a missing value must be a validation error, not a 500.
+            'behavior'                => "required|$levels",
             'teacher_notes'           => 'nullable|string|max:1000',
             'is_absent'               => 'boolean',
             'absence_reason'          => 'nullable|string|max:500',
@@ -37,6 +39,7 @@ class StoreDailyEvaluationRequest extends FormRequest
             'child_id.required'            => 'يجب تحديد الطفل',
             'child_id.exists'              => 'الطفل المحدد غير موجود',
             'subject_id.required'          => 'يجب تحديد المادة',
+            'behavior.required'            => 'يجب تحديد السلوك',
             'subject_id.exists'            => 'المادة المحددة غير موجودة',
             'evaluation_date.required'     => 'يجب تحديد تاريخ التقييم',
             'understanding_level.required' => 'يجب تحديد مستوى الفهم',

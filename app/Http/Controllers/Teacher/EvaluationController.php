@@ -36,7 +36,8 @@ class EvaluationController extends Controller
 
         $children = collect();
         if ($request->filled('classroom_id')) {
-            $children = Child::where('classroom_id', $request->classroom_id)
+            $children = Child::whereIn('classroom_id', $teacher->teacherClassrooms()->pluck('classrooms.id'))
+                ->where('classroom_id', $request->classroom_id)
                 ->where('status', 'active')
                 ->get();
         }
@@ -68,7 +69,10 @@ class EvaluationController extends Controller
     public function update(StoreDailyEvaluationRequest $request, DailyEvaluation $evaluation)
     {
         $this->authorize('update', $evaluation);
-        $this->evaluationService->updateEvaluation($evaluation, $request->validated());
+        // The edit form never re-sends the child; the request still requires one.
+        $attributes = array_merge($request->validated(), ['child_id' => $evaluation->child_id]);
+
+        $this->evaluationService->updateEvaluation($evaluation, $attributes);
 
         return redirect()->route('teacher.evaluations.index')
             ->with('success', 'تم تحديث التقييم بنجاح');

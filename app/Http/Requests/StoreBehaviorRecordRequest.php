@@ -14,7 +14,8 @@ class StoreBehaviorRecordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'child_id'      => 'required|exists:children,id',
+            // The edit form never re-sends the child; the controller keeps the stored one.
+            'child_id'      => ($this->isMethod('PUT') ? 'nullable' : 'required') . '|exists:children,id',
             'record_date'   => 'required|date',
             'type'          => 'required|in:positive,negative,neutral',
             'category'      => 'nullable|string|max:100',

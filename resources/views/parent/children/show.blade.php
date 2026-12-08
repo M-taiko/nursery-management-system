@@ -15,7 +15,7 @@
                 <div class="app-kv"><span>{{ __('المرحلة') }}</span><span>{{ $child->stage?->name ?? '—' }}</span></div>
                 <div class="app-kv"><span>{{ __('الفصل') }}</span><span>{{ $child->classroom?->name ?? '—' }}</span></div>
                 <div class="app-kv"><span>{{ __('تاريخ الميلاد') }}</span><span class="z-num">{{ $child->birth_date?->format('Y-m-d') }}</span></div>
-                <div class="app-kv"><span>{{ __('الجنس') }}</span><span>{{ __($child->gender) }}</span></div>
+                <div class="app-kv"><span>{{ __('الجنس') }}</span><span>{{ label($child->gender) }}</span></div>
                 @if ($child->notes)
                     <div class="app-kv"><span>{{ __('ملاحظات') }}</span><small class="app-muted">{{ $child->notes }}</small></div>
                 @endif

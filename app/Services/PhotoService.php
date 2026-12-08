@@ -47,6 +47,15 @@ class PhotoService
             $query->where('child_id', $filters['child_id']);
         }
 
+        // An empty list means "no classrooms" and must match nothing.
+        if (isset($filters['classroom_ids'])) {
+            $query->whereHas('child', fn ($q) => $q->whereIn('classroom_id', $filters['classroom_ids']));
+        }
+
+        if (!empty($filters['classroom_id'])) {
+            $query->whereHas('child', fn ($q) => $q->where('classroom_id', $filters['classroom_id']));
+        }
+
         if (!empty($filters['date'])) {
             $query->whereDate('photo_date', $filters['date']);
         }

@@ -212,6 +212,21 @@ class FeeService
             ->get();
     }
 
+    /**
+     * Removing an invoice takes its collections and receipt vouchers with it:
+     * a payment left pointing at a deleted invoice breaks every list that
+     * links the payment back to its invoice.
+     */
+    public function deleteInvoice(FeeInvoice $invoice): void
+    {
+        DB::transaction(function () use ($invoice) {
+            $invoice->payments()->delete();
+            Voucher::where('fee_invoice_id', $invoice->id)->delete();
+
+            $invoice->delete();
+        });
+    }
+
     private function syncLines(FeeInvoice $invoice, array $lines): void
     {
         $invoice->lines()->delete();

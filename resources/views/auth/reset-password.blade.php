@@ -1,4 +1,5 @@
 <x-guest-layout>
+    @section('title', 'إعادة تعيين كلمة المرور')
     <div class="app-auth-form">
         <div class="app-auth-head">
             <h2>كلمة مرور جديدة</h2>

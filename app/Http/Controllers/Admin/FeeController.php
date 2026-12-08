@@ -55,7 +55,7 @@ class FeeController extends Controller
 
     public function destroy(FeeInvoice $invoice)
     {
-        $invoice->delete();
+        $this->feeService->deleteInvoice($invoice);
 
         return redirect()->route('admin.fees.index')->with('success', 'تم حذف الفاتورة');
     }

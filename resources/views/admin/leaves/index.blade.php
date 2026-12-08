@@ -45,7 +45,7 @@
                                     </td>
                                     <td><span class="z-tag z-tag-primary">{{ label($leave->type) }}</span></td>
                                     <td class="is-num z-num">{{ $leave->days }}</td>
-                                    <td class="z-num">{{ $leave->start_date->format('Y-m-d') }} → {{ $leave->end_date->format('Y-m-d') }}</td>
+                                    <td class="z-num"><span dir="ltr">{{ $leave->start_date->format('Y-m-d') }} → {{ $leave->end_date->format('Y-m-d') }}</span></td>
                                     <td><small class="app-muted">{{ $leave->reason }}</small></td>
                                     <td>
                                         <x-z.status :value="$leave->status" />

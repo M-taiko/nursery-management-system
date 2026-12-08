@@ -9,14 +9,17 @@
     'icon' => null,
     'disabled' => false,
     'autocomplete' => null,
+    'error' => null,
 ])
 
 @php
     $old = old($name);
-    $error = isset($errors) ? $errors->has($name) : false;
+    $message = $error ?? (isset($errors) && $errors->has($name) ? $errors->first($name) : null);
+    // Grid placement (app-col-span-*) belongs to the field's cell, never to the input.
+    $span = collect(explode(' ', (string) $attributes->get('class', '')))->filter(fn ($c) => str_starts_with($c, 'app-col-span-'))->implode(' ');
 @endphp
 
-<div class="app-field">
+<div class="app-field {{ $span }}">
     <label class="app-field-label" for="f-{{ $name }}">{{ $label }}@if ($required)<span class="app-req">*</span>@endif</label>
     @if ($icon)
         <div class="z-field"><i class="pi {{ $icon }}"></i>
@@ -30,11 +33,12 @@
         @if ($autocomplete) autocomplete="{{ $autocomplete }}" @endif
         @required($required)
         @disabled($disabled)
-        {{ $attributes->class(['z-input' => true, 'z-input-fluid' => true, 'is-invalid' => $error]) }}
+        {{ $attributes->only(['min', 'max', 'step', 'maxlength', 'inputmode', 'pattern', 'list', 'data-*']) }}
+        {{ $attributes->class(['z-input' => true, 'z-input-fluid' => true, 'is-invalid' => $message !== null]) }}
     >
     @if ($icon)</div>@endif
-    @if ($error && isset($errors))
-        <p class="app-field-error"><i class="pi pi-times-circle"></i>{{ $errors->first($name) }}</p>
+    @if ($message)
+        <p class="app-field-error"><i class="pi pi-times-circle"></i>{{ $message }}</p>
     @elseif ($hint)
         <p class="app-field-hint">{{ $hint }}</p>
     @endif

@@ -31,11 +31,14 @@ class CareLogController extends Controller
     {
         $validated = $request->validated();
 
-        DailyCareLog::updateOrCreate(
-            [
-                'child_id' => $validated['child_id'],
-                'care_date' => $validated['care_date'],
-            ],
+        // Matched by date: an equality on the Y-m-d string never hits SQLite's
+        // "Y-m-d 00:00:00" value and would insert a duplicate for the same day.
+        $log = DailyCareLog::where('child_id', $validated['child_id'])
+            ->whereDate('care_date', $validated['care_date'])
+            ->first()
+            ?? new DailyCareLog(['child_id' => $validated['child_id'], 'care_date' => $validated['care_date']]);
+
+        $log->fill(
             [
                 'breakfast' => $validated['breakfast'] ?? false,
                 'breakfast_rating' => $validated['breakfast'] ? ($validated['breakfast_rating'] ?? 'some') : null,
@@ -48,7 +51,7 @@ class CareLogController extends Controller
                 'notes' => $validated['notes'] ?? null,
                 'recorded_by' => $request->user()->id,
             ]
-        );
+        )->save();
 
         $child = Child::find($validated['child_id']);
 

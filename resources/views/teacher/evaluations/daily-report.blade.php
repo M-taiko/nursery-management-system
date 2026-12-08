@@ -19,7 +19,7 @@
 
     <section class="z-section">
         <div class="z-table-wrap">
-            @if (empty($report))
+            @if (collect($report)->isEmpty())
                 <x-z.empty icon="pi-file" title="لا تقرير" hint="لا تقييمات لهذا الفصل في هذا التاريخ" />
             @else
                 <div class="z-table-scroll">
@@ -35,15 +35,18 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach ($report as $evaluation)
+                            {{-- The report arrives grouped per child; keep the name on the child's first row only. --}}
+                            @foreach ($report as $evaluations)
+                                @foreach ($evaluations as $evaluation)
                                 <tr>
-                                    <td>{{ $evaluation->child?->name }}</td>
+                                    <td>{{ $loop->first ? $evaluation->child?->name : '' }}</td>
                                     <td>{{ $evaluation->subject?->name ?? '—' }}</td>
                                     <td><x-z.status :value="$evaluation->understanding_level" /></td>
                                     <td class="is-num z-num">{{ $evaluation->comprehension_percentage ? $evaluation->comprehension_percentage . '%' : '—' }}</td>
                                     <td>{{ $evaluation->homework ? label($evaluation->homework) : '—' }}</td>
                                     <td><small class="app-muted">{{ $evaluation->teacher_notes ? Str::limit($evaluation->teacher_notes, 50) : '—' }}</small></td>
                                 </tr>
+                                @endforeach
                             @endforeach
                         </tbody>
                     </table>

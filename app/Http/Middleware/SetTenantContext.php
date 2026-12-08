@@ -22,11 +22,18 @@ class SetTenantContext
     {
         $user = $request->user();
 
-        if ($user === null || ! $user->is_active) {
+        if ($user === null) {
             $this->context->forget();
             app(PermissionRegistrar::class)->setPermissionsTeamId(null);
 
             return $next($request);
+        }
+
+        // A deactivated account's live session must end here: letting the request
+        // run without a tenant context would remove every tenant scope from its queries.
+        // (null is a never-deactivated account, not a deactivated one.)
+        if ($user->is_active === false) {
+            return $this->signOut($request, 'هذا الحساب غير مفعّل — تواصل مع إدارة النظام.');
         }
 
         $tenant = $this->resolveTenant($user);
@@ -35,14 +42,7 @@ class SetTenantContext
             // An authenticated user with no nursery (a legacy import or an
             // orphaned account) can't operate anywhere — every tenant-scoped
             // query and every dashboard would fail on the missing tenant.
-            // Sign them out with an explanation instead of a 500.
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return redirect()
-                ->route('login')
-                ->withErrors(['email' => 'هذا الحساب غير مرتبط بأي روضة — تواصل مع إدارة النظام لربطه.']);
+            return $this->signOut($request, 'هذا الحساب غير مرتبط بأي روضة — تواصل مع إدارة النظام لربطه.');
         }
 
         $branch = $this->resolveBranch($user, $tenant);
@@ -51,6 +51,18 @@ class SetTenantContext
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
 
         return $next($request);
+    }
+
+    private function signOut(Request $request, string $message)
+    {
+        $this->context->forget();
+        app(PermissionRegistrar::class)->setPermissionsTeamId(null);
+
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->withErrors(['email' => $message]);
     }
 
     private function resolveTenant($user): ?Tenant

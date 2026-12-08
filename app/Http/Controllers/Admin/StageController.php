@@ -24,11 +24,9 @@ class StageController extends Controller
 
     public function store(StoreStageRequest $request)
     {
-        $stage = Stage::create($request->validated());
+        $stage = Stage::create($request->safe()->except('subjects'));
 
-        if ($request->has('subjects')) {
-            $stage->subjects()->sync($request->subjects);
-        }
+        $stage->subjects()->sync($request->safe()->collect('subjects')->all());
 
         return redirect()->route('admin.stages.index')
             ->with('success', 'تم إضافة المرحلة بنجاح');
@@ -43,11 +41,10 @@ class StageController extends Controller
 
     public function update(StoreStageRequest $request, Stage $stage)
     {
-        $stage->update($request->validated());
+        $stage->update($request->safe()->except('subjects'));
 
-        if ($request->has('subjects')) {
-            $stage->subjects()->sync($request->subjects);
-        }
+        // An emptied checklist must detach every subject, so sync unconditionally.
+        $stage->subjects()->sync($request->safe()->collect('subjects')->all());
 
         return redirect()->route('admin.stages.index')
             ->with('success', 'تم تحديث المرحلة بنجاح');

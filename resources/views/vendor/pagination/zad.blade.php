@@ -20,8 +20,8 @@
                 <button type="button" @class(['is-active' => $page === $paginator->currentPage()]) onclick="location.href='{{ $url }}'">{{ $page }}</button>
             @endforeach
 
-            @if ($paginator->hasMorePages())
-                <button type="button" onclick="location.href='{{ $paginator->nextPageUrl() }}'">…</button>
+            @if ($paginator->lastPage() > $paginator->currentPage() + 1)
+                <button type="button" aria-label="الأخيرة" onclick="location.href='{{ $paginator->url($paginator->lastPage()) }}'">…</button>
             @endif
 
             @if ($paginator->nextPageUrl())

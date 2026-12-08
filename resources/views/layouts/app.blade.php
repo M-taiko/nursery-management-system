@@ -5,6 +5,7 @@
     $crumbs = $nav->crumbs();
     $tabs = session('zad_tabs', []);
     $currentUrl = url()->current();
+    $currentNavRoute = $nav->currentPage()['route'] ?? request()->route()->getName();
     $branches = app(\App\Tenancy\TenantContext::class)->branchesFor($user);
     $unreadNotifications = $user->unreadNotifications->take(30);
     $latestNotifications = $user->notifications->take(6);
@@ -41,7 +42,11 @@
     @vite('resources/js/app.js')
     @stack('styles')
 </head>
-<body class="zad zad-dark zad-nav-primary" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
+<body class="zad zad-nav-primary" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
+<script>
+    // The kit only restores a dark preference; light is the one that has to be applied before first paint.
+    if (localStorage.getItem('zad-theme') !== 'light') document.body.classList.add('zad-dark');
+</script>
 
 <header class="z-topbar">
     <a class="z-logo app-logo" href="{{ route('dashboard') }}" aria-label="{{ $tenant?->name }}">
@@ -53,7 +58,7 @@
     <ul class="z-tabs">
         @foreach ($tabs as $key => $tab)
             <li>
-                <a href="{{ $tab['url'] }}" @class(['z-tab' => true, 'is-active' => $tab['url'] === $currentUrl]) @if ($tab['url'] === $currentUrl) aria-current="page" @endif>{{ $tab['title'] }}</a>
+                <a href="{{ $tab['url'] }}" @class(['z-tab' => true, 'is-active' => ($tab['route'] ?? null) === $currentNavRoute]) @if (($tab['route'] ?? null) === $currentNavRoute) aria-current="page" @endif>{{ $tab['title'] }}</a>
                 <button type="button" class="z-tab-close" data-zad-tab-close data-tab-key="{{ $key }}" aria-label="إغلاق {{ $tab['title'] }}"><i class="pi pi-times"></i></button>
             </li>
         @endforeach
@@ -66,10 +71,11 @@
     </div>
 
     <ul class="z-bar-items">
+        <li><button type="button" class="z-btn-bar" data-zad-popover="lang" data-zad-autofocus="false" data-zad-tooltip="{{ __('اللغة') }}" aria-label="{{ __('اللغة') }}" aria-expanded="false"><i class="pi pi-language" aria-hidden="true"></i></button></li>
         <li><button type="button" class="z-btn-bar" data-zad-toggle="theme" aria-label="تبديل الوضع الليلي"><i class="pi pi-sun" data-zad-theme-icon aria-hidden="true"></i></button></li>
-        <li><button type="button" class="z-btn-bar" data-zad-popover="dock-menu" data-zad-autofocus="false" data-zad-tooltip="شكل القائمة" aria-expanded="false"><i class="pi pi-palette" aria-hidden="true"></i></button></li>
+        <li><button type="button" class="z-btn-bar" data-zad-popover="dock-menu" data-zad-autofocus="false" data-zad-tooltip="شكل القائمة" aria-label="شكل القائمة" aria-expanded="false"><i class="pi pi-palette" aria-hidden="true"></i></button></li>
         <li><button type="button" class="z-btn-bar-fullscreen" data-zad-toggle="fullscreen" aria-label="ملء الشاشة"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" fill="currentColor" aria-hidden="true"><path d="M32 32C14.3 32 0 46.3 0 64l0 96c0 17.7 14.3 32 32 32s32-14.3 32-32l0-64 64 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L32 32zM64 352c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 96c0 17.7 14.3 32 32 32l96 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-64 0 0-64zM320 32c-17.7 0-32 14.3-32 32s14.3 32 32 32l64 0 0 64c0 17.7 14.3 32 32 32s32-14.3 32-32l0-96c0-17.7-14.3-32-32-32l-96 0zM448 352c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 64-64 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l96 0c17.7 0 32-14.3 32-32l0-96z"/></svg></button></li>
-        <li><button type="button" class="z-btn-bar" data-zad-popover="notifications" data-zad-autofocus="false" data-zad-tooltip="الإشعارات" aria-expanded="false">
+        <li><button type="button" class="z-btn-bar" data-zad-popover="notifications" data-zad-autofocus="false" data-zad-tooltip="الإشعارات" aria-label="الإشعارات" aria-expanded="false">
             <span class="z-bell-wrap"><i class="pi pi-bell" aria-hidden="true"></i>@if ($unreadNotifications->isNotEmpty())<span class="z-bell-badge"><span>{{ $unreadNotifications->count() }}</span></span>@endif</span>
         </button></li>
         <li><button type="button" class="z-btn-bar z-account" data-zad-popover="account" data-zad-autofocus="false" aria-expanded="false">
@@ -125,7 +131,7 @@
                 <li><div class="z-crumb-pill">
                     @foreach ($crumbs as $i => $crumb)
                         @if ($i > 0)<i class="pi pi-angle-right z-crumb-sep" aria-hidden="true"></i>@endif
-                        <a @class(['z-crumb' => true, 'is-current' => $i === count($crumbs) - 1]) @if ($i === count($crumbs) - 1) aria-current="page" @endif><i class="pi {{ $crumb['icon'] }}" aria-hidden="true"></i><span class="z-crumb-label">{{ $crumb['label'] }}</span></a>
+                        <span @class(['z-crumb' => true, 'is-current' => $i === count($crumbs) - 1]) @if ($i === count($crumbs) - 1) aria-current="page" @endif><i class="pi {{ $crumb['icon'] }}" aria-hidden="true"></i><span class="z-crumb-label">{{ $crumb['label'] }}</span></span>
                     @endforeach
                 </div></li>
             </ol></nav>
@@ -145,6 +151,21 @@
 </main>
 
 {{-- Popovers --}}
+<div class="z-popover z-popover--bar" id="lang" role="menu" aria-label="{{ __('اللغة') }}">
+    <ul class="z-menu">
+        @foreach (['ar' => 'العربية', 'en' => 'English'] as $locale => $localeLabel)
+            <li>
+                <form method="POST" action="{{ route('locale.switch') }}">
+                    @csrf
+                    <input type="hidden" name="locale" value="{{ $locale }}">
+                    <button type="submit" class="z-menu-item" @disabled(app()->getLocale() === $locale)>
+                        <i class="pi @if (app()->getLocale() === $locale) pi-check @else pi-circle-off @endif"></i>{{ $localeLabel }}
+                    </button>
+                </form>
+            </li>
+        @endforeach
+    </ul>
+</div>
 <div class="z-popover z-popover--bar" id="search" style="min-width:22rem" role="dialog" aria-label="بحث">
     <div class="z-field"><i class="pi pi-search"></i><input id="app-search-input" class="z-input z-input-fluid" type="text" placeholder="ابحث في الصفحات…" aria-label="ابحث في الصفحات"></div>
     <ul class="z-menu" id="app-search-results" style="margin-top:.5rem"></ul>
@@ -172,6 +193,7 @@
             @csrf
             <i class="pi pi-building"></i>
             <select name="branch_id" class="z-input z-input-sm" onchange="this.form.submit()" aria-label="الفرع الحالي">
+                <option value="" @selected(current_branch() === null)>{{ __('كل الفروع') }}</option>
                 @foreach ($branches as $branchItem)
                     <option value="{{ $branchItem->id }}" @selected(current_branch()?->id === $branchItem->id)>{{ $branchItem->name }}</option>
                 @endforeach
@@ -181,7 +203,7 @@
     <ul class="z-menu">
         <li><a class="z-menu-item" href="{{ route('profile.edit') }}"><i class="pi pi-user"></i>الملف الشخصي</a></li>
         <li><a class="z-menu-item" href="{{ route('notifications.index') }}"><i class="pi pi-bell"></i>الإشعارات</a></li>
-        @if ($user->hasAnyRole(['Admin', 'Manager']) && route_exists('admin.settings.edit'))
+        @if (($user->is_super_admin || $user->hasAnyRole(['Admin', 'Manager'])) && route_exists('admin.settings.edit'))
             <li><a class="z-menu-item" href="{{ route('admin.settings.edit') }}"><i class="pi pi-cog"></i>إعدادات الحضانة</a></li>
         @endif
         <li><div class="z-menu-sep"></div></li>
@@ -210,18 +232,6 @@
         const root = document.querySelector('.zad');
         ZadRender.nav(root, @json($navModel));
         ZadUI.mount(root);
-
-        // Open-page tabs: the kit removes the closed tab's DOM node only —
-        // also drop it from the session so it stays closed on the next page.
-        root.addEventListener('click', (e) => {
-            const close = e.target.closest('[data-zad-tab-close]');
-            if (!close || !close.dataset.tabKey) return;
-            const token = document.querySelector('meta[name="csrf-token"]')?.content;
-            fetch(`/tabs/${close.dataset.tabKey}/close`, {
-                method: 'POST',
-                headers: token ? { 'X-CSRF-TOKEN': token } : {},
-            }).catch(() => {});
-        });
 
         // Ctrl-K page search over the nav model.
         const items = @json($searchItems);

@@ -11,7 +11,7 @@
 
     <section class="z-section">
         <div><h2>{{ __('يومي مع الأطفال') }}</h2><p class="z-section-hint">{{ __('فصولي وأطفال اليوم') }}</p></div>
-        <div class="z-kpi-grid">
+        <div class="z-kpi-grid app-kpi-grid-4">
             <x-z.kpi label="فصولي" :value="$data['classrooms']->count()" tone="violet" icon="pi-objects-column" />
             <x-z.kpi label="أطفالي" :value="$data['children_total']" tone="blue" icon="pi-users" />
             <x-z.kpi label="حاضرون اليوم" :value="$data['children_present']" tone="emerald" icon="pi-check-circle" />
