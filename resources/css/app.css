@@ -954,14 +954,6 @@
     object-fit: cover;
 }
 
-.app-media-video {
-    display: block;
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: contain;
-    background: #000;
-}
-
 .app-photo-item small {
     padding: 6px 8px;
     color: var(--z-muted);

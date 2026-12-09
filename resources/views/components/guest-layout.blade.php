@@ -19,6 +19,9 @@
     <link rel="stylesheet" href="{{ zad_asset('css/zad-kit.css') }}">
     <link rel="stylesheet" href="{{ zad_asset('css/zad-controls.css') }}">
 
+    {{-- Render-blocking on purpose: the Vite stylesheet arrives with the script, so without it every
+         image paints at natural size for a frame before it is sized. --}}
+    <style>img { max-width: 100%; }</style>
     @vite('resources/js/app.js')
     @stack('styles')
 </head>
@@ -32,7 +35,7 @@
     <aside class="app-auth-showcase">
         <div class="app-auth-showcase-inner">
             <div class="app-auth-showcase-brand">
-                <img src="{{ asset('images/logo.jpg') }}" alt="نظام إدارة الحضانات">
+                <img src="{{ asset('images/logo.jpg') }}" alt="نظام إدارة الحضانات" width="64" height="64">
                 <div>
                     <h1>نظام إدارة الحضانات</h1>
                     <p>كل ما تحتاجه روضتك في مكان واحد — من الحضور إلى التحصيل</p>

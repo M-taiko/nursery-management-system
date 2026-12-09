@@ -69,13 +69,17 @@ class Tenant extends Model
      */
     public function admin(): HasOne
     {
+        // Columns only, never this model's attributes: an eager load (with('admin')) builds the
+        // relation on an empty Tenant, where the nursery's id and email read as null.
         $manager = $this->hasOne(User::class)->withoutGlobalScopes(['tenant', 'branch'])
+            ->select('users.*')
+            ->join('tenants', 'tenants.id', '=', 'users.tenant_id')
             ->where(fn ($query) => $query
                 ->whereExists(fn ($query) => $this->roleMembership($query, 'Admin'))
-                ->when($this->email !== null, fn ($query) => $query->orWhere('email', $this->email)));
+                ->orWhereColumn('users.email', 'tenants.email'));
 
         // The nursery's own email names its manager; any other Admin stands in until it does.
-        return $manager->orderByRaw('case when email = ? then 0 else 1 end', [$this->email ?? ''])->oldest();
+        return $manager->orderByRaw('case when users.email = tenants.email then 0 else 1 end')->oldest('users.created_at');
     }
 
     /**
@@ -97,7 +101,10 @@ class Tenant extends Model
             ->pluck("{$roles}.name", "{$modelHasRoles}.model_id");
     }
 
-    /** A subquery restricting a users query to members holding a role in this nursery. */
+    /**
+     * A subquery restricting a users query to members holding a role in this nursery.
+     * The nursery is the one on the user's own row (the `tenants` join carries it).
+     */
     private function roleMembership(\Illuminate\Database\Query\Builder $query, string $role): \Illuminate\Database\Query\Builder
     {
         $roles = config('permission.table_names.roles');
@@ -109,7 +116,7 @@ class Tenant extends Model
             ->whereColumn("{$modelHasRoles}.model_id", 'users.id')
             ->where("{$modelHasRoles}.model_type", (new User())->getMorphClass())
             ->where("{$roles}.name", $role)
-            ->where("{$roles}.tenant_id", $this->getKey());
+            ->whereColumn("{$roles}.tenant_id", 'tenants.id');
     }
 
     public function activeBranches(): HasMany

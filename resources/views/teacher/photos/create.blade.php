@@ -16,7 +16,7 @@
                     <x-z.field label="تاريخ الصور" name="photo_date" type="date" :value="old('photo_date', now()->toDateString())" required />
                     <div class="app-col-span-2">
                         <div class="app-col-span-2">
-                            <x-z.file label="الصور والفيديوهات" name="photos" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple required hint="صور حتى 5 ميجابايت تُضغط تلقائياً · فيديو MP4 أو WebM حتى 50 ميجابايت" />
+                            <x-z.file label="الصور" name="photos" accept="image/jpeg,image/png,image/webp" multiple required hint="صور حتى 5 ميجابايت تُضغط تلقائياً" />
                         </div>
                         @if (isset($errors) && $errors->any())
                             @error('photos')<small class="app-field-error">{{ $message }}</small>@enderror

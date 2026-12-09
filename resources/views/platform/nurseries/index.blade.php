@@ -41,7 +41,7 @@
                                 <tr>
                                     <td>
                                         <div class="app-person-cell">
-                                            <img class="app-avatar app-avatar-sm" src="{{ $nursery->logo_url ?? asset('images/logo.jpg') }}" alt="">
+                                            <img class="app-avatar app-avatar-sm" src="{{ $nursery->logo_url ?? asset('images/logo.jpg') }}" width="32" height="32" alt="">
                                             <div>
                                                 <a href="{{ route('platform.nurseries.show', $nursery) }}">{{ $nursery->name }}</a>
                                                 @if ($nursery->phone)

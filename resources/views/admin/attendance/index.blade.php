@@ -49,7 +49,7 @@
                             <tr>
                                 <td>
                                     <div class="app-person-cell">
-                                        <img class="app-avatar app-avatar-sm" src="{{ $child->photo_url }}" alt="{{ $child->name }}">
+                                        <img class="app-avatar app-avatar-sm" src="{{ $child->photo_url }}" width="32" height="32" alt="{{ $child->name }}">
                                         <a class="z-link" href="{{ route('admin.children.show', $child) }}">{{ $child->name }}</a>
                                     </div>
                                 </td>

@@ -14,12 +14,8 @@ class PhotoService
         $photos = [];
 
         foreach ($data['photos'] as $uploadedFile) {
-            // Videos are stored as sent: this host has no video encoder to shrink them.
-            $isVideo = str_starts_with($uploadedFile->getMimeType(), 'video/');
-            $photoPath = $isVideo
-                ? $uploadedFile->store('children/videos', 'public')
-                : $this->images->store($uploadedFile, 'children/photos');
-            $thumbnailPath = $isVideo ? null : $this->images->thumbnail($photoPath, 300, 'children/thumbnails');
+            $photoPath = $this->images->store($uploadedFile, 'children/photos');
+            $thumbnailPath = $this->images->thumbnail($photoPath, 300, 'children/thumbnails');
 
             $photos[] = ChildPhoto::create([
                 'child_id' => $data['child_id'],
@@ -30,7 +26,7 @@ class PhotoService
                 'description' => $data['description'] ?? null,
                 'photo_date' => $data['photo_date'],
                 'file_size' => Storage::disk('public')->size($photoPath),
-                'mime_type' => $isVideo ? $uploadedFile->getMimeType() : (Storage::disk('public')->mimeType($photoPath)),
+                'mime_type' => Storage::disk('public')->mimeType($photoPath),
             ]);
         }
 

@@ -94,7 +94,7 @@
                                 <tr>
                                     <td>
                                         <a class="app-person-cell app-row-link" href="{{ route('platform.nurseries.show', $row['nursery']) }}">
-                                            <img class="app-avatar app-avatar-sm" src="{{ $row['nursery']->logo_url ?? asset('images/logo.jpg') }}" alt="">
+                                            <img class="app-avatar app-avatar-sm" src="{{ $row['nursery']->logo_url ?? asset('images/logo.jpg') }}" width="32" height="32" alt="">
                                             <div>
                                                 <span>{{ $row['nursery']->name }}</span>
                                                 <small class="app-muted">{{ $row['recorded'] . ' طفلاً مُسجَّل حضوره' }}</small>

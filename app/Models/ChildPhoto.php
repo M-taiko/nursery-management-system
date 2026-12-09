@@ -49,11 +49,6 @@ class ChildPhoto extends Model
         return Storage::disk('public')->url($this->photo_path);
     }
 
-    public function getIsVideoAttribute(): bool
-    {
-        return str_starts_with((string) $this->mime_type, 'video/');
-    }
-
     public function getThumbnailUrlAttribute(): ?string
     {
         return $this->thumbnail_path

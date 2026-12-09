@@ -25,7 +25,7 @@
                     <div class="app-col-span-2">
                         <div class="app-kv"><span>الشعار الحالي</span>
                             @if ($tenant->logo_url)
-                                <img src="{{ $tenant->logo_url }}" alt="{{ $tenant->name }}" style="height:40px;border-radius:8px">
+                                <img src="{{ $tenant->logo_url }}" alt="{{ $tenant->name }}" width="40" height="40" style="height:40px;border-radius:8px">
                             @else
                                 <small class="app-muted">لا شعار</small>
                             @endif

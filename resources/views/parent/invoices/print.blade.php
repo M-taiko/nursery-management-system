@@ -5,7 +5,7 @@
 @section('content')
     <div class="z-page" style="padding:0">
         <div class="app-print-header">
-            <img src="{{ tenant()?->logo_url ?? asset('images/logo.jpg') }}" alt="{{ tenant()?->name }}" style="width:3.5rem;height:3.5rem;border-radius:var(--z-radius-md);object-fit:cover">
+            <img src="{{ tenant()?->logo_url ?? asset('images/logo.jpg') }}" alt="{{ tenant()?->name }}" width="56" height="56" style="width:3.5rem;height:3.5rem;border-radius:var(--z-radius-md);object-fit:cover">
             <div>
                 <h2 style="margin:0">{{ tenant()?->name ?? 'الحضانة' }}</h2>
                 <p class="app-muted" style="margin:.25rem 0 0">

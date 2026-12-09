@@ -82,7 +82,7 @@
         <div class="app-grid" style="align-content:start">
             <x-z.card title="الطفل وولي الأمر">
                 <div class="app-person-cell" style="margin-bottom:.75rem">
-                    <img class="app-avatar" src="{{ $invoice->child->photo_url }}" alt="{{ $invoice->child->name }}">
+                    <img class="app-avatar" src="{{ $invoice->child->photo_url }}" width="42" height="42" alt="{{ $invoice->child->name }}">
                     <div>
                         <a class="z-link" href="{{ route('admin.children.show', $invoice->child) }}">{{ $invoice->child->name }}</a>
                         <small class="app-muted">{{ $invoice->child->stage->name }} — {{ $invoice->child->classroom->name }}</small>

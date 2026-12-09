@@ -16,7 +16,7 @@
 
         <div class="app-print-card">
             <div style="display:flex;gap:1.25rem;align-items:center;text-align:start">
-                <img src="{{ $child->photo_url }}" alt="{{ $child->name }}" style="width:4.5rem;height:4.5rem;border-radius:var(--z-radius-lg);object-fit:cover">
+                <img src="{{ $child->photo_url }}" alt="{{ $child->name }}" width="72" height="72" style="width:4.5rem;height:4.5rem;border-radius:var(--z-radius-lg);object-fit:cover">
 
                 <div style="flex:1">
                     <h2 style="margin:0 0 .25rem">{{ $child->name }}</h2>

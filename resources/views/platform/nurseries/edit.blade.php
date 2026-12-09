@@ -21,7 +21,7 @@
                 <div class="app-form-grid">
                     <div class="app-col-span-2 app-field">
                         <span class="app-field-label">الشعار الحالي</span>
-                        <img class="app-avatar" src="{{ $tenant->logo_url ?? asset('images/logo.jpg') }}" alt="شعار {{ $tenant->name }}" style="width:4rem;height:4rem">
+                        <img class="app-avatar" src="{{ $tenant->logo_url ?? asset('images/logo.jpg') }}" alt="شعار {{ $tenant->name }}" width="64" height="64" style="width:4rem;height:4rem">
                     </div>
                     <x-z.file class="app-col-span-2" label="شعار جديد" name="logo" accept="image/png,image/jpeg,image/svg+xml,image/webp" hint="اتركه فارغاً للاحتفاظ بالشعار الحالي" />
                 </div>

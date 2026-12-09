@@ -15,7 +15,7 @@
                     @csrf
                     <input type="hidden" name="nursery_id" value="{{ $nursery->id }}">
                     <button type="submit" class="app-nursery-option">
-                        <img class="app-avatar" src="{{ $nursery->logo_url ?? asset('images/logo.jpg') }}" alt="">
+                        <img class="app-avatar" src="{{ $nursery->logo_url ?? asset('images/logo.jpg') }}" width="42" height="42" alt="">
                         <span class="app-nursery-option-body">
                             <span class="app-nursery-option-name">{{ $nursery->name }}</span>
                             <span class="app-muted">{{ $roleNames[$nursery->id] ?? '' }}</span>

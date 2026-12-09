@@ -14,7 +14,7 @@
         {{-- Profile --}}
         <x-z.card>
             <div class="app-child-card-head">
-                <img class="app-avatar" src="{{ $child->photo_url }}" alt="{{ $child->name }}">
+                <img class="app-avatar" src="{{ $child->photo_url }}" width="42" height="42" alt="{{ $child->name }}">
                 <div>
                     <h3 style="margin:0">{{ $child->name }}</h3>
                     <div style="display:flex;gap:.5rem;align-items:center">
