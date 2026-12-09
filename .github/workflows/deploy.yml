@@ -122,7 +122,7 @@ jobs:
           $PHP artisan optimize:clear
 
           # Runtime dirs. No storage:link — symlinks are blocked on this
-          # host; the app serves uploads itself from /storage (StoredImageController).
+          # host; the app serves uploads itself from /storage (StoredMediaController).
           mkdir -p storage/framework/cache/data storage/framework/sessions \
                    storage/framework/views storage/framework/testing \
                    storage/app/public storage/logs bootstrap/cache

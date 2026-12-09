@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Child;
 use App\Rules\InNursery;
+use App\Rules\PictureOrVideo;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreChildPhotoRequest extends FormRequest
@@ -18,7 +19,7 @@ class StoreChildPhotoRequest extends FormRequest
         return [
             'child_id'    => ['required', new InNursery(Child::class)],
             'photos'      => 'required|array|min:1',
-            'photos.*'    => 'required|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'photos.*'    => ['required', 'file', new PictureOrVideo()],
             'activity'    => 'nullable|string|max:100',
             'description' => 'nullable|string|max:500',
             'photo_date'  => 'required|date',
@@ -31,9 +32,7 @@ class StoreChildPhotoRequest extends FormRequest
             'child_id.required'    => 'يجب تحديد الطفل',
             'child_id.in_nursery'      => 'الطفل المحدد غير موجود',
             'photos.required'      => 'يجب رفع صورة واحدة على الأقل',
-            'photos.*.image'       => 'الملف يجب أن يكون صورة',
-            'photos.*.mimes'       => 'صيغة الصورة يجب أن تكون: jpeg, png, jpg, webp',
-            'photos.*.max'         => 'حجم الصورة يجب ألا يتجاوز 5 ميجابايت',
+            'photos.*.uploaded'    => 'تعذر رفع أحد الملفات — الحد الأقصى 50 ميجابايت للفيديو و5 ميجابايت للصورة',
             'photo_date.required'  => 'يجب تحديد تاريخ الصورة',
         ];
     }

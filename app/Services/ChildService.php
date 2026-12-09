@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Storage;
 
 class ChildService
 {
+    public function __construct(private CompressedImage $images) {}
+
     public function getFilteredChildren(array $filters = [])
     {
         $query = Child::with(['stage', 'classroom', 'parent']);
@@ -48,7 +50,7 @@ class ChildService
     public function createChild(array $data): Child
     {
         if (isset($data['photo'])) {
-            $data['photo'] = $data['photo']->store('children', 'public');
+            $data['photo'] = $this->images->store($data['photo'], 'children', 1024);
         }
 
         return Child::create($data);
@@ -60,7 +62,7 @@ class ChildService
             if ($child->photo) {
                 Storage::disk('public')->delete($child->photo);
             }
-            $data['photo'] = $data['photo']->store('children', 'public');
+            $data['photo'] = $this->images->store($data['photo'], 'children', 1024);
         }
 
         $child->update($data);

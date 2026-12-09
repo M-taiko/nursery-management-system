@@ -29,7 +29,7 @@
                 <div class="app-photo-grid">
                     @foreach ($photos as $photo)
                         <div class="app-photo-item">
-                            <img src="{{ $photo->photo_url }}" alt="{{ $photo->child?->name }}" loading="lazy">
+                            <x-z.media :photo="$photo" />
                             <small>{{ $photo->child?->name }} · {{ $photo->photo_date->format('Y-m-d') }}</small>
                             @can('delete child photos')
                                 <x-z.delete :action="route('teacher.photos.destroy', $photo)" :name="'صورة ' . ($photo->child?->name ?? '')" />

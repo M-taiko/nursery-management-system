@@ -4,24 +4,22 @@ namespace App\Services;
 
 use App\Models\ChildPhoto;
 use Illuminate\Support\Facades\Storage;
-use Intervention\Image\ImageManager;
-use Intervention\Image\Drivers\Gd\Driver;
 
 class PhotoService
 {
+    public function __construct(private CompressedImage $images) {}
+
     public function uploadPhotos(array $data, $uploaderId): array
     {
         $photos = [];
-        $manager = new ImageManager(new Driver());
 
         foreach ($data['photos'] as $uploadedFile) {
-            $photoPath = $uploadedFile->store('children/photos', 'public');
-
-            $image = $manager->read(Storage::disk('public')->path($photoPath));
-            $image->cover(300, 300);
-
-            $thumbnailPath = 'children/thumbnails/' . basename($photoPath);
-            Storage::disk('public')->put($thumbnailPath, (string) $image->encode());
+            // Videos are stored as sent: this host has no video encoder to shrink them.
+            $isVideo = str_starts_with($uploadedFile->getMimeType(), 'video/');
+            $photoPath = $isVideo
+                ? $uploadedFile->store('children/videos', 'public')
+                : $this->images->store($uploadedFile, 'children/photos');
+            $thumbnailPath = $isVideo ? null : $this->images->thumbnail($photoPath, 300, 'children/thumbnails');
 
             $photos[] = ChildPhoto::create([
                 'child_id' => $data['child_id'],
@@ -31,8 +29,8 @@ class PhotoService
                 'activity' => $data['activity'] ?? null,
                 'description' => $data['description'] ?? null,
                 'photo_date' => $data['photo_date'],
-                'file_size' => $uploadedFile->getSize(),
-                'mime_type' => $uploadedFile->getMimeType(),
+                'file_size' => Storage::disk('public')->size($photoPath),
+                'mime_type' => $isVideo ? $uploadedFile->getMimeType() : (Storage::disk('public')->mimeType($photoPath)),
             ]);
         }
 

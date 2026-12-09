@@ -65,6 +65,15 @@ class DemoDataSeeder extends Seeder
 
     public function run(): void
     {
+        // Sample data is for trying the app on a real deployment or locally — never on a testing database.
+        if (! app()->environment(['local', 'production'])) {
+            throw new \LogicException('Sample data seeds only on a local or production environment.');
+        }
+
+        if (Tenant::withTrashed()->where('slug', 'rawdat-alnoor')->exists()) {
+            throw new \LogicException('The sample nursery already exists — nothing was seeded.');
+        }
+
         \App\Auditing\AuditLogger::$enabled = false;
 
         $this->seedSuperAdmin();
@@ -107,6 +116,8 @@ class DemoDataSeeder extends Seeder
                 $this->seedTrips($branch);
             });
         }
+
+        $this->call(DemoExtrasSeeder::class);
 
         \App\Auditing\AuditLogger::$enabled = true;
     }
@@ -172,8 +183,8 @@ class DemoDataSeeder extends Seeder
         $planDefs = [
             ['اشتراك شهري يوم كامل', 'monthly', 'full_day', 4200, null],
             ['اشتراك شهري نصف يوم', 'monthly', 'half_day', 2600, null],
-            ['اشتراك أسبوعي', 'weekly', 'full_day', 1250, null],
-            ['اشتراك يومي', 'daily', 'full_day', 280, null],
+            ['اشتراك ربع سنوي', 'quarterly', 'full_day', 12000, null],
+            ['اشتراك نصف سنوي', 'semi_annual', 'full_day', 23000, null],
             ['اشتراك سنوي (خصم 10%)', 'annual', 'full_day', 45360, null],
         ];
 
@@ -234,9 +245,10 @@ class DemoDataSeeder extends Seeder
 
     private function seedStaff(string $key, Branch $branch, array $classrooms): array
     {
-        $create = function (array $data, string $role) {
+        $create = function (array $data, string $role, ?int $branchId = null) {
             $user = User::create([
                 ...$data,
+                'branch_id' => $branchId,
                 'password' => Hash::make(self::PASSWORD),
                 'email_verified_at' => now(),
                 'is_active' => true,
@@ -284,7 +296,7 @@ class DemoDataSeeder extends Seeder
             'job_title' => $t[2],
             'hire_date' => '2025-02-01',
             'base_salary' => $t[3],
-        ], 'Teacher'));
+        ], 'Teacher', $branch->id));
 
         $supervisor = $create([
             'name' => 'هدى كمال',
@@ -293,7 +305,7 @@ class DemoDataSeeder extends Seeder
             'job_title' => 'مشرفة',
             'hire_date' => '2024-09-15',
             'base_salary' => 11000,
-        ], 'Supervisor');
+        ], 'Supervisor', $branch->id);
 
         $nurse = $create([
             'name' => 'فاطمة الزهراء',
@@ -302,7 +314,7 @@ class DemoDataSeeder extends Seeder
             'job_title' => 'ممرضة',
             'hire_date' => '2025-01-10',
             'base_salary' => 8000,
-        ], 'Nurse');
+        ], 'Nurse', $branch->id);
 
         $driver = $create([
             'name' => 'محمود سعيد',
@@ -311,7 +323,7 @@ class DemoDataSeeder extends Seeder
             'job_title' => 'سائق',
             'hire_date' => '2025-03-01',
             'base_salary' => 7000,
-        ], 'Driver');
+        ], 'Driver', $branch->id);
 
         // Teacher classroom assignments (teacher_subject pivot)
         $teacherUsers->each(function (User $teacher, int $i) use ($classrooms) {

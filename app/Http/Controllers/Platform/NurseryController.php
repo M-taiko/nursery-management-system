@@ -7,6 +7,7 @@ use App\Http\Requests\StoreNurseryRequest;
 use App\Http\Requests\UpdateNurseryRequest;
 use App\Models\Tenant;
 use App\Tenancy\CreateNursery;
+use App\Services\CompressedImage;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -61,7 +62,7 @@ class NurseryController extends Controller
         return view('platform.nurseries.edit', ['tenant' => $tenant]);
     }
 
-    public function update(UpdateNurseryRequest $request, Tenant $tenant)
+    public function update(UpdateNurseryRequest $request, Tenant $tenant, CompressedImage $images)
     {
         $validated = [
             'name' => $request->validated('nursery_name'),
@@ -73,7 +74,7 @@ class NurseryController extends Controller
                 Storage::disk('public')->delete($tenant->logo_path);
             }
 
-            $validated['logo_path'] = $logo->store('logos', 'public');
+            $validated['logo_path'] = $images->store($logo, 'logos', 512);
         }
 
         $tenant->update($validated);

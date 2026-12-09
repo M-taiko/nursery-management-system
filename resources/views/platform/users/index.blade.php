@@ -58,11 +58,12 @@
                                     </td>
                                     <td class="z-num">{{ $account->email }}</td>
                                     <td>
+                                        {{-- Each role names its nursery: an account may hold the same role in several. --}}
                                         @forelse (($memberships[$account->id] ?? []) as $nurseryName => $roleName)
                                             @if ($roleName === 'Admin')
-                                                <span class="z-tag z-tag-info"><i class="pi pi-shield"></i>مدير</span>
+                                                <span class="z-tag z-tag-info"><i class="pi pi-shield"></i>مدير · {{ $nurseryName }}</span>
                                             @else
-                                                <span class="z-tag">{{ $roleName }}</span>
+                                                <span class="z-tag">{{ $roleName }} · {{ $nurseryName }}</span>
                                             @endif
                                         @empty
                                             @if ($account->is_super_admin)

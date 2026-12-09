@@ -44,14 +44,14 @@ use App\Http\Controllers\Teacher\PhotoController;
 use App\Http\Controllers\Utility\BranchSwitchController;
 use App\Http\Controllers\Utility\LocaleController;
 use App\Http\Controllers\Utility\NurserySwitchController;
-use App\Http\Controllers\Utility\StoredImageController;
+use App\Http\Controllers\Utility\StoredMediaController;
 use App\Http\Controllers\Utility\TabController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redirect()->route('login'));
 
 // Uploads are served by the app: hosts that block symlinks have no public/storage link.
-Route::get('/storage/{path}', [StoredImageController::class, 'show'])->where('path', '.*')->name('storage.image');
+Route::get('/storage/{path}', [StoredMediaController::class, 'show'])->where('path', '.*')->name('storage.media');
 
 require __DIR__ . '/auth.php';
 

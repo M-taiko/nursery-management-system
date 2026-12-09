@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateTenantSettingsRequest;
+use App\Services\CompressedImage;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -19,7 +20,7 @@ class SettingsController extends Controller
         return view('admin.settings.edit', ['tenant' => $this->context->tenant()]);
     }
 
-    public function update(UpdateTenantSettingsRequest $request)
+    public function update(UpdateTenantSettingsRequest $request, CompressedImage $images)
     {
         $tenant = $this->context->tenant();
         abort_unless($tenant !== null, 404);
@@ -31,7 +32,7 @@ class SettingsController extends Controller
                 Storage::disk('public')->delete($tenant->logo_path);
             }
 
-            $validated['logo_path'] = $request->file('logo')->store('logos', 'public');
+            $validated['logo_path'] = $images->store($request->file('logo'), 'logos', 512);
         }
 
         $tenant->update($validated);

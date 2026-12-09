@@ -89,7 +89,7 @@
                 @else
                     <div class="app-photo-grid">
                         @foreach ($data['recent_photos']->take(6) as $photo)
-                            <div class="app-photo-item"><img src="{{ $photo->photo_url }}" alt="{{ $photo->child?->name }}" loading="lazy"></div>
+                            <div class="app-photo-item"><x-z.media :photo="$photo" /></div>
                         @endforeach
                     </div>
                 @endif

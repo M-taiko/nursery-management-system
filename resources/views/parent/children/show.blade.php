@@ -97,7 +97,7 @@
             <div class="app-photo-grid">
                 @foreach ($child->photos->sortByDesc('photo_date')->take(6) as $photo)
                     <div class="app-photo-item">
-                        <img src="{{ $photo->photo_url }}" alt="{{ $child->name }}" loading="lazy">
+                        <x-z.media :photo="$photo" />
                     </div>
                 @endforeach
             </div>

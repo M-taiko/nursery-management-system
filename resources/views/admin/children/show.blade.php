@@ -132,7 +132,7 @@
         <x-z.card title="آخر الصور">
             @forelse ($child->photos()->latest('photo_date')->take(8)->get() as $photo)
                 <a href="{{ $photo->photo_url }}" target="_blank" rel="noopener" class="app-photo-tile" aria-label="{{ __('عرض الصورة في نافذة جديدة') }}" style="display:inline-block;width:6.5rem">
-                    <img src="{{ $photo->thumbnail_url }}" alt="{{ $photo->activity ?? $child->name }}" loading="lazy">
+                    <x-z.media :photo="$photo" :alt="$photo->activity ?? $child->name" />
                 </a>
             @empty
                 <x-z.empty icon="pi-camera" title="لا صور بعد" />
