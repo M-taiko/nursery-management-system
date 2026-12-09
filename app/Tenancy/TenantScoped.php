@@ -2,6 +2,7 @@
 
 namespace App\Tenancy;
 
+use App\Models\Child;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;

@@ -19,6 +19,7 @@ class TrackOpenTabs
         'dashboard', 'login', 'register', 'logout', 'password.*',
         'verification.*', 'profile.*', 'notifications.*',
         'admin.attendance.kiosk', 'locale.switch', 'branch.switch', 'nursery.select', 'nursery.switch', 'tabs.close',
+        'storage.image',
     ];
 
     public function handle(Request $request, Closure $next)

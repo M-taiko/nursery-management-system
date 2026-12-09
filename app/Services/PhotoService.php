@@ -17,7 +17,7 @@ class PhotoService
         foreach ($data['photos'] as $uploadedFile) {
             $photoPath = $uploadedFile->store('children/photos', 'public');
 
-            $image = $manager->read($uploadedFile);
+            $image = $manager->read(Storage::disk('public')->path($photoPath));
             $image->cover(300, 300);
 
             $thumbnailPath = 'children/thumbnails/' . basename($photoPath);

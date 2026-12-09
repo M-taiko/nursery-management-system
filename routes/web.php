@@ -44,10 +44,14 @@ use App\Http\Controllers\Teacher\PhotoController;
 use App\Http\Controllers\Utility\BranchSwitchController;
 use App\Http\Controllers\Utility\LocaleController;
 use App\Http\Controllers\Utility\NurserySwitchController;
+use App\Http\Controllers\Utility\StoredImageController;
 use App\Http\Controllers\Utility\TabController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redirect()->route('login'));
+
+// Uploads are served by the app: hosts that block symlinks have no public/storage link.
+Route::get('/storage/{path}', [StoredImageController::class, 'show'])->where('path', '.*')->name('storage.image');
 
 require __DIR__ . '/auth.php';
 
@@ -87,6 +91,8 @@ Route::middleware(['auth', 'verified', 'route-permission'])->group(function () {
                 ->whereNumber('user')->name('users.password');
             Route::post('{tenant}/users/{user}/manager', [NurseryUserController::class, 'makeManager'])
                 ->whereNumber('user')->name('users.manager');
+            Route::delete('{tenant}/users/{user}', [NurseryUserController::class, 'removeMember'])
+                ->whereNumber('user')->name('users.destroy');
         });
     });
 

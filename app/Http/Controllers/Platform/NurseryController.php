@@ -68,9 +68,12 @@ class NurseryController extends Controller
             'phone' => $request->validated('phone'),
         ];
 
-        if ($request->hasFile('logo')) {
-            Storage::disk('public')->delete($tenant->logo_path);
-            $validated['logo_path'] = $request->file('logo')->store('logos', 'public');
+        if ($logo = $request->file('logo')) {
+            if ($tenant->logo_path) {
+                Storage::disk('public')->delete($tenant->logo_path);
+            }
+
+            $validated['logo_path'] = $logo->store('logos', 'public');
         }
 
         $tenant->update($validated);

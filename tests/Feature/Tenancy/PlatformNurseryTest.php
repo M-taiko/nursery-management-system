@@ -219,6 +219,30 @@ class PlatformNurseryTest extends TestCase
         $this->assertArrayHasKey('email', $this->loginErrors(['email' => 'teacher@alhaqq.test', 'password' => 'Secret123!']));
     }
 
+    public function test_a_member_leaves_a_nursery_but_the_last_manager_stays(): void
+    {
+        $tenant = $this->createdNursery();
+
+        $this->post(route('platform.nurseries.users.store', $tenant), [
+            'name' => 'Leaving Soon', 'email' => 'leaver@alhaqq.test', 'role' => 'Teacher',
+            'password' => 'Secret123!', 'password_confirmation' => 'Secret123!',
+        ])->assertRedirect();
+
+        $leaver = User::allTenants()->where('email', 'leaver@alhaqq.test')->firstOrFail();
+
+        // The only manager is the door this nursery's team signs in through.
+        $manager = $tenant->admin;
+        $this->delete(route('platform.nurseries.users.destroy', [$tenant, $manager->id]))->assertSessionHas('error');
+        $this->assertArrayHasKey($manager->id, $tenant->fresh()->memberRoleNames());
+
+        $this->delete(route('platform.nurseries.users.destroy', [$tenant, $leaver->id]))
+            ->assertRedirect(route('platform.nurseries.show', $tenant))
+            ->assertSessionHas('success');
+
+        $this->assertArrayNotHasKey($leaver->id, $tenant->fresh()->memberRoleNames());
+        $this->assertModelExists($leaver);
+    }
+
     public function test_a_member_can_be_handed_the_nursery(): void
     {
         $tenant = $this->createdNursery();

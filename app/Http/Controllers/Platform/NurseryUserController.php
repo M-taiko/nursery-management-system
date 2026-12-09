@@ -56,6 +56,27 @@ class NurseryUserController extends Controller
             ->with('success', 'أصبح ' . $member->name . ' مدير ' . $tenant->name);
     }
 
+    public function removeMember(Tenant $tenant, string $user): RedirectResponse
+    {
+        $member = $this->memberOf($tenant, $user);
+
+        // A nursery is never left without the manager its team signs in through.
+        $roleNames = $tenant->memberRoleNames();
+        $isManager = fn (User $member): bool => ($roleNames[$member->id] ?? null) === 'Admin' || $member->email === $tenant->email;
+        $leavesAManager = $tenant->members()->whereKeyNot($member->getKey())->get()->contains($isManager);
+
+        if ($isManager($member) && ! $leavesAManager) {
+            return redirect()->route('platform.nurseries.show', $tenant)
+                ->with('error', 'عيّن مديراً آخر لـ ' . $tenant->name . ' قبل إخراج ' . $member->name);
+        }
+
+        $this->membership->remove($member, $tenant->id);
+        AuditLogger::event('updated', 'أُخرج ' . $member->name . ' من الروضة', $tenant);
+
+        return redirect()->route('platform.nurseries.show', $tenant)
+            ->with('success', 'أُخرج ' . $member->name . ' من ' . $tenant->name . ' — لم يعد يصل إلى بياناتها');
+    }
+
     public function updatePassword(UpdateNurseryUserPasswordRequest $request, Tenant $tenant, string $user): RedirectResponse
     {
         $member = $this->memberOf($tenant, $user);

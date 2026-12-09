@@ -52,7 +52,7 @@
 
 <header class="z-topbar">
     <a class="z-logo app-logo" href="{{ $navModel['roots'][0]['href'] }}" aria-label="{{ $tenant?->name }}">
-        <img src="{{ $tenant?->logo_url ?? asset('images/logo.jpg') }}" alt="{{ $tenant?->name ?? 'الحضانة' }}">
+        <img src="{{ $tenant?->logo_url ?? asset('images/logo.jpg') }}" alt="{{ $tenant?->name ?? 'الحضانة' }}" width="40" height="40">
         <span class="app-logo-name">{{ $tenant?->name ?? 'نظام إدارة الحضانات' }}</span>
     </a>
 
@@ -98,7 +98,7 @@
 <div class="z-nav-drawer z-nav-menu">
     <div class="z-nav-drawer-header">
         <div class="z-nav-drawer-brand">
-            <span class="z-logo"><img src="{{ $tenant?->logo_url ?? asset('images/logo.jpg') }}" alt=""></span>
+            <span class="z-logo"><img src="{{ $tenant?->logo_url ?? asset('images/logo.jpg') }}" alt="" width="40" height="40"></span>
             <span class="z-nav-drawer-tenant">{{ $tenant?->name ?? 'نظام إدارة الحضانات' }}</span>
         </div>
         <button type="button" class="z-btn z-btn-text z-btn-rounded z-btn-icon-only" data-zad-drawer-close aria-label="إغلاق"><i class="pi pi-times"></i></button>
@@ -108,7 +108,7 @@
 <div class="z-nav-drawer z-nav-sheet z-nav-menu">
     <div class="z-nav-drawer-header">
         <div class="z-nav-drawer-brand">
-            <span class="z-logo"><img src="{{ $tenant?->logo_url ?? asset('images/logo.jpg') }}" alt=""></span>
+            <span class="z-logo"><img src="{{ $tenant?->logo_url ?? asset('images/logo.jpg') }}" alt="" width="40" height="40"></span>
             <span class="z-nav-drawer-tenant">{{ $tenant?->name ?? 'نظام إدارة الحضانات' }}</span>
         </div>
         <button type="button" class="z-btn z-btn-text z-btn-rounded z-btn-icon-only" data-zad-sheet-close aria-label="إغلاق القائمة"><i class="pi pi-times"></i></button>

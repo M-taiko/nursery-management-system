@@ -63,7 +63,7 @@ php artisan serve
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOcffYWnUI/MYc3Eb9aKfXe1RIePvGIMKC6CFelgdSTb nursery-management-system deploy
 ```
 
-- `.env` على الخادم: `APP_URL=https://rawda-alhak.masarsoft.io`، `STORAGE_URL=https://rawda-alhak.masarsoft.io/storage/app/public` (لا symlink على هذه الاستضافة — القرص العام يُخدم عبر STORAGE_URL)، `QUEUE_CONNECTION=sync`.
+- `.env` على الخادم: `APP_URL=https://rawda-alhak.masarsoft.io`، `STORAGE_URL=` فارغة (لا symlink على هذه الاستضافة — الصور المرفوعة يخدمها التطبيق من `/storage`)، `QUEUE_CONNECTION=sync`.
 
 ## الاختبارات
 

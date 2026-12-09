@@ -737,7 +737,7 @@
 }
 
 .app-file-button {
-    pointer-events: none;
+    cursor: pointer;
 }
 
 .app-file:focus-within .app-file-button {

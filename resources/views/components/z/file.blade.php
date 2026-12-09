@@ -15,9 +15,9 @@
 <div class="app-field">
     <span class="app-field-label" id="{{ $id }}-label">{{ $label }}@if ($required)<span class="app-req">*</span>@endif</span>
 
-    {{-- The real input stays in the tab order; the button is what the user sees. --}}
-    <div class="app-file">
-        <input
+    {{-- The real input stays in the tab order; the label is what the user sees and clicks. --}}
+        <div class="app-file">
+            <input
             class="app-file-input"
             id="{{ $id }}"
             type="file"
@@ -28,7 +28,7 @@
             aria-labelledby="{{ $id }}-label"
             data-file-input
         >
-        <span class="z-btn z-btn-outlined app-file-button" aria-hidden="true"><i class="pi pi-upload"></i><span>اختر ملفاً</span></span>
+        <label class="z-btn z-btn-outlined app-file-button" for="{{ $id }}"><i class="pi pi-upload"></i><span>اختر ملفاً</span></label>
         <span class="app-file-name app-muted" data-file-name aria-live="polite">{{ $multiple ? 'لم تُختر ملفات' : 'لم يُختر ملف' }}</span>
     </div>
 
