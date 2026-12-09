@@ -100,12 +100,17 @@ class DashboardService
 
     private function attentionItems(): array
     {
-        return [
-            ['key' => 'overdue', 'count' => FeeInvoice::overdue()->count(), 'amount' => $this->overdueAmount(), 'route' => route('admin.fees.overdue')],
-            ['key' => 'expiring', 'count' => ChildSubscription::active()->whereBetween('end_date', [today(), today()->addDays(30)])->count(), 'route' => route('admin.subscriptions.index')],
-            ['key' => 'absent_today', 'count' => ChildAttendance::whereDate('attendance_date', today())->where('status', 'absent')->count(), 'route' => route('admin.attendance.index')],
-            ['key' => 'not_recorded', 'count' => max(0, Child::active()->count() - ChildAttendance::whereDate('attendance_date', today())->count()), 'route' => route('admin.attendance.index')],
+        $items = [
+            ['key' => 'overdue', 'count' => FeeInvoice::overdue()->count(), 'amount' => $this->overdueAmount(), 'route' => 'admin.fees.overdue'],
+            ['key' => 'expiring', 'count' => ChildSubscription::active()->whereBetween('end_date', [today(), today()->addDays(30)])->count(), 'route' => 'admin.subscriptions.index'],
+            ['key' => 'absent_today', 'count' => ChildAttendance::whereDate('attendance_date', today())->where('status', 'absent')->count(), 'route' => 'admin.attendance.index'],
+            ['key' => 'not_recorded', 'count' => max(0, Child::active()->count() - ChildAttendance::whereDate('attendance_date', today())->count()), 'route' => 'admin.attendance.index'],
         ];
+
+        // A card leading to a page this role may not open is no card at all.
+        $nav = app(\App\Support\Nav::class);
+
+        return array_values(array_filter($items, fn (array $item) => $nav->canOpen(auth()->user(), $item['route'])));
     }
 
     public function getTeacherDashboard(int $teacherId): array

@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Child;
+use App\Rules\InNursery;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreCareLogRequest extends FormRequest
@@ -14,7 +16,7 @@ class StoreCareLogRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'child_id' => 'required|exists:children,id',
+            'child_id' => ['required', new InNursery(Child::class)],
             'care_date' => 'required|date',
             'breakfast' => 'nullable|boolean',
             'breakfast_rating' => 'required_with:breakfast|in:all,most,some,none',
@@ -32,7 +34,7 @@ class StoreCareLogRequest extends FormRequest
     {
         return [
             'child_id.required' => 'يجب تحديد الطفل',
-            'child_id.exists' => 'الطفل غير موجود',
+            'child_id.in_nursery' => 'الطفل غير موجود',
             'care_date.required' => 'يجب تحديد التاريخ',
             'breakfast_rating.in' => 'تقييم الفطور غير صحيح',
             'lunch_rating.in' => 'تقييم الغداء غير صحيح',

@@ -4,9 +4,11 @@
 
 @section('content')
     <x-z.page-head title="خطوط المواصلات" desc="المركبات والسائقون والمحطات والركاب">
+        @can('manage transport')
         <x-slot:actions>
             <a class="z-btn" href="{{ route('admin.routes.create') }}"><i class="pi pi-plus"></i><span>خط جديد</span></a>
         </x-slot:actions>
+        @endcan
     </x-z.page-head>
 
     <section class="z-section">

@@ -31,11 +31,14 @@ class RegistrationTest extends TestCase
 
         $this->assertAuthenticated();
 
-        $user = User::where('email', 'test@example.com')->first();
-        $this->assertTrue($user->hasRole('Admin'));
+        $user = User::allTenants()->where('email', 'test@example.com')->first();
 
         $tenant = Tenant::where('name', 'روضة الاختبار')->first();
         $this->assertNotNull($tenant);
+
+        // Roles live per nursery: look the Admin role up inside the new nursery.
+        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
+        $this->assertTrue($user->hasRole('Admin'));
         $this->assertSame($tenant->id, $user->tenant_id);
         $this->assertSame(1, $tenant->branches()->count());
 

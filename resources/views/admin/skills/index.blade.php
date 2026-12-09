@@ -4,9 +4,11 @@
 
 @section('content')
     <x-z.page-head title="المهارات" desc="قائمة المهارات التي تُقيَّم للأطفال حسب المجال">
-        <x-slot:actions>
-            <a class="z-btn" href="{{ route('admin.skills.create') }}"><i class="pi pi-plus"></i><span>مهارة جديدة</span></a>
-        </x-slot:actions>
+        @can('manage skills')
+            <x-slot:actions>
+                <a class="z-btn" href="{{ route('admin.skills.create') }}"><i class="pi pi-plus"></i><span>مهارة جديدة</span></a>
+            </x-slot:actions>
+        @endcan
     </x-z.page-head>
 
     <section class="z-section">

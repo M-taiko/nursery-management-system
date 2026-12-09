@@ -18,16 +18,20 @@ class TrackOpenTabs
     private const EXCLUDED = [
         'dashboard', 'login', 'register', 'logout', 'password.*',
         'verification.*', 'profile.*', 'notifications.*',
-        'admin.attendance.kiosk', 'locale.switch', 'branch.switch', 'tabs.close',
+        'admin.attendance.kiosk', 'locale.switch', 'branch.switch', 'nursery.select', 'nursery.switch', 'tabs.close',
     ];
 
     public function handle(Request $request, Closure $next)
     {
         $route = $request->route();
 
+        $response = $next($request);
+
+        // Only a page that actually opened becomes a tab: a refused or redirected visit must not leave a dead tab behind.
         if ($route?->getName() !== null
             && $request->isMethod('GET')
             && ! $request->expectsJson()
+            && $response->getStatusCode() === 200
             && ! $request->routeIs(...self::EXCLUDED)) {
 
             // One tab per sidebar page: create / edit / show URLs resolve to
@@ -53,6 +57,6 @@ class TrackOpenTabs
 
         }
 
-        return $next($request);
+        return $response;
     }
 }

@@ -4,9 +4,11 @@
 
 @section('content')
     <x-z.page-head title="الحوادث والملاحظات الصحية" desc="إصابات وأوعاك وحوادث اليوم السابقة">
+        @can('record incidents')
         <x-slot:actions>
             <a class="z-btn" href="{{ route('admin.incidents.create') }}"><i class="pi pi-plus"></i><span>تسجيل حادث</span></a>
         </x-slot:actions>
+        @endcan
     </x-z.page-head>
 
     <section class="z-section">

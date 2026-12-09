@@ -4,9 +4,11 @@
 
 @section('content')
     <x-z.page-head title="سجل السلوك" desc="ملاحظاتي عن سلوك الأطفال">
+        @can('record behavior')
         <x-slot:actions>
             <a class="z-btn" href="{{ route('teacher.behavior.create') }}"><i class="pi pi-plus"></i><span>ملاحظة جديدة</span></a>
         </x-slot:actions>
+        @endcan
     </x-z.page-head>
 
     <section class="z-section">

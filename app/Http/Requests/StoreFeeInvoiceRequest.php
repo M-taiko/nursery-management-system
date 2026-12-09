@@ -2,20 +2,23 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Child;
+use App\Models\FeePlan;
+use App\Rules\InNursery;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreFeeInvoiceRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->hasRole('Admin');
+        return $this->user()->is_super_admin || $this->user()->can('manage invoices');
     }
 
     public function rules(): array
     {
         return [
-            'child_id'      => 'required|exists:children,id',
-            'fee_plan_id'   => 'nullable|exists:fee_plans,id',
+            'child_id'      => ['required', new InNursery(Child::class)],
+            'fee_plan_id'   => ['nullable', new InNursery(FeePlan::class)],
             'amount'        => 'required|numeric|min:0',
             'discount'      => 'nullable|numeric|min:0',
             'due_date'      => 'required|date',
@@ -27,7 +30,7 @@ class StoreFeeInvoiceRequest extends FormRequest
     {
         return [
             'child_id.required'  => 'يجب تحديد الطفل',
-            'child_id.exists'    => 'الطفل المحدد غير موجود',
+            'child_id.in_nursery'    => 'الطفل المحدد غير موجود',
             'amount.required'    => 'يجب إدخال المبلغ',
             'amount.min'         => 'يجب أن يكون المبلغ صفر أو أكثر',
             'due_date.required'  => 'يجب تحديد تاريخ الاستحقاق',

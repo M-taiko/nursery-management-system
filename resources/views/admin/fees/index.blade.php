@@ -4,6 +4,7 @@
 
 @section('content')
     <x-z.page-head title="الفواتير" desc="فواتير الاشتراكات والتحصيلات لكل الأطفال">
+        @can('manage invoices')
         <x-slot:actions>
             <a class="z-btn" href="{{ route('admin.fees.create') }}"><i class="pi pi-plus"></i><span>فاتورة يدوية</span></a>
             <form method="POST" action="{{ route('admin.fees.generate') }}" class="app-inline-form">
@@ -12,6 +13,7 @@
                 <button type="submit" class="z-btn z-btn-secondary"><i class="pi pi-bolt"></i><span>توليد فواتير {{ now()->translatedFormat('F Y') }}</span></button>
             </form>
         </x-slot:actions>
+        @endcan
     </x-z.page-head>
 
     <section class="z-section">

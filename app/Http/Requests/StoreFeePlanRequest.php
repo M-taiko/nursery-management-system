@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Stage;
+use App\Rules\InNursery;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreFeePlanRequest extends FormRequest
@@ -17,7 +19,7 @@ class StoreFeePlanRequest extends FormRequest
 
         return [
             'name' => 'required|string|max:255',
-            'stage_id' => 'nullable|exists:stages,id',
+            'stage_id' => ['nullable', new InNursery(Stage::class)],
             'amount' => 'required|numeric|min:0',
             'frequency' => 'required|in:monthly,weekly,daily,quarterly,semi_annual,annual',
             'attendance_type' => 'required|in:full_day,half_day',

@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Stage;
+use App\Rules\InNursery;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateSkillRequest extends FormRequest
@@ -16,7 +18,7 @@ class UpdateSkillRequest extends FormRequest
         return [
             'name' => 'required|string|max:255',
             'area' => 'required|in:educational,social,behavioral,physical,language',
-            'stage_id' => 'nullable|exists:stages,id',
+            'stage_id' => ['nullable', new InNursery(Stage::class)],
             'description' => 'nullable|string|max:1000',
             'is_active' => 'nullable|boolean',
         ];
@@ -28,7 +30,7 @@ class UpdateSkillRequest extends FormRequest
             'name.required' => 'يجب إدخال اسم المهارة',
             'area.required' => 'يجب تحديد مجال المهارة',
             'area.in' => 'مجال المهارة غير صحيح',
-            'stage_id.exists' => 'المرحلة غير موجودة',
+            'stage_id.in_nursery' => 'المرحلة غير موجودة',
         ];
     }
 

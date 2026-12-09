@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Tenancy\TenantContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
@@ -26,8 +27,10 @@ abstract class ParentNotification extends Notification
 
     public function toArray(object $notifiable): array
     {
+        // The nursery the event happened in: a parent may hold children in more than one.
         return array_merge([
             'kind' => $this->kind(),
+            'nursery_id' => app(TenantContext::class)->tenantId(),
             'when' => now()->toIso8601String(),
         ], $this->payload());
     }

@@ -3,13 +3,15 @@
     $nav = app(\App\Support\Nav::class);
     $navModel = $nav->model($user);
     $crumbs = $nav->crumbs();
-    $tabs = session('zad_tabs', []);
+    $tabs = $nav->openTabs($user);
     $currentUrl = url()->current();
     $currentNavRoute = $nav->currentPage()['route'] ?? request()->route()->getName();
     $branches = app(\App\Tenancy\TenantContext::class)->branchesFor($user);
     $unreadNotifications = $user->unreadNotifications->take(30);
     $latestNotifications = $user->notifications->take(6);
     $tenant = tenant();
+    // The owner reads every nursery's notifications in one page; everyone else reads their own.
+    $allNotificationsUrl = $user->is_super_admin ? route('platform.notifications.index') : route('notifications.index');
     $searchItems = collect($navModel['modules'])
         ->flatMap(fn ($module) => collect($module['loose'] ?? [])->map(fn ($row) => $row + ['module' => $module['label']])
             ->merge(collect($module['sections'] ?? [])->flatMap(fn ($section) => collect($section['items'])->map(fn ($row) => $row + ['module' => $module['label'] . ' · ' . $section['label']]))))
@@ -49,7 +51,7 @@
 </script>
 
 <header class="z-topbar">
-    <a class="z-logo app-logo" href="{{ route('dashboard') }}" aria-label="{{ $tenant?->name }}">
+    <a class="z-logo app-logo" href="{{ $navModel['roots'][0]['href'] }}" aria-label="{{ $tenant?->name }}">
         <img src="{{ $tenant?->logo_url ?? asset('images/logo.jpg') }}" alt="{{ $tenant?->name ?? 'الحضانة' }}">
         <span class="app-logo-name">{{ $tenant?->name ?? 'نظام إدارة الحضانات' }}</span>
     </a>
@@ -71,9 +73,7 @@
     </div>
 
     <ul class="z-bar-items">
-        <li><button type="button" class="z-btn-bar" data-zad-popover="lang" data-zad-autofocus="false" data-zad-tooltip="{{ __('اللغة') }}" aria-label="{{ __('اللغة') }}" aria-expanded="false"><i class="pi pi-language" aria-hidden="true"></i></button></li>
         <li><button type="button" class="z-btn-bar" data-zad-toggle="theme" aria-label="تبديل الوضع الليلي"><i class="pi pi-sun" data-zad-theme-icon aria-hidden="true"></i></button></li>
-        <li><button type="button" class="z-btn-bar" data-zad-popover="dock-menu" data-zad-autofocus="false" data-zad-tooltip="شكل القائمة" aria-label="شكل القائمة" aria-expanded="false"><i class="pi pi-palette" aria-hidden="true"></i></button></li>
         <li><button type="button" class="z-btn-bar-fullscreen" data-zad-toggle="fullscreen" aria-label="ملء الشاشة"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" fill="currentColor" aria-hidden="true"><path d="M32 32C14.3 32 0 46.3 0 64l0 96c0 17.7 14.3 32 32 32s32-14.3 32-32l0-64 64 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L32 32zM64 352c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 96c0 17.7 14.3 32 32 32l96 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-64 0 0-64zM320 32c-17.7 0-32 14.3-32 32s14.3 32 32 32l64 0 0 64c0 17.7 14.3 32 32 32s32-14.3 32-32l0-96c0-17.7-14.3-32-32-32l-96 0zM448 352c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 64-64 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l96 0c17.7 0 32-14.3 32-32l0-96z"/></svg></button></li>
         <li><button type="button" class="z-btn-bar" data-zad-popover="notifications" data-zad-autofocus="false" data-zad-tooltip="الإشعارات" aria-label="الإشعارات" aria-expanded="false">
             <span class="z-bell-wrap"><i class="pi pi-bell" aria-hidden="true"></i>@if ($unreadNotifications->isNotEmpty())<span class="z-bell-badge"><span>{{ $unreadNotifications->count() }}</span></span>@endif</span>
@@ -151,27 +151,12 @@
 </main>
 
 {{-- Popovers --}}
-<div class="z-popover z-popover--bar" id="lang" role="menu" aria-label="{{ __('اللغة') }}">
-    <ul class="z-menu">
-        @foreach (['ar' => 'العربية', 'en' => 'English'] as $locale => $localeLabel)
-            <li>
-                <form method="POST" action="{{ route('locale.switch') }}">
-                    @csrf
-                    <input type="hidden" name="locale" value="{{ $locale }}">
-                    <button type="submit" class="z-menu-item" @disabled(app()->getLocale() === $locale)>
-                        <i class="pi @if (app()->getLocale() === $locale) pi-check @else pi-circle-off @endif"></i>{{ $localeLabel }}
-                    </button>
-                </form>
-            </li>
-        @endforeach
-    </ul>
-</div>
 <div class="z-popover z-popover--bar" id="search" style="min-width:22rem" role="dialog" aria-label="بحث">
     <div class="z-field"><i class="pi pi-search"></i><input id="app-search-input" class="z-input z-input-fluid" type="text" placeholder="ابحث في الصفحات…" aria-label="ابحث في الصفحات"></div>
     <ul class="z-menu" id="app-search-results" style="margin-top:.5rem"></ul>
 </div>
 <div class="z-popover z-popover--bar" id="notifications" style="min-width:22rem" role="dialog" aria-label="الإشعارات">
-    <div class="z-popover-head">الإشعارات<a class="z-link" href="{{ route('notifications.index') }}">عرض الكل</a></div>
+    <div class="z-popover-head">الإشعارات<a class="z-link" href="{{ $allNotificationsUrl }}">عرض الكل</a></div>
     <ul class="z-menu">
         @forelse ($latestNotifications as $notification)
             <li>
@@ -188,6 +173,21 @@
 </div>
 <div class="z-popover z-popover--bar" id="account" style="min-width:17rem" role="menu" aria-label="الحساب">
     <div class="z-popover-head"><span class="z-avatar z-avatar--brand">{{ $user->initials }}</span> {{ $user->name }}</div>
+    @php($nurseryOptions = app(\App\Tenancy\TenantContext::class)->nurseryOptions($user))
+    @if ($nurseryOptions->count() > 1 || ($user->is_super_admin && $nurseryOptions->isNotEmpty() && $tenant === null))
+        <form method="POST" action="{{ route('nursery.switch') }}" class="z-popover-head app-branch-form">
+            @csrf
+            <i class="pi pi-building"></i>
+            <select name="nursery_id" class="z-input z-input-sm" onchange="this.form.submit()" aria-label="الروضة الحالية">
+                @if ($tenant === null)
+                    <option value="" selected>خارج الحضانات</option>
+                @endif
+                @foreach ($nurseryOptions as $nurseryOption)
+                    <option value="{{ $nurseryOption->id }}" @selected($tenant?->id === $nurseryOption->id)>{{ $nurseryOption->name }}</option>
+                @endforeach
+            </select>
+        </form>
+    @endif
     @if (count($branches) > 1)
         <form method="POST" action="{{ route('branch.switch') }}" class="z-popover-head app-branch-form">
             @csrf
@@ -203,8 +203,19 @@
     <ul class="z-menu">
         <li><a class="z-menu-item" href="{{ route('profile.edit') }}"><i class="pi pi-user"></i>الملف الشخصي</a></li>
         <li><a class="z-menu-item" href="{{ route('notifications.index') }}"><i class="pi pi-bell"></i>الإشعارات</a></li>
-        @if (($user->is_super_admin || $user->hasAnyRole(['Admin', 'Manager'])) && route_exists('admin.settings.edit'))
+        @if ($tenant !== null && $user->can('manage settings') && route_exists('admin.settings.edit'))
             <li><a class="z-menu-item" href="{{ route('admin.settings.edit') }}"><i class="pi pi-cog"></i>إعدادات الحضانة</a></li>
+        @endif
+        @if ($user->is_super_admin)
+            @if ($tenant?->id !== $user->tenant_id)
+                <li>
+                    <form method="POST" action="{{ route('platform.leave') }}">
+                        @csrf
+                        <button type="submit" class="z-menu-item"><i class="pi pi-undo"></i>الخروج من {{ $tenant?->name }}</button>
+                    </form>
+                </li>
+            @endif
+            <li><a class="z-menu-item" href="{{ route('platform.nurseries.index') }}"><i class="pi pi-globe"></i>إدارة الحضانات</a></li>
         @endif
         <li><div class="z-menu-sep"></div></li>
         <li>

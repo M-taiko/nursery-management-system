@@ -14,12 +14,16 @@ class SettingsController extends Controller
 
     public function edit()
     {
+        abort_unless($this->context->tenant() !== null, 404);
+
         return view('admin.settings.edit', ['tenant' => $this->context->tenant()]);
     }
 
     public function update(UpdateTenantSettingsRequest $request)
     {
         $tenant = $this->context->tenant();
+        abort_unless($tenant !== null, 404);
+
         $validated = $request->validated();
 
         if ($request->hasFile('logo')) {

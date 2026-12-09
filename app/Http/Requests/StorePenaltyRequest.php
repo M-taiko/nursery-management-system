@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
+use App\Rules\InNursery;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StorePenaltyRequest extends FormRequest
@@ -14,7 +16,7 @@ class StorePenaltyRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => 'required|exists:users,id',
+            'user_id' => ['required', new InNursery(User::class)],
             'penalty_date' => 'required|date',
             'reason' => 'required|string|max:255',
             'amount' => 'required|numeric|min:0.01',
@@ -26,7 +28,7 @@ class StorePenaltyRequest extends FormRequest
     {
         return [
             'user_id.required' => 'يجب تحديد الموظف',
-            'user_id.exists' => 'الموظف غير موجود',
+            'user_id.in_nursery' => 'الموظف غير موجود',
             'penalty_date.required' => 'يجب تحديد تاريخ الخصم',
             'reason.required' => 'يجب إدخال سبب الخصم',
             'amount.required' => 'يجب إدخال مبلغ الخصم',

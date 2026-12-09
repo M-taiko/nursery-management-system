@@ -57,22 +57,48 @@
     });
     return l;
   }
-  function section(sec, after) {
+  /* forceOpen: the rail flyout has no room for a second click — every section shows its pages at once. */
+  function section(sec, after, forceOpen) {
+    var open = !!sec.open || !!forceOpen;
     var s = h('div', 'z-nav-section' + (after ? ' z-nav-section--after-section' : ''));
     var btn = h('button', 'z-nav-heading-toggle');
     btn.type = 'button';
-    btn.setAttribute('aria-expanded', String(!!sec.open));
+    btn.setAttribute('aria-expanded', String(open));
     btn.appendChild(h('span', 'z-nav-heading-text', sec.label));
     if (sec.count != null) btn.appendChild(h('span', 'z-nav-count', String(sec.count)));
     btn.appendChild(icon('pi-angle-down', 'z-nav-chevron'));
-    var box = h('div', 'z-nav-collapsible' + (sec.open ? ' is-open' : ''));
+    var box = h('div', 'z-nav-collapsible' + (open ? ' is-open' : ''));
     var inner = h('div', 'z-nav-collapsible-inner');
     inner.appendChild(list(sec.items));
     box.appendChild(inner);
     s.appendChild(btn); s.appendChild(box);
     return s;
   }
+  /* A section holding one plain page needs no panel: the page stands on its own. */
+  function solePage(items) {
+    return items && items.length === 1 && !items[0].items ? items[0] : null;
+  }
+  function modulePages(mod) {
+    var flat = (mod.loose || []).slice();
+    var sections = [];
+    (mod.sections || []).forEach(function (sec) {
+      var only = solePage(sec.items);
+      if (only) flat.push(only); else sections.push(sec);
+    });
+    return { flat: flat, sections: sections, only: flat.length === 1 && sections.length === 0 ? flat[0] : null };
+  }
+  /* A module holding one page altogether is a plain link, like a root. */
+  function moduleLink(mod, page) {
+    var a = h('a', 'z-nav-module-link' + (page.active ? ' is-active' : ''));
+    a.href = page.href || '#';
+    if (page.active) a.setAttribute('aria-current', 'page');
+    a.appendChild(icon(mod.icon || 'pi-folder', 'z-nav-icon'));
+    a.appendChild(h('span', 'z-nav-label', mod.label));
+    return a;
+  }
   function modulePanel(mod) {
+    var pages = modulePages(mod);
+    if (pages.only) return moduleLink(mod, pages.only);
     var m = h('div', 'z-nav-module' + (mod.open ? ' is-open' : ''));
     var head = h('button', 'z-nav-header');
     head.type = 'button';
@@ -85,12 +111,12 @@
     var body = h('div', 'z-nav-header-body');
     var box = h('div', 'z-nav-collapsible' + (mod.open ? ' is-open' : ''));
     var inner = h('div', 'z-nav-collapsible-inner');
-    if (mod.loose && mod.loose.length) {
+    if (pages.flat.length) {
       var loose = h('div', 'z-nav-section z-nav-section--loose');
-      loose.appendChild(list(mod.loose));
+      loose.appendChild(list(pages.flat));
       inner.appendChild(loose);
     }
-    (mod.sections || []).forEach(function (sec, i) { inner.appendChild(section(sec, i > 0 || !!(mod.loose && mod.loose.length))); });
+    pages.sections.forEach(function (sec, i) { inner.appendChild(section(sec, i > 0 || pages.flat.length > 0)); });
     box.appendChild(inner);
     body.appendChild(box);
     m.appendChild(head); m.appendChild(body);
@@ -106,7 +132,7 @@
       l.appendChild(list(loose));
       p.appendChild(l);
     }
-    (mod.sections || []).forEach(function (sec, i) { p.appendChild(section(sec, i > 0 || loose.length > 0)); });
+    (mod.sections || []).forEach(function (sec, i) { p.appendChild(section(sec, i > 0 || loose.length > 0, true)); });
     return p;
   }
 
@@ -158,6 +184,9 @@
     all.forEach(function (mod, i) {
       var id = 'z-fly-' + i;
       mod.sections = mod.sections || [];
+      var only = modulePages(mod).only;
+      /* One page: the rail item is a plain anchor to it, with no flyout behind it. */
+      if (only) { listEl.appendChild(railItem({ label: mod.label, icon: mod.icon, href: only.href || '#', selected: only.active, noPanel: true })); return; }
       var item = railItem({ label: mod.label, icon: mod.icon, selected: mod.active, panel: id, cols: mod.cols });
       item.setAttribute('aria-haspopup', 'true');
       listEl.appendChild(item);
@@ -170,8 +199,9 @@
     return r;
   }
   function railItem(mod) {
-    var b = h('button', 'z-nav-rail-item' + (mod.selected ? ' is-selected' : ''));
-    b.type = 'button';
+    /* A root link (no flyout) is a real anchor so it navigates; modules are buttons that open their flyout. */
+    var b = h(mod.href ? 'a' : 'button', 'z-nav-rail-item' + (mod.selected ? ' is-selected' : ''));
+    if (mod.href) b.href = mod.href; else b.type = 'button';
     if (mod.panel) b.setAttribute('data-zad-flyout', mod.panel);
     if (mod.cols) b.setAttribute('data-zad-cols', String(mod.cols));
     b.setAttribute('aria-expanded', 'false');

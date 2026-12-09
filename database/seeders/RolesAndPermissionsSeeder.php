@@ -24,7 +24,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'manage users', 'view users', 'manage staff', 'view staff',
 
         // Children & structure
-        'manage children', 'view children',
+        'manage children', 'view children', 'view classrooms',
         'manage stages', 'manage classrooms', 'manage subjects',
 
         // Attendance
@@ -69,19 +69,19 @@ class RolesAndPermissionsSeeder extends Seeder
             'view behavior', 'view activities', 'view notifications', 'view users',
         ],
         'Teacher' => [
-            'view children', 'record attendance', 'view attendance',
+            'view children', 'view classrooms', 'record attendance', 'view attendance',
             'record evaluations', 'view evaluations', 'record behavior', 'view behavior',
             'record assessments', 'view assessments', 'record activities', 'view activities',
             'record care logs', 'view care logs', 'record incidents', 'view incidents',
             'upload child photos', 'view child photos', 'delete child photos',
-            'view notifications', 'view invoices',
+            'view notifications',
         ],
         'Supervisor' => [
-            'view children', 'record attendance', 'view attendance',
+            'view children', 'view classrooms', 'record attendance', 'view attendance',
             'view evaluations', 'view behavior', 'view activities',
             'record care logs', 'view care logs', 'record incidents', 'view incidents',
             'manage medications', 'upload child photos', 'view child photos',
-            'view invoices', 'view transport', 'record trips', 'view notifications',
+            'view transport', 'record trips', 'view notifications',
         ],
         'Accountant' => [
             'view children', 'manage invoices', 'record payments', 'view invoices',

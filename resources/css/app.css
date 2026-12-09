@@ -123,6 +123,44 @@
     overflow-wrap: anywhere;
 }
 
+.zad .app-toolbar-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--z-text-sm);
+}
+
+/* Platform dashboard: attention items keep their width when there are only one or two, instead of stretching across. */
+.zad .app-attention-grid {
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+}
+
+/* Platform dashboard: a nursery's attendance as a count over a share-of-children bar. */
+.zad .app-attendance-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 9rem;
+}
+
+.zad .app-attendance-cell > .z-ranked-bar {
+    max-width: 9rem;
+}
+
+.zad .app-attendance-cell .z-ranked-bar > i {
+    --bar: var(--z-good-text);
+}
+
+.zad .app-overdue {
+    color: var(--z-bad-text);
+    font-weight: 700;
+}
+
+/* A notification nobody has read yet. */
+.zad tr.app-row-unread > td {
+    background: color-mix(in srgb, var(--z-primary) 6%, transparent);
+}
+
 /* Four-figure dashboards: the kit grid is three wide from 1280px, which
    leaves the fourth KPI alone on a second row. */
 @media (min-width: 640px) {
@@ -1005,4 +1043,68 @@
 /* Reduced motion is already handled by the pattern; keep our additions quiet too. */
 @media (prefers-reduced-motion: reduce) {
     .app-photo-tile img, .app-avatar { transition: none; }
+}
+
+/* Nursery picker after login: one wide row per nursery, logo first, the way a saved account reads. */
+.app-nursery-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-block: 1rem 1.5rem;
+}
+
+.app-nursery-option {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    width: 100%;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--z-border);
+    border-radius: var(--z-radius-md);
+    background: var(--z-card);
+    color: var(--z-text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+}
+
+.app-nursery-option:hover {
+    border-color: var(--z-primary);
+    background: var(--z-neutral-soft-bg);
+    transform: translateY(-1px);
+}
+
+.app-nursery-option:focus-visible {
+    outline: 2px solid var(--z-primary);
+    outline-offset: 2px;
+}
+
+.app-nursery-option .app-avatar {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--z-radius-md);
+    object-fit: cover;
+}
+
+.app-nursery-option-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    line-height: 1.35;
+}
+
+.app-nursery-option-name {
+    font-weight: 600;
+}
+
+.app-nursery-option > .pi {
+    color: var(--z-muted);
+}
+
+/* Membership editor: nursery and role pairs, one row per nursery the account works in. */
+.app-membership-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.75rem 1rem;
 }

@@ -6,6 +6,7 @@ use App\Auditing\Auditable;
 use App\Tenancy\TenantScoped;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -58,6 +59,19 @@ class User extends Authenticatable
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    /** Every nursery the account holds a role in: one account may belong to several. */
+    public function nurseries(): BelongsToMany
+    {
+        return $this->belongsToMany(Tenant::class, config('permission.table_names.model_has_roles'), 'model_id', 'tenant_id')
+            ->wherePivot('model_type', $this->getMorphClass())
+            ->distinct();
+    }
+
+    protected static function isMembershipScoped(): bool
+    {
+        return true;
     }
 
     // Parent: children

@@ -10,7 +10,7 @@
             <div><h2>{{ __('يحتاج انتباهك') }}</h2><p class="z-section-hint">{{ __('أهم بنود اليوم التي تحتاج متابعة') }}</p></div>
             <div class="z-attention-grid">
                 @foreach ($data['attention'] as $item)
-                    <a class="z-attention tone-{{ ['overdue' => 'rose', 'expiring' => 'amber', 'absent_today' => 'violet', 'not_recorded' => 'sky'][$item['key']] ?? 'sky' }}" href="{{ $item['route'] }}">
+                    <a class="z-attention tone-{{ ['overdue' => 'rose', 'expiring' => 'amber', 'absent_today' => 'violet', 'not_recorded' => 'sky'][$item['key']] ?? 'sky' }}" href="{{ route($item['route']) }}">
                         <span class="z-attention-chip"><i class="pi {{ ['overdue' => 'pi-exclamation-triangle', 'expiring' => 'pi-calendar-clock', 'absent_today' => 'pi-times-circle', 'not_recorded' => 'pi-clipboard'][$item['key']] ?? 'pi-bell' }}"></i></span>
                         <span class="z-attention-body">
                             <span class="z-attention-label">

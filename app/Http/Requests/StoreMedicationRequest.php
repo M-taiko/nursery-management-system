@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Child;
+use App\Rules\InNursery;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreMedicationRequest extends FormRequest
@@ -14,7 +16,7 @@ class StoreMedicationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'child_id' => 'required|exists:children,id',
+            'child_id' => ['required', new InNursery(Child::class)],
             'name' => 'required|string|max:255',
             'dose' => 'required|string|max:100',
             'times' => 'required|string|max:255',
@@ -29,7 +31,7 @@ class StoreMedicationRequest extends FormRequest
     {
         return [
             'child_id.required' => 'يجب تحديد الطفل',
-            'child_id.exists' => 'الطفل غير موجود',
+            'child_id.in_nursery' => 'الطفل غير موجود',
             'name.required' => 'يجب إدخال اسم الدواء',
             'dose.required' => 'يجب إدخال الجرعة',
             'times.required' => 'يجب إدخال مواعيد الإعطاء',

@@ -4,9 +4,11 @@
 
 @section('content')
     <x-z.page-head title="فريق العمل" desc="الموظفون والأدوار والرواتب الأساسية">
+        @can('manage users')
         <x-slot:actions>
             <a class="z-btn" href="{{ route('admin.users.create') }}"><i class="pi pi-plus"></i><span>موظف جديد</span></a>
         </x-slot:actions>
+        @endcan
     </x-z.page-head>
 
     <section class="z-section">
@@ -68,9 +70,18 @@
                                     </td>
                                     <td class="is-actions">
                                         @can('manage users')
-                                            <a class="z-btn z-btn-sm z-btn-outlined" href="{{ route('admin.users.edit', $member) }}" data-zad-tooltip="{{ __('تعديل') }}"><i class="pi pi-pen-to-square"></i></a>
-                                            @if ($member->id !== auth()->id())
-                                                <x-z.delete :action="route('admin.users.destroy', $member)" :name="$member->name" />
+                                            @if (isset($managedByPlatform[$member->id]))
+                                                {{-- An account that sits in more than one nursery is changed from the platform, never from one of them. --}}
+                                                @if (auth()->user()->is_super_admin)
+                                                    <a class="z-btn z-btn-sm z-btn-outlined" href="{{ route('platform.users.edit', $member) }}" data-zad-tooltip="تعديل من المنصة"><i class="pi pi-pen-to-square"></i></a>
+                                                @else
+                                                    <span class="z-tag" data-zad-tooltip="حساب يتبع أكثر من روضة — يديره مشرف المنصة"><i class="pi pi-globe"></i>من المنصة</span>
+                                                @endif
+                                            @else
+                                                <a class="z-btn z-btn-sm z-btn-outlined" href="{{ route('admin.users.edit', $member) }}" data-zad-tooltip="{{ __('تعديل') }}"><i class="pi pi-pen-to-square"></i></a>
+                                                @if ($member->id !== auth()->id())
+                                                    <x-z.delete :action="route('admin.users.destroy', $member)" :name="$member->name" />
+                                                @endif
                                             @endif
                                         @endcan
                                     </td>

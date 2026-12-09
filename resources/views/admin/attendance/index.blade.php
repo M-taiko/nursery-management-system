@@ -5,7 +5,9 @@
 @section('content')
     <x-z.page-head title="كشف الحضور" desc="{{ $date->translatedFormat('l d F Y') }} — {{ current_branch()?->name ?? 'كل الفروع' }}">
         <x-slot:actions>
+            @can('record attendance')
             <a class="z-btn z-btn-secondary" href="{{ route('admin.attendance.kiosk') }}"><i class="pi pi-qrcode"></i><span>بوابة QR</span></a>
+            @endcan
             <a class="z-btn z-btn-text z-btn-rounded z-btn-icon-only" href="{{ route('admin.attendance.index') }}" data-zad-tooltip="تحديث" aria-label="تحديث"><i class="pi pi-refresh"></i></a>
         </x-slot:actions>
     </x-z.page-head>

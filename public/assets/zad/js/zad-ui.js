@@ -208,6 +208,7 @@
       qa('.z-dock-option').forEach(function (o) { o.classList.toggle('is-current', (o.getAttribute('data-zad-mode') || 'static') === m); });
       qa('.z-dock-thumb').forEach(function (t) { if (t.getAttribute('data-zad-mode') !== m) t.setAttribute('data-zad-mode', m); });
       if (collapsed) closeSheet(); else closeDrawer();
+      hideFlyout(true);
       try { if (persist !== false) localStorage.setItem('zad-nav', m); } catch (e) {}
       root.dispatchEvent(new CustomEvent('zad:navmode', { bubbles: true, detail: { mode: m } }));
     }
@@ -234,24 +235,39 @@
       box.classList.toggle('is-open', open);
       qa('[aria-expanded]').forEach(function (t) { if (t.nextElementSibling === box) t.setAttribute('aria-expanded', String(open)); });
     }
+    function closeNode(node) {
+      var box = q('.z-nav-collapsible.is-open', node);
+      if (box) setOpen(box, false);
+      node.classList.remove('is-open');
+    }
+    /* Accordion: opening a module or a section closes its open siblings. */
+    function keepSolo(node) {
+      Array.prototype.forEach.call(node.parentNode.children, function (s) {
+        if (s !== node && (s.classList.contains('z-nav-module') || s.classList.contains('z-nav-section'))) closeNode(s);
+      });
+    }
     function toggleNear(btn) {
       var box = btn.nextElementSibling && btn.nextElementSibling.classList.contains('z-nav-collapsible')
         ? btn.nextElementSibling : (btn.parentNode.nextElementSibling && btn.parentNode.nextElementSibling.classList.contains('z-nav-collapsible') ? btn.parentNode.nextElementSibling : null);
-      if (box) { setOpen(box, !box.classList.contains('is-open')); return true; }
+      if (box) { var open = !box.classList.contains('is-open'); setOpen(box, open); if (open) keepSolo(box.parentNode); return true; }
       var mod = btn.closest('.z-nav-module');
-      if (mod && btn.closest('.z-nav-header')) { mod.classList.toggle('is-open'); btn.setAttribute('aria-expanded', String(mod.classList.contains('is-open'))); return true; }
+      if (mod && btn.closest('.z-nav-header')) { mod.classList.toggle('is-open'); btn.setAttribute('aria-expanded', String(mod.classList.contains('is-open'))); if (mod.classList.contains('is-open')) keepSolo(mod); return true; }
       return false;
     }
 
     /* ---- active item ---- */
     function activate(link) {
       qa('.z-nav-row.is-active', root).forEach(function (r) { r.classList.remove('is-active'); });
-      qa('.z-nav-root-link.is-active, .z-nav-module-title.is-active', root).forEach(function (r) { r.classList.remove('is-active'); r.removeAttribute('aria-current'); });
+      qa('.z-nav-root-link.is-active, .z-nav-module-link.is-active, .z-nav-module-title.is-active', root).forEach(function (r) { r.classList.remove('is-active'); r.removeAttribute('aria-current'); });
       var row = link.closest('.z-nav-row');
       if (row) row.classList.add('is-active');
       link.classList.add('is-active'); link.setAttribute('aria-current', 'page');
       var mod = link.closest('.z-nav-module');
-      if (mod && !mod.classList.contains('is-open')) { mod.classList.add('is-open'); var h = q('.z-nav-header', mod); if (h) h.setAttribute('aria-expanded', 'true'); }
+      if (!mod) return;
+      if (!mod.classList.contains('is-open')) { mod.classList.add('is-open'); var h = q('.z-nav-header', mod); if (h) h.setAttribute('aria-expanded', 'true'); }
+      keepSolo(mod);
+      var sec = link.closest('.z-nav-section');
+      if (sec) { var box = q('.z-nav-collapsible', sec); if (box) setOpen(box, true); keepSolo(sec); }
     }
 
     /* ---- mobile sheet + overlay drawer ---- */
@@ -319,13 +335,15 @@
     on(ws, 'scroll', syncStuck, { passive: true });
 
     /* ---- rail flyout: hover intent (open 120ms, close grace 250ms) ---- */
-    var flyout = q('.z-nav-flyout'), flyTimer = null, closeTimer = null, flyItem = null;
+    var flyout = q('.z-nav-flyout'), flyTimer = null, closeTimer = null, flyItem = null, pointer = { x: -1, y: -1 };
     function placeFlyout(item) {
       if (!flyout) return;
       var src = document.getElementById(item.getAttribute('data-zad-flyout') || '');
       var panel = q('.z-nav-panel', flyout);
       flyout.style.setProperty('--z-nav-columns', item.getAttribute('data-zad-cols') || '1');
-      if (src && panel) { while (panel.firstChild) panel.removeChild(panel.firstChild); while (src.firstChild) panel.appendChild(src.firstChild); }
+      /* Copy, never move: the panel is shared by every module, and a module whose
+         pages were moved out of it opens empty the next time. */
+      if (src && panel) { while (panel.firstChild) panel.removeChild(panel.firstChild); Array.prototype.forEach.call(src.childNodes, function (n) { panel.appendChild(n.cloneNode(true)); }); }
       var head = q('.z-nav-flyout-header', flyout);
       if (head) { var ic = q('.pi', head), lb = q('span', head); if (ic && q('.z-nav-rail-icon', item)) ic.className = q('.z-nav-rail-icon', item).className; if (lb) lb.textContent = (q('.z-nav-rail-label', item) || item).textContent.trim(); }
       flyout.classList.add('is-open');
@@ -334,22 +352,38 @@
       var barH = parseFloat(getComputedStyle(root).getPropertyValue('--z-topbar-h')) || 80;
       var top = Math.max(barH, Math.min(r.top - 8, innerHeight - fr.height - 8));
       flyout.style.top = top + 'px';
-      flyout.style.insetInlineStart = Math.round(r.right + 8) + 'px';
+      /* Physical left: the flyout sits beside the rail on the content side
+         (right of it in LTR, left of it in RTL) and stays on screen. The old
+         insetInlineStart write used r.right for both directions, which in RTL
+         pushed the flyout past the right edge of the window. */
+      var fw = flyout.getBoundingClientRect().width, vw = document.documentElement.clientWidth;
+      var beside = root.getAttribute('dir') === 'rtl' ? r.left - fw - 8 : r.right + 8;
+      flyout.style.insetInlineStart = '';
+      flyout.style.left = Math.max(4, Math.min(beside, vw - fw - 4)) + 'px';
       flyout.style.setProperty('--z-arrow-top', Math.round(r.top + r.height / 2 - top) + 'px');
       flyItem = item;
       qa('.z-nav-rail-item.is-open', root).forEach(function (i) { if (i !== item) i.classList.remove('is-open'); });
       item.classList.add('is-open'); item.setAttribute('aria-expanded', 'true');
     }
-    function hideFlyout() {
+    function hideFlyout(force) {
       if (!flyout) return;
+      /* The grace timer may fire while the pointer has already reached the
+         flyout (the 8px gap raises mouseover on the page behind it): keep it
+         open as long as the pointer is over the flyout or the open rail item. */
+      if (!force && flyout.classList.contains('is-open')) {
+        var under = document.elementFromPoint(pointer.x, pointer.y);
+        if (under && (under.closest('.z-nav-flyout') || (flyItem && under.closest('.z-nav-rail-item') === flyItem))) return;
+      }
       flyout.classList.remove('is-open');
       if (flyItem) { flyItem.classList.remove('is-open'); flyItem.setAttribute('aria-expanded', 'false'); flyItem = null; }
     }
     function flyoutActive() { return mode() === 'slim' || mode() === 'slim-plus'; }
+    on(root, 'mousemove', function (e) { pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
     on(root, 'mouseover', function (e) {
-      var item = e.target.closest('.z-nav-rail-item');
+      var item = e.target.closest('.z-nav-rail-item[data-zad-flyout]');
       if (!item || !flyoutActive()) {
-        if (flyout && flyout.classList.contains('is-open') && !e.target.closest('.z-nav-flyout')) { clearTimeout(flyTimer); closeTimer = setTimeout(hideFlyout, 250); }
+        if (e.target.closest('.z-nav-flyout')) clearTimeout(closeTimer);
+        else if (flyout && flyout.classList.contains('is-open')) { clearTimeout(flyTimer); clearTimeout(closeTimer); closeTimer = setTimeout(hideFlyout, 250); }
         return;
       }
       clearTimeout(closeTimer); clearTimeout(flyTimer);
@@ -380,9 +414,10 @@
       if ((t = e.target.closest('.z-nav-heading-toggle'))) { e.preventDefault(); toggleNear(t); return; }
       if ((t = e.target.closest('.z-nav-module > .z-nav-header'))) { if (!e.target.closest('a')) { e.preventDefault(); toggleNear(t); } return; }
       if ((t = e.target.closest('.z-nav-star'))) { e.preventDefault(); e.stopPropagation(); t.classList.toggle('is-on'); t.setAttribute('aria-pressed', String(t.classList.contains('is-on'))); return; }
-      if ((t = e.target.closest('.z-nav-rail-item')) && flyoutActive()) { e.preventDefault(); placeFlyout(t); return; }
-      if ((t = e.target.closest('.z-nav-rail-item'))) { var a = q('a', t); if (mode() === 'overlay') { e.preventDefault(); openDrawer(t); } else if (a && (a.getAttribute('href') || '#') === '#') { e.preventDefault(); } if (a) activate(a); qa('.z-nav-rail-item.is-selected', root).forEach(function (i) { i.classList.remove('is-selected'); }); t.classList.add('is-selected'); return; }
-      if ((t = e.target.closest('.z-nav-link, .z-nav-root-link'))) {
+      /* Rail items: a module (has a flyout panel) opens its panel; a root link is a plain anchor and must navigate. */
+      if ((t = e.target.closest('.z-nav-rail-item[data-zad-flyout]')) && flyoutActive()) { e.preventDefault(); placeFlyout(t); return; }
+      if ((t = e.target.closest('.z-nav-rail-item'))) { if (mode() === 'overlay' && t.hasAttribute('data-zad-flyout')) { e.preventDefault(); openDrawer(t); } qa('.z-nav-rail-item.is-selected', root).forEach(function (i) { i.classList.remove('is-selected'); }); t.classList.add('is-selected'); return; }
+      if ((t = e.target.closest('.z-nav-link, .z-nav-root-link, .z-nav-module-link'))) {
         if ((t.getAttribute('href') || '#') === '#') e.preventDefault();
         activate(t); closeSheet(); closeDrawer(); closePopovers();
         root.dispatchEvent(new CustomEvent('zad:navigate', { bubbles: true, detail: { href: t.getAttribute('href'), label: (q('.z-nav-label', t) || t).textContent.trim() } }));

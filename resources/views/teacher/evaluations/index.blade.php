@@ -6,7 +6,9 @@
     <x-z.page-head title="تقييماتي اليومية" desc="متابعة تقدم أطفال فصولي">
         <x-slot:actions>
             <a class="z-btn z-btn-outlined" href="{{ route('teacher.evaluations.daily-report') }}"><i class="pi pi-file"></i><span>التقرير اليومي</span></a>
+            @can('record evaluations')
             <a class="z-btn" href="{{ route('teacher.evaluations.create') }}"><i class="pi pi-plus"></i><span>تقييم جديد</span></a>
+            @endcan
         </x-slot:actions>
     </x-z.page-head>
 

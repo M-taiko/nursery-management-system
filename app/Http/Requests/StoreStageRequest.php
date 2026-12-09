@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Subject;
+use App\Rules\InNursery;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
@@ -9,7 +11,7 @@ class StoreStageRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return (bool) $this->user()?->can('manage stages');
     }
 
     public function rules(): array
@@ -25,7 +27,7 @@ class StoreStageRequest extends FormRequest
             'monthly_fee' => 'required|numeric|min:0',
             'is_active'   => 'boolean',
             'subjects'    => 'nullable|array',
-            'subjects.*'  => 'exists:subjects,id',
+            'subjects.*'  => [new InNursery(Subject::class)],
         ];
     }
 

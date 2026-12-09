@@ -2,6 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Child;
+use App\Models\FeeItem;
+use App\Models\FeePlan;
+use App\Rules\InNursery;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreSubscriptionRequest extends FormRequest
@@ -14,8 +18,8 @@ class StoreSubscriptionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'child_id' => 'required|exists:children,id',
-            'fee_plan_id' => 'required|exists:fee_plans,id',
+            'child_id' => ['required', new InNursery(Child::class)],
+            'fee_plan_id' => ['required', new InNursery(FeePlan::class)],
             'start_date' => 'required|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'status' => 'required|in:active,paused,expired,cancelled',
@@ -23,7 +27,7 @@ class StoreSubscriptionRequest extends FormRequest
             'discount_reason' => 'nullable|string|max:255',
             'notes' => 'nullable|string|max:500',
             'fee_items' => 'nullable|array',
-            'fee_items.*' => 'exists:fee_items,id',
+            'fee_items.*' => [new InNursery(FeeItem::class)],
         ];
     }
 

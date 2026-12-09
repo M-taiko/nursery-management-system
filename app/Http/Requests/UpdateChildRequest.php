@@ -2,13 +2,17 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Classroom;
+use App\Models\Stage;
+use App\Models\User;
+use App\Rules\InNursery;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateChildRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->hasRole('Admin');
+        return $this->user()->is_super_admin || $this->user()->can('manage children');
     }
 
     public function rules(): array
@@ -27,9 +31,9 @@ class UpdateChildRequest extends FormRequest
             'emergency_contact' => 'nullable|string|max:255',
             'emergency_phone'   => 'nullable|string|max:20',
             'photo_consent'     => 'boolean',
-            'parent_id'         => 'required|exists:users,id',
-            'stage_id'          => 'required|exists:stages,id',
-            'classroom_id'      => 'required|exists:classrooms,id',
+            'parent_id'         => ['required', new InNursery(User::class)],
+            'stage_id'          => ['required', new InNursery(Stage::class)],
+            'classroom_id'      => ['required', new InNursery(Classroom::class)],
             'enrollment_date'   => 'required|date',
             'status'            => 'required|in:active,inactive,graduated',
             'photo'             => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',

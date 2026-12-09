@@ -3,7 +3,7 @@
 namespace App\Auditing;
 
 use App\Models\AuditLog;
-use App\Models\User;
+use App\Models\Tenant;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -19,6 +19,17 @@ class AuditLogger
 
     public static function record(string $action, ?Model $model, array $old, array $new): void
     {
+        static::write($action, $model, $old, $new, null);
+    }
+
+    /** An act that changes no single record (a role given, a password reset), filed under the nursery it concerns. */
+    public static function event(string $action, string $description, ?Tenant $nursery = null): void
+    {
+        static::write($action, null, [], ['description' => $description], $nursery?->id);
+    }
+
+    private static function write(string $action, ?Model $model, array $old, array $new, ?int $nurseryId): void
+    {
         if (! static::$enabled) {
             return;
         }
@@ -28,7 +39,8 @@ class AuditLogger
             $user = Auth::user();
 
             AuditLog::create([
-                'tenant_id' => $model->tenant_id ?? $context->tenantId(),
+                // The nursery itself is the one record whose nursery is its own key.
+                'tenant_id' => $nurseryId ?? ($model instanceof Tenant ? $model->getKey() : ($model->tenant_id ?? $context->tenantId())),
                 'branch_id' => $model->branch_id ?? $context->branchId(),
                 'user_id' => $user?->id,
                 'user_name' => $user?->name,
@@ -44,11 +56,6 @@ class AuditLogger
         } catch (\Throwable) {
             // The audit trail must never break the business action it observes.
         }
-    }
-
-    public static function event(string $action, string $description = ''): void
-    {
-        static::record($action, null, [], $description !== '' ? ['description' => $description] : []);
     }
 
     private static function clean(array $values): array

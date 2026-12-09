@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\FeeInvoice;
+use App\Rules\InNursery;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StorePaymentRequest extends FormRequest
@@ -14,7 +16,7 @@ class StorePaymentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'fee_invoice_id' => 'required|exists:fee_invoices,id',
+            'fee_invoice_id' => ['required', new InNursery(FeeInvoice::class)],
             'amount' => 'required|numeric|min:0.01',
             'payment_method' => 'required|in:cash,bank_transfer,card,online',
             'payment_date' => 'required|date',
@@ -27,7 +29,7 @@ class StorePaymentRequest extends FormRequest
     {
         return [
             'fee_invoice_id.required' => 'يجب تحديد الفاتورة',
-            'fee_invoice_id.exists' => 'الفاتورة المحددة غير موجودة',
+            'fee_invoice_id.in_nursery' => 'الفاتورة المحددة غير موجودة',
             'amount.required' => 'يجب إدخال المبلغ',
             'amount.min' => 'يجب أن يكون المبلغ أكبر من صفر',
             'payment_method.required' => 'يجب تحديد طريقة الدفع',

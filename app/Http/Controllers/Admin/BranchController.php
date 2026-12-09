@@ -36,6 +36,8 @@ class BranchController extends Controller
 
     public function update(UpdateBranchRequest $request, Branch $branch)
     {
+        $this->assertOwn($branch);
+
         $branch->update($request->validated());
 
         return redirect()->route('admin.branches.index')
@@ -44,10 +46,18 @@ class BranchController extends Controller
 
     public function destroy(Branch $branch)
     {
+        $this->assertOwn($branch);
+
         $name = $branch->name;
         $branch->delete();
 
         return redirect()->route('admin.branches.index')
             ->with('success', 'تم حذف فرع «' . $name . '»');
+    }
+
+    /** A branch is reached by id alone, and branches are not tenant-scoped: another nursery's must look absent. */
+    private function assertOwn(Branch $branch): void
+    {
+        abort_unless((int) $branch->tenant_id === $this->context->tenantId(), 404);
     }
 }

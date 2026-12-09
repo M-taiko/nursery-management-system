@@ -17,7 +17,8 @@ class CheckRole extends RoleMiddleware
         $user = $request->user();
 
         if ($user?->is_super_admin) {
-            return $next($request);
+            // The parent portal is one parent's view of their own children: an owner who is nobody's parent has no business in it.
+            return str_contains($roles, 'Parent') && ! $user->hasRole('Parent') ? abort(403) : $next($request);
         }
 
         return parent::handle($request, $next, $roles, $guard);

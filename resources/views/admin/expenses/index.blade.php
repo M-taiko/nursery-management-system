@@ -4,9 +4,11 @@
 
 @section('content')
     <x-z.page-head title="المصروفات" desc="مصروفات {{ current_branch()?->name ?? 'كل الفروع' }} — يُسجل مع كل مصروف سند صرف">
+        @can('manage expenses')
         <x-slot:actions>
             <a class="z-btn" href="{{ route('admin.expenses.create') }}"><i class="pi pi-plus"></i><span>مصروف جديد</span></a>
         </x-slot:actions>
+        @endcan
     </x-z.page-head>
 
     <section class="z-section">

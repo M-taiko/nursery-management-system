@@ -40,7 +40,12 @@ class AuditLog extends Model
 
     public function user()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withoutGlobalScopes(['tenant', 'branch']);
+    }
+
+    public function tenant()
+    {
+        return $this->belongsTo(Tenant::class)->withTrashed();
     }
 
     public function scopeAction($query, string $action)

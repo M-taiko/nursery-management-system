@@ -26,6 +26,11 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VoucherController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Platform\NurseryController;
+use App\Http\Controllers\Platform\OverviewController;
+use App\Http\Controllers\Platform\UserController as PlatformUserController;
+use App\Http\Controllers\Platform\NurseryUserController;
+use App\Http\Controllers\Platform\NotificationController as PlatformNotificationController;
 use App\Http\Controllers\ParentPortal\ParentDashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Teacher\TeacherActivityController;
@@ -38,6 +43,7 @@ use App\Http\Controllers\Teacher\EvaluationController;
 use App\Http\Controllers\Teacher\PhotoController;
 use App\Http\Controllers\Utility\BranchSwitchController;
 use App\Http\Controllers\Utility\LocaleController;
+use App\Http\Controllers\Utility\NurserySwitchController;
 use App\Http\Controllers\Utility\TabController;
 use Illuminate\Support\Facades\Route;
 
@@ -45,10 +51,44 @@ Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redi
 
 require __DIR__ . '/auth.php';
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'route-permission'])->group(function () {
 
     // Dashboard (role-aware)
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // ========================================
+    // Platform area (every nursery — super admins only)
+    // ========================================
+    Route::prefix('platform')->name('platform.')->middleware('super-admin')->group(function () {
+        Route::post('leave', [NurseryController::class, 'leave'])->name('leave');
+        Route::get('/', [OverviewController::class, 'index'])->name('overview');
+
+        Route::get('users', [PlatformUserController::class, 'index'])->name('users.index');
+        Route::get('users/create', [PlatformUserController::class, 'create'])->name('users.create');
+        Route::post('users', [PlatformUserController::class, 'store'])->name('users.store');
+        Route::get('users/{user}/edit', [PlatformUserController::class, 'edit'])->whereNumber('user')->name('users.edit');
+        Route::put('users/{user}', [PlatformUserController::class, 'update'])->whereNumber('user')->name('users.update');
+        Route::delete('users/{user}', [PlatformUserController::class, 'destroy'])->whereNumber('user')->name('users.destroy');
+        Route::get('notifications', [PlatformNotificationController::class, 'index'])->name('notifications.index');
+
+        Route::prefix('nurseries')->name('nurseries.')->group(function () {
+            Route::get('/', [NurseryController::class, 'index'])->name('index');
+            Route::get('create', [NurseryController::class, 'create'])->name('create');
+            Route::post('/', [NurseryController::class, 'store'])->name('store');
+            Route::post('{tenant}/active', [NurseryController::class, 'toggleActive'])->name('active');
+            Route::post('{tenant}/enter', [NurseryController::class, 'enter'])->name('enter');
+            Route::delete('{tenant}', [NurseryController::class, 'destroy'])->name('destroy');
+            Route::get('{tenant}/edit', [NurseryController::class, 'edit'])->name('edit');
+            Route::put('{tenant}', [NurseryController::class, 'update'])->name('update');
+            Route::get('{tenant}', [NurseryController::class, 'show'])->name('show');
+
+            Route::post('{tenant}/users', [NurseryUserController::class, 'store'])->name('users.store');
+            Route::put('{tenant}/users/{user}/password', [NurseryUserController::class, 'updatePassword'])
+                ->whereNumber('user')->name('users.password');
+            Route::post('{tenant}/users/{user}/manager', [NurseryUserController::class, 'makeManager'])
+                ->whereNumber('user')->name('users.manager');
+        });
+    });
 
     // Profile
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -63,12 +103,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Shell utilities
     Route::post('/locale', LocaleController::class)->name('locale.switch');
     Route::post('/branch', BranchSwitchController::class)->name('branch.switch');
+    Route::get('/nursery/select', [NurserySwitchController::class, 'select'])->name('nursery.select');
+    Route::post('/nursery/switch', [NurserySwitchController::class, 'switch'])->name('nursery.switch');
     Route::post('/tabs/{key}/close', [TabController::class, 'close'])->name('tabs.close');
 
     // ========================================
     // Admin area
     // ========================================
-    Route::prefix('admin')->name('admin.')->middleware(['permission:manage children|view children'])->group(function () {
+    Route::prefix('admin')->name('admin.')->group(function () {
 
         // Children
         Route::resource('children', ChildController::class);
@@ -77,17 +119,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('children/{child}/qr-card', [ChildController::class, 'qrCard'])->name('children.qr-card');
 
         // Attendance
-        Route::middleware('permission:record attendance|view attendance')->group(function () {
-            Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
-            Route::post('attendance/check-in', [AttendanceController::class, 'checkIn'])->name('attendance.check-in');
-            Route::post('attendance/check-out', [AttendanceController::class, 'checkOut'])->name('attendance.check-out');
-            Route::post('attendance/mark', [AttendanceController::class, 'mark'])->name('attendance.mark');
-            Route::get('attendance/kiosk', [AttendanceController::class, 'kiosk'])->name('attendance.kiosk');
-            Route::post('attendance/kiosk', [AttendanceController::class, 'kioskAction'])->name('attendance.kiosk-action');
-        });
+        Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+        Route::post('attendance/check-in', [AttendanceController::class, 'checkIn'])->name('attendance.check-in');
+        Route::post('attendance/check-out', [AttendanceController::class, 'checkOut'])->name('attendance.check-out');
+        Route::post('attendance/mark', [AttendanceController::class, 'mark'])->name('attendance.mark');
+        Route::get('attendance/kiosk', [AttendanceController::class, 'kiosk'])->name('attendance.kiosk');
+        Route::post('attendance/kiosk', [AttendanceController::class, 'kioskAction'])->name('attendance.kiosk-action');
     });
 
-    Route::prefix('admin')->name('admin.')->middleware(['permission:manage subscriptions|manage invoices|view invoices'])->group(function () {
+    Route::prefix('admin')->name('admin.')->group(function () {
 
         // Subscriptions
         Route::resource('subscriptions', SubscriptionController::class)->except('show');
@@ -115,19 +155,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('fees/{invoice}', [FeeController::class, 'destroy'])->name('fees.destroy');
     });
 
-    Route::prefix('admin')->name('admin.')->middleware(['permission:manage expenses|view expenses|manage vouchers|view vouchers|view reports'])->group(function () {
+    Route::prefix('admin')->name('admin.')->group(function () {
 
         // Finance
         Route::resource('expenses', ExpenseController::class)->except('show');
         Route::resource('vouchers', VoucherController::class)->except(['show', 'edit', 'update']);
     });
 
-    Route::prefix('admin')->name('admin.')->middleware(['permission:view reports|manage invoices|view invoices'])->group(function () {
+    Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('reports/finance', [ReportsController::class, 'finance'])->name('reports.finance');
         Route::get('reports/assessments', [ReportsController::class, 'assessments'])->name('reports.assessments');
     });
 
-    Route::prefix('admin')->name('admin.')->middleware(['permission:manage users|view staff|manage payroll|view payroll|manage leaves|view leaves|view children'])->group(function () {
+    Route::prefix('admin')->name('admin.')->group(function () {
 
         // Staff
         Route::resource('users', UserController::class)->except('show');
@@ -141,7 +181,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('payroll/{payment}/pay', [PayrollController::class, 'pay'])->name('payroll.pay');
     });
 
-    Route::prefix('admin')->name('admin.')->middleware(['permission:record care logs|view care logs|record incidents|view incidents|manage medications|view children'])->group(function () {
+    Route::prefix('admin')->name('admin.')->group(function () {
 
         // Care
         Route::get('care', [CareController::class, 'index'])->name('care.index');
@@ -152,7 +192,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('medications/{medication}', [MedicationController::class, 'destroy'])->name('medications.destroy');
     });
 
-    Route::prefix('admin')->name('admin.')->middleware(['permission:manage transport|view transport|record trips|view children'])->group(function () {
+    Route::prefix('admin')->name('admin.')->group(function () {
 
         // Transport
         Route::resource('routes', RouteController::class);
@@ -163,14 +203,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('trips/passengers/{passenger}', [TripController::class, 'markPassenger'])->name('trips.passengers.mark');
     });
 
-    Route::prefix('admin')->name('admin.')->middleware(['permission:manage skills|record assessments|view assessments|record activities|view activities|view children'])->group(function () {
+    Route::prefix('admin')->name('admin.')->group(function () {
 
         // Learning
         Route::resource('skills', SkillController::class)->except('show');
         Route::resource('activities', ActivityController::class)->except('show');
     });
 
-    Route::prefix('admin')->name('admin.')->middleware(['permission:manage stages|manage classrooms|manage subjects|manage settings|view audit log'])->group(function () {
+    Route::prefix('admin')->name('admin.')->group(function () {
 
         // Structure
         Route::resource('stages', \App\Http\Controllers\Admin\StageController::class)->except('show');

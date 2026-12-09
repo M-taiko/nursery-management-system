@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
+use App\Rules\InNursery;
 use Illuminate\Foundation\Http\FormRequest;
 
 class MarkStaffAttendanceRequest extends FormRequest
@@ -14,7 +16,7 @@ class MarkStaffAttendanceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => 'required|exists:users,id',
+            'user_id' => ['required', new InNursery(User::class)],
             'date' => 'required|date',
             'status' => 'required|in:present,absent,late',
             'check_in_at' => 'nullable|date_format:H:i',
@@ -27,7 +29,7 @@ class MarkStaffAttendanceRequest extends FormRequest
     {
         return [
             'user_id.required' => 'يجب تحديد الموظف',
-            'user_id.exists' => 'الموظف غير موجود',
+            'user_id.in_nursery' => 'الموظف غير موجود',
             'date.required' => 'يجب تحديد التاريخ',
             'status.required' => 'يجب تحديد حالة الحضور',
             'status.in' => 'حالة الحضور غير صحيحة',

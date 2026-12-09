@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
+use App\Rules\InNursery;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateBusRouteRequest extends FormRequest
@@ -17,8 +19,8 @@ class UpdateBusRouteRequest extends FormRequest
             'name' => 'required|string|max:255',
             'vehicle_plate' => 'required|string|max:20',
             'capacity' => 'required|integer|min:1|max:100',
-            'driver_id' => 'nullable|exists:users,id',
-            'supervisor_id' => 'nullable|exists:users,id',
+            'driver_id' => ['nullable', new InNursery(User::class)],
+            'supervisor_id' => ['nullable', new InNursery(User::class)],
             'driver_phone' => 'nullable|string|max:20',
             'supervisor_phone' => 'nullable|string|max:20',
             'notes' => 'nullable|string|max:1000',

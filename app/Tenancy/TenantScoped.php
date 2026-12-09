@@ -29,11 +29,25 @@ trait TenantScoped
         static::addGlobalScope('tenant', function (Builder $builder) {
             $context = app(TenantContext::class);
 
-            if (! $context->isActive() || static::currentUserIsSuperAdmin()) {
+            // Super admins are scoped like everyone else: their context is the
+            // nursery they have entered, and only platform screens opt out.
+            if (! $context->isActive()) {
                 return;
             }
 
-            $builder->where($builder->getModel()->getTable() . '.tenant_id', $context->tenantId());
+            $table = $builder->getModel()->getTable();
+
+            // An account belongs to the active nursery by holding a role in it, or by
+            // having it on its own row (legacy accounts), since one account may sit in several.
+            if (static::isMembershipScoped()) {
+                $builder->where(fn ($query) => $query
+                    ->where("{$table}.tenant_id", $context->tenantId())
+                    ->orWhereExists(fn ($sub) => static::membershipSubquery($sub, $table, $context->tenantId())));
+
+                return;
+            }
+
+            $builder->where("{$table}.tenant_id", $context->tenantId());
         });
 
         static::addGlobalScope('branch', function (Builder $builder) {
@@ -45,7 +59,7 @@ trait TenantScoped
 
             $context = app(TenantContext::class);
 
-            if (! $context->isActive() || static::currentUserIsSuperAdmin()) {
+            if (! $context->isActive()) {
                 return;
             }
 
@@ -61,12 +75,15 @@ trait TenantScoped
                 return;
             }
 
-            // No branch selected: the user's own restrictions still apply.
+            // No branch selected: the user's own restrictions still apply,
+            // but only inside the nursery their pinned branch belongs to.
             $user = Auth::user();
-            if ($user instanceof User && $user->branch_id !== null) {
+            $pinned = $user instanceof User ? $context->restrictedBranchId($user) : null;
+
+            if ($pinned !== null) {
                 $builder->where(fn ($q) => $q
                     ->whereNull("{$table}.branch_id")
-                    ->orWhere("{$table}.branch_id", $user->branch_id));
+                    ->orWhere("{$table}.branch_id", $pinned));
             }
         });
 
@@ -99,6 +116,24 @@ trait TenantScoped
         });
     }
 
+    /** Models whose rows are accounts: they sit in a nursery through a role, not only through a column. */
+    protected static function isMembershipScoped(): bool
+    {
+        return false;
+    }
+
+    /** Accounts holding a role in the given nursery, read from the role pivot. */
+    protected static function membershipSubquery($query, string $table, int $nurseryId)
+    {
+        $pivot = config('permission.table_names.model_has_roles');
+
+        return $query->selectRaw(1)
+            ->from($pivot)
+            ->whereColumn("{$pivot}.model_id", "{$table}.id")
+            ->where("{$pivot}.model_type", (new static())->getMorphClass())
+            ->where("{$pivot}.tenant_id", $nurseryId);
+    }
+
     /** Whether the table's branch_id column rejects NULL (rows that must sit in one branch). */
     protected static function branchIsRequired(): bool
     {
@@ -112,13 +147,6 @@ trait TenantScoped
         }
 
         return static::$branchRequired[$class];
-    }
-
-    protected static function currentUserIsSuperAdmin(): bool
-    {
-        $user = Auth::user();
-
-        return $user instanceof User && $user->is_super_admin;
     }
 
     /** Columns this model carries for tenant scoping, cached per class. */

@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Classroom;
+use App\Models\Subject;
+use App\Rules\InNursery;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateActivityRequest extends FormRequest
@@ -14,8 +17,8 @@ class UpdateActivityRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'classroom_id' => 'required|exists:classrooms,id',
-            'subject_id' => 'nullable|exists:subjects,id',
+            'classroom_id' => ['required', new InNursery(Classroom::class)],
+            'subject_id' => ['nullable', new InNursery(Subject::class)],
             'activity_date' => 'required|date',
             'title' => 'required|string|max:255',
             'description' => 'nullable|string|max:2000',
@@ -26,10 +29,10 @@ class UpdateActivityRequest extends FormRequest
     {
         return [
             'classroom_id.required' => 'يجب تحديد الفصل',
-            'classroom_id.exists' => 'الفصل غير موجود',
+            'classroom_id.in_nursery' => 'الفصل غير موجود',
             'activity_date.required' => 'يجب تحديد تاريخ النشاط',
             'title.required' => 'يجب إدخال عنوان النشاط',
-            'subject_id.exists' => 'المادة غير موجودة',
+            'subject_id.in_nursery' => 'المادة غير موجودة',
         ];
     }
 

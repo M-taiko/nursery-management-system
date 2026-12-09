@@ -4,6 +4,7 @@ namespace App\Http\Requests\Auth;
 
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Tenancy\NurseryMembership;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -50,6 +51,22 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        $user = Auth::user();
+        $nurseryIds = app(NurseryMembership::class)->nurseryIds($user);
+
+        // An account that belongs to no nursery has nowhere to work. (Platform
+        // owners work on the platform itself.)
+        if (! $user->is_super_admin && $nurseryIds->isEmpty() && $user->tenant_id === null) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'هذا الحساب غير مرتبط بأي روضة — تواصل مع إدارة النظام.',
+            ]);
+        }
+
+        // One nursery: straight into it. Several: the next page asks which one.
+        $this->merge(['nursery_count' => $nurseryIds->count()]);
     }
 
     /**

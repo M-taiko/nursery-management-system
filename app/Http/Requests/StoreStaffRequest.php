@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Tenancy\TenantContext;
+use App\Models\Branch;
+use App\Rules\InNursery;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -22,7 +24,7 @@ class StoreStaffRequest extends FormRequest
             'phone' => 'nullable|string|max:20',
             'password' => ['required', Password::defaults()],
             'role' => ['required', 'string', Rule::exists('roles', 'name')->where('tenant_id', app(TenantContext::class)->tenantId())],
-            'branch_id' => 'nullable|exists:branches,id',
+            'branch_id' => ['nullable', new InNursery(Branch::class)],
             'job_title' => 'nullable|string|max:255',
             'hire_date' => 'nullable|date',
             'base_salary' => 'nullable|numeric|min:0',
@@ -39,7 +41,7 @@ class StoreStaffRequest extends FormRequest
             'password.required' => 'يجب إدخال كلمة المرور',
             'role.required' => 'يجب تحديد الدور الوظيفي',
             'role.exists' => 'الدور المحدد غير موجود',
-            'branch_id.exists' => 'الفرع المحدد غير موجود',
+            'branch_id.in_nursery' => 'الفرع المحدد غير موجود',
             'base_salary.min' => 'الراتب لا يمكن أن يكون سالباً',
         ];
     }

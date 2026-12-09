@@ -9,7 +9,7 @@ class StoreSubjectRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return (bool) $this->user()?->can('manage subjects');
     }
 
     public function rules(): array

@@ -4,9 +4,11 @@
 
 @section('content')
     <x-z.page-head title="الأنشطة" desc="ما يمارسه الأطفال يومياً من أنشطة تعليمية وترفيهية">
+        @can('record activities')
         <x-slot:actions>
             <a class="z-btn" href="{{ route('admin.activities.create') }}"><i class="pi pi-plus"></i><span>نشاط جديد</span></a>
         </x-slot:actions>
+        @endcan
     </x-z.page-head>
 
     <section class="z-section">

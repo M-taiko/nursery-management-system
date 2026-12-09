@@ -4,9 +4,11 @@
 
 @section('content')
     <x-z.page-head title="الأطفال" desc="ملفات الأطفال المسجلين في {{ current_branch()?->name ?? tenant()?->name }}">
-        <x-slot:actions>
-            <a class="z-btn" href="{{ route('admin.children.create') }}"><i class="pi pi-plus"></i><span>إضافة طفل</span></a>
-        </x-slot:actions>
+        @can('manage children')
+            <x-slot:actions>
+                <a class="z-btn" href="{{ route('admin.children.create') }}"><i class="pi pi-plus"></i><span>إضافة طفل</span></a>
+            </x-slot:actions>
+        @endcan
     </x-z.page-head>
 
     <section class="z-section">
@@ -43,10 +45,12 @@
             </form>
 
             @if ($children->isEmpty())
-                <x-z.empty icon="pi-users" title="لا يوجد أطفال" hint="أضف أول طفل أو غيّر معايير التصفية">
-                    <x-slot:action>
-                        <a class="z-btn z-btn-sm" href="{{ route('admin.children.create') }}"><i class="pi pi-plus"></i><span>إضافة طفل</span></a>
-                    </x-slot:action>
+                <x-z.empty icon="pi-users" title="لا يوجد أطفال" hint="@can('manage children')أضف أول طفل أو غيّر معايير التصفية@elseغيّر معايير التصفية@endcan">
+                    @can('manage children')
+                        <x-slot:action>
+                            <a class="z-btn z-btn-sm" href="{{ route('admin.children.create') }}"><i class="pi pi-plus"></i><span>إضافة طفل</span></a>
+                        </x-slot:action>
+                    @endcan
                 </x-z.empty>
             @else
                 <div class="z-table-scroll">

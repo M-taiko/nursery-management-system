@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Tenancy\NurseryMembership;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,12 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
 
         $request->session()->regenerate();
+
+        // An account in several nurseries chooses where to work before anything else.
+        if (auth()->user()?->is_super_admin === false
+            && app(NurseryMembership::class)->nurseryIds(auth()->user())->count() > 1) {
+            return redirect()->route('nursery.select');
+        }
 
         return redirect()->intended(route('dashboard', absolute: false));
     }

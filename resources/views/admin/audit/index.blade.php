@@ -3,11 +3,22 @@
 @section('title', 'سجل التغييرات')
 
 @section('content')
-    <x-z.page-head title="سجل التغييرات" desc="كل إضافة وتعديل وحذف في النظام" />
+    <x-z.page-head
+        title="سجل التغييرات"
+        :desc="$acrossNurseries ? 'كل إضافة وتعديل وحذف في كل الحضانات — ومن قام به' : 'كل إضافة وتعديل وحذف في روضتك — ومن قام به'"
+    />
 
     <section class="z-section">
         <div class="z-table-wrap">
             <form method="GET" class="z-toolbar">
+                @if ($acrossNurseries)
+                    <select class="z-input z-input-sm" name="nursery" aria-label="الروضة">
+                        <option value="">{{ __('كل الحضانات') }}</option>
+                        @foreach ($nurseries as $nurseryItem)
+                            <option value="{{ $nurseryItem->id }}" @selected((string) $nurseryItem->id === request('nursery'))>{{ $nurseryItem->name }}</option>
+                        @endforeach
+                    </select>
+                @endif
                 <select class="z-input z-input-sm" name="action" aria-label="الإجراء">
                     <option value="">{{ __('كل الإجراءات') }}</option>
                     <option value="created" @selected(request('action') === 'created')>إنشاء</option>
@@ -35,6 +46,9 @@
                         <thead>
                             <tr>
                                 <th>{{ __('التاريخ') }}</th>
+                                @if ($acrossNurseries)
+                                    <th>{{ __('الروضة') }}</th>
+                                @endif
                                 <th>{{ __('المستخدم') }}</th>
                                 <th>{{ __('الإجراء') }}</th>
                                 <th>{{ __('العنصر') }}</th>
@@ -44,24 +58,46 @@
                         </thead>
                         <tbody>
                             @foreach ($logs as $log)
-                                @php($modelShort = class_basename($log->auditable_type))
+                                @php($modelShort = $log->auditable_type !== null ? class_basename($log->auditable_type) : null)
+                                @php($changes = collect($log->new_values ?? [])->except(['tenant_id']))
                                 <tr>
                                     <td class="z-num">{{ $log->created_at?->format('Y-m-d H:i') }}</td>
-                                    <td>{{ $log->user_name }}</td>
+                                    @if ($acrossNurseries)
+                                        <td>
+                                            @if ($log->tenant_id !== null)
+                                                <a href="{{ route('admin.audit.index', array_merge(request()->query(), ['nursery' => $log->tenant_id])) }}">{{ $log->tenant?->name ?? 'روضة محذوفة' }}</a>
+                                            @else
+                                                <span class="z-tag z-tag-info">المنصة</span>
+                                            @endif
+                                        </td>
+                                    @endif
+                                    <td>{{ $log->user_name ?? '—' }}</td>
                                     <td><x-z.status :value="$log->action" /></td>
-                                    <td><span class="z-tag z-tag-info">{{ $modelShort }}</span> <small class="app-muted z-num">#{{ $log->auditable_id }}</small></td>
                                     <td>
-                                        @forelse (array_slice($log->new_values ?? [], 0, 3, true) as $field => $value)
+                                        @if ($modelShort !== null)
+                                            <span class="z-tag z-tag-info">{{ $modelShort === 'Tenant' ? 'الروضة' : $modelShort }}</span>
+                                            <small class="app-muted z-num">#{{ $log->auditable_id }}</small>
+                                        @else
+                                            <small class="app-muted">عملية</small>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @if ($changes->has('description'))
+                                            <div class="app-audit-change"><span>{{ $changes['description'] }}</span></div>
+                                        @endif
+                                        @forelse ($changes->except(['description'])->slice(0, 3, true) as $field => $value)
                                             <div class="app-audit-change">
                                                 {{-- Known columns read as labels; anything else keeps its column name. --}}
-                                                <span>{{ \Illuminate\Support\Facades\Lang::has('fields.' . $field) ? __('fields.' . $field) : $field }}</span>
-                                                <small class="z-num" dir="auto">{{ Str::limit((string) $value, 40) }}</small>
+                                                <span>{{ $field === 'is_active' ? 'العمل' : (\Illuminate\Support\Facades\Lang::has('fields.' . $field) ? __('fields.' . $field) : $field) }}</span>
+                                                <small class="z-num" dir="auto">{{ in_array($field, ['is_active', 'is_super_admin'], true) ? ($value ? 'نعم' : 'لا') : Str::limit((string) $value, 40) }}</small>
                                             </div>
                                         @empty
-                                            <small class="app-muted">—</small>
+                                            @unless ($changes->has('description'))
+                                                <small class="app-muted">—</small>
+                                            @endunless
                                         @endforelse
-                                        @if (count($log->new_values ?? []) > 3)
-                                            <small class="app-muted">+{{ count($log->new_values) - 3 }} حقول أخرى</small>
+                                        @if ($changes->except(['description'])->count() > 3)
+                                            <small class="app-muted">+{{ $changes->except(['description'])->count() - 3 }} حقول أخرى</small>
                                         @endif
                                     </td>
                                     <td class="z-num"><small class="app-muted">{{ $log->ip_address }}</small></td>

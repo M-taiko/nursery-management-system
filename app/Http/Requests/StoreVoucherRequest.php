@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\FeeInvoice;
+use App\Rules\InNursery;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreVoucherRequest extends FormRequest
@@ -21,7 +23,7 @@ class StoreVoucherRequest extends FormRequest
             'payment_method' => 'required|in:cash,bank_transfer,card,online',
             'reference' => 'nullable|string|max:100',
             'description' => 'nullable|string|max:500',
-            'fee_invoice_id' => 'nullable|exists:fee_invoices,id',
+            'fee_invoice_id' => ['nullable', new InNursery(FeeInvoice::class)],
         ];
     }
 

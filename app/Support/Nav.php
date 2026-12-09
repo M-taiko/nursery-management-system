@@ -3,8 +3,7 @@
 namespace App\Support;
 
 use App\Models\User;
-use App\Tenancy\TenantContext;
-use Illuminate\Support\Str;
+use App\Tenancy\TenantContext;use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -42,14 +41,40 @@ class Nav
 
         return [
             'roots' => [
+                // Outside every nursery the dashboard itself is the platform's: the link stays the same for everyone.
                 ['label' => 'الرئيسية', 'icon' => 'pi-home', 'href' => route('dashboard'), 'active' => request()->routeIs('dashboard')],
             ],
             'quick' => $quick === [] ? null : ['label' => 'وصول سريع', 'items' => $this->rows($quick, $user)],
+            // The owner's notifications sit with the other platform pages, not under a personal module.
             'modules' => array_values(array_filter(array_map(
                 fn (array $module) => $this->module($module, $user),
-                $this->modulesFor($user)
+                $user->is_super_admin ? $this->modulesFor($user) : array_merge($this->modulesFor($user), [$this->accountModule()])
             ))),
         ];
+    }
+
+    /**
+     * The open-page tabs the account may still open. Tabs outlive the page they
+     * were opened from: after a nursery switch, or a change of role, one that
+     * would now be refused is dropped instead of sitting dead in the bar.
+     *
+     * @return array<int, array{title: string, url: string, route: string}>
+     */
+    public function openTabs(User $user): array
+    {
+        $outside = $user->is_super_admin && ! $this->context->isActive();
+
+        return array_values(array_filter(session('zad_tabs', []), function (array $tab) use ($user, $outside) {
+            $routeName = $tab['route'] ?? null;
+
+            if ($routeName === null || Route::getRoutes()->getByName($routeName) === null || ! $this->mayVisit($user, $routeName)) {
+                return false;
+            }
+
+            // Outside every nursery the owner's nursery pages send them back to the platform.
+            return ! ($outside && str_starts_with($routeName, 'admin.') && $routeName !== 'admin.audit.index')
+                && ! ($outside && str_starts_with($routeName, 'teacher.'));
+        }));
     }
 
     /** Breadcrumb trail: [icon, label] pairs ending with the current page. */
@@ -60,6 +85,8 @@ class Nav
         if ($page === null) {
             $utility = [
                 'notifications.index' => ['icon' => 'pi-bell', 'label' => 'الإشعارات'],
+                'platform.notifications.index' => ['icon' => 'pi-bell', 'label' => 'إشعارات المنصة'],
+                'admin.audit.index' => ['icon' => 'pi-history', 'label' => 'سجل التغييرات'],
                 'profile.edit' => ['icon' => 'pi-user', 'label' => 'حسابي'],
             ][request()->route()?->getName() ?? ''] ?? ['icon' => 'pi-chart-pie', 'label' => 'لوحة التحكم'];
 
@@ -127,7 +154,7 @@ class Nav
                 continue;
             }
 
-            $sections[] = ['label' => $section['label'], 'open' => $section['open'] ?? false, 'items' => $items];
+            $sections[] = ['label' => $section['label'], 'items' => $items];
         }
 
         $loose = $this->rows($module['loose'] ?? [], $user);
@@ -136,14 +163,19 @@ class Nav
             return null;
         }
 
-        $anyActive = collect($sections)->flatMap(fn (array $section) => $section['items'])
-            ->contains(fn (array $row) => $row['active'])
-            || collect($loose)->contains(fn (array $row) => $row['active']);
+        $rowIsActive = fn (array $row): bool => $row['active'];
+        $sectionIsActive = fn (array $section): bool => collect($section['items'])->contains($rowIsActive);
+        $anyActive = collect($sections)->contains($sectionIsActive)
+            || collect($loose)->contains($rowIsActive);
+
+        /* The sidebar is an accordion: only the module holding the current page
+           is rendered open, and inside it only the section holding that page. */
+        $sections = array_map(fn (array $section) => $section + ['open' => $sectionIsActive($section)], $sections);
 
         return [
             'label' => $module['label'],
             'icon' => $module['icon'],
-            'open' => $anyActive || ($module['open'] ?? false),
+            'open' => $anyActive,
             'loose' => $loose,
             'sections' => $sections,
         ];
@@ -223,14 +255,58 @@ class Nav
             return $this->staffModules();
         }
 
-        return $this->hasStaffRole($user)
+        if ($user->is_super_admin && ! $this->context->isActive()) {
+            return $this->platformModules();
+        }
+
+        $modules = $this->hasStaffRole($user)
             ? array_merge($this->adminModules(), $this->staffModules())
             : $this->adminModules();
+
+        // The platform module spans every nursery, so only super admins get it.
+        return $user->is_super_admin ? array_merge($this->platformModules(), $modules) : $modules;
+    }
+
+    /** What every other account has whatever its role: its own notifications. */
+    private function accountModule(): array
+    {
+        return [
+            'label' => 'حسابي', 'icon' => 'pi-user',
+            'sections' => [],
+            'loose' => [
+                ['label' => 'الملف الشخصي', 'icon' => 'pi-user', 'route' => 'profile.edit'],
+                ['label' => 'الإشعارات', 'icon' => 'pi-bell', 'route' => 'notifications.index'],
+            ],
+        ];
+    }
+
+    /** The pages that span every nursery — the platform owner's alone. */
+    private function platformModules(): array
+    {
+        return [
+            [
+                'label' => 'المنصة', 'icon' => 'pi-globe', 'open' => true,
+                'loose' => [
+                    ['label' => 'نظرة عامة', 'icon' => 'pi-chart-bar', 'route' => 'platform.overview'],
+                    ['label' => 'الحضانات', 'icon' => 'pi-building', 'route' => 'platform.nurseries.index'],
+                    ['label' => 'المستخدمون', 'icon' => 'pi-users', 'route' => 'platform.users.index'],
+                    ['label' => 'إشعارات المنصة', 'icon' => 'pi-bell', 'route' => 'platform.notifications.index'],
+                    // Outside every nursery the owner has no settings module to find the trail under.
+                    ...($this->context->isActive() ? [] : [['label' => 'سجل التغييرات', 'icon' => 'pi-history', 'route' => 'admin.audit.index']]),
+                ],
+            ],
+        ];
     }
 
     private function hasStaffRole(User $user): bool
     {
         return $user->is_super_admin || $user->hasAnyRole(['Teacher', 'Supervisor', 'Nurse', 'Driver']);
+    }
+
+    /** Whether the account would be let into the page of this route — the same test the sidebar is built on. */
+    public function canOpen(User $user, string $routeName): bool
+    {
+        return $this->mayVisit($user, $routeName);
     }
 
     /**
@@ -252,17 +328,16 @@ class Nav
             return false;
         }
 
-        $permissions = $middleware->filter(fn (string $m) => str_starts_with($m, 'permission:'))
-            ->flatMap(fn (string $m) => explode('|', substr($m, 11)));
+        $permissions = RoutePermissions::for($route);
 
-        return $permissions->isEmpty() || $user->hasAnyPermission($permissions->all());
+        return $permissions === null || $user->canAny($permissions);
     }
 
     private function adminModules(): array
     {
         return [
             [
-                'label' => 'الأطفال', 'icon' => 'pi-users', 'open' => true,
+                'label' => 'الأطفال', 'icon' => 'pi-users',
                 'loose' => [['label' => 'الملفات', 'icon' => 'pi-users', 'route' => 'admin.children.index']],
                 'sections' => [
                     ['label' => 'الحضور', 'items' => [
@@ -347,7 +422,6 @@ class Nav
                     ]],
                     ['label' => 'النظام', 'items' => [
                         ['label' => 'سجل العمليات', 'icon' => 'pi-history', 'route' => 'admin.audit.index'],
-                        ['label' => 'الإشعارات', 'icon' => 'pi-bell', 'route' => 'notifications.index'],
                     ]],
                 ],
             ],
@@ -358,7 +432,7 @@ class Nav
     {
         return [
             [
-                'label' => 'فصلي', 'icon' => 'pi-book', 'open' => true,
+                'label' => 'فصلي', 'icon' => 'pi-book',
                 'sections' => [
                     ['label' => 'المتابعة', 'items' => [
                         ['label' => 'الحضور اليوم', 'icon' => 'pi-verified', 'route' => 'teacher.attendance.index'],
@@ -384,7 +458,7 @@ class Nav
     {
         return [
             [
-                'label' => 'أطفالي', 'icon' => 'pi-users', 'open' => true,
+                'label' => 'أطفالي', 'icon' => 'pi-users',
                 'sections' => [
                     ['label' => 'اليوم', 'items' => [
                         ['label' => 'الملفات', 'icon' => 'pi-users', 'route' => 'parent.children.index'],

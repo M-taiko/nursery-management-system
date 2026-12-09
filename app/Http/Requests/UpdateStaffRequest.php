@@ -3,6 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Tenancy\TenantContext;
+use App\Models\Branch;
+use App\Models\Classroom;
+use App\Models\Subject;
+use App\Rules\InNursery;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -24,15 +28,15 @@ class UpdateStaffRequest extends FormRequest
             'phone' => 'nullable|string|max:20',
             'password' => ['nullable', Password::defaults()],
             'role' => ['required', 'string', Rule::exists('roles', 'name')->where('tenant_id', app(TenantContext::class)->tenantId())],
-            'branch_id' => 'nullable|exists:branches,id',
+            'branch_id' => ['nullable', new InNursery(Branch::class)],
             'job_title' => 'nullable|string|max:255',
             'hire_date' => 'nullable|date',
             'base_salary' => 'nullable|numeric|min:0',
             'national_id' => 'nullable|string|max:20',
             'is_active' => 'nullable|boolean',
             'assignments' => 'nullable|array',
-            'assignments.*.subject_id' => 'nullable|exists:subjects,id',
-            'assignments.*.classroom_id' => 'nullable|exists:classrooms,id',
+            'assignments.*.subject_id' => ['nullable', new InNursery(Subject::class)],
+            'assignments.*.classroom_id' => ['nullable', new InNursery(Classroom::class)],
         ];
     }
 
@@ -44,7 +48,7 @@ class UpdateStaffRequest extends FormRequest
             'email.unique' => 'هذا البريد مستخدم بالفعل',
             'role.required' => 'يجب تحديد الدور الوظيفي',
             'role.exists' => 'الدور المحدد غير موجود',
-            'branch_id.exists' => 'الفرع المحدد غير موجود',
+            'branch_id.in_nursery' => 'الفرع المحدد غير موجود',
             'base_salary.min' => 'الراتب لا يمكن أن يكون سالباً',
         ];
     }

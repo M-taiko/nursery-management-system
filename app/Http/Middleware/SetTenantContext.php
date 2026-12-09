@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Tenant;
 use App\Tenancy\TenantContext;
+use App\Tenancy\NurseryMembership;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -36,13 +37,32 @@ class SetTenantContext
             return $this->signOut($request, 'هذا الحساب غير مفعّل — تواصل مع إدارة النظام.');
         }
 
+        // An account with several open nurseries picks one before any page:
+        // typing a URL must not land it in a nursery it did not choose.
+        if (! $user->is_super_admin && session('tenant_id') === null
+            && ! $request->routeIs('nursery.select', 'nursery.switch', 'logout')
+            && $this->context->nurseryOptions($user)->count() > 1) {
+            return redirect()->route('nursery.select');
+        }
+
         $tenant = $this->resolveTenant($user);
 
+        // The platform owner may stand outside every nursery and work on the platform alone.
         if ($tenant === null) {
-            // An authenticated user with no nursery (a legacy import or an
-            // orphaned account) can't operate anywhere — every tenant-scoped
-            // query and every dashboard would fail on the missing tenant.
-            return $this->signOut($request, 'هذا الحساب غير مرتبط بأي روضة — تواصل مع إدارة النظام لربطه.');
+            if ($user->is_super_admin) {
+                $this->context->forget();
+                app(PermissionRegistrar::class)->setPermissionsTeamId(null);
+
+                return $next($request);
+            }
+
+            // No nursery to work in: either the account belongs to none, or every
+            // nursery it belongs to is suspended. Either way no page would have data for it.
+            $belongsSomewhere = $user->tenant_id !== null || app(NurseryMembership::class)->nurseryIds($user)->isNotEmpty();
+
+            return $belongsSomewhere
+                ? $this->signOut($request, 'كل الحضانات المرتبطة بهذا الحساب موقوفة — تواصل مع إدارة النظام.')
+                : $this->signOut($request, 'هذا الحساب غير مرتبط بأي روضة — تواصل مع إدارة النظام لربطه.');
         }
 
         $branch = $this->resolveBranch($user, $tenant);
@@ -65,20 +85,65 @@ class SetTenantContext
         return redirect()->route('login')->withErrors(['email' => $message]);
     }
 
+    /**
+     * The nursery this request works in: the one chosen at login or from the
+     * user menu while it is still open, else the account's home nursery, else
+     * its only other nursery. Read per request, never from a relation cached
+     * on the user: a suspension must bite on the next request.
+     */
     private function resolveTenant($user): ?Tenant
     {
-        if ($user->is_super_admin) {
-            $sessionTenant = session('tenant_id');
+        $membership = app(NurseryMembership::class);
+        $mayEnter = fn (?Tenant $nursery): bool => $nursery !== null && ($user->is_super_admin || $membership->belongs($user, $nursery->id));
 
-            return Tenant::find($sessionTenant) ?? $user->tenant ?? Tenant::orderBy('id')->first();
+        $chosen = $this->openNursery(Tenant::find(session('tenant_id')), $user);
+        $home = $this->openNursery(Tenant::find($user->tenant_id), $user);
+
+        if ($chosen !== null) {
+            return $chosen;
         }
 
-        return $user->tenant;
+        if ($home !== null) {
+            return $home;
+        }
+
+        // Every nursery the account chose is closed to it: fall back to one that is open.
+        foreach ($membership->nurseryIds($user) as $nurseryId) {
+            $nursery = $this->openNursery(Tenant::find($nurseryId), $user);
+
+            if ($nursery !== null) {
+                return $nursery;
+            }
+        }
+
+        return null;
+    }
+
+    /** A nursery the account may work in right now: one it belongs to, that is not suspended. */
+    private function openNursery(?Tenant $nursery, $user): ?Tenant
+    {
+        if ($nursery === null) {
+            return null;
+        }
+
+        if ($user->is_super_admin) {
+            return $nursery;
+        }
+
+        $membership = app(NurseryMembership::class);
+
+        if (! $membership->belongs($user, $nursery->id)) {
+            return null;
+        }
+
+        // A suspended nursery closes its doors; the platform owner may still enter to fix things.
+        return $nursery->is_active ? $nursery : null;
     }
 
     private function resolveBranch($user, Tenant $tenant): ?object
     {
-        if ($user->branch_id !== null && $user->tenant_id !== null) {
+        // The account's own branch restricts it inside that branch's nursery only.
+        if ($user->branch_id !== null && $user->branch?->tenant_id === $tenant->id) {
             return $user->branch;
         }
 

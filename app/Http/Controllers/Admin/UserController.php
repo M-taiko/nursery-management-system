@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Auditing\AuditLogger;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreStaffRequest;
 use App\Http\Requests\UpdateStaffRequest;
@@ -35,6 +36,8 @@ class UserController extends Controller
             'staff' => $staff,
             'roles' => $this->staffRoles(),
             'branches' => $this->context->branchesFor($request->user()),
+            // Rows this nursery may not change: their edit and delete would be refused.
+            'managedByPlatform' => $staff->getCollection()->filter(fn (User $member) => $this->isManagedByPlatform($member))->mapWithKeys(fn (User $member) => [$member->id => true])->all(),
         ]);
     }
 
@@ -68,11 +71,15 @@ class UserController extends Controller
 
     public function edit(Request $request, User $user)
     {
+        $this->forbidTouchingPlatformOwner($user);
+
         return view('admin.users.edit', $this->formContext($user, $request->user()));
     }
 
     public function update(UpdateStaffRequest $request, User $user)
     {
+        $this->forbidTouchingPlatformOwner($user);
+
         $validated = $request->validated();
 
         $user->update([
@@ -89,9 +96,11 @@ class UserController extends Controller
 
         if (! empty($validated['password'])) {
             $user->update(['password' => Hash::make($validated['password'])]);
+            AuditLogger::event('updated', 'تغيير كلمة مرور ' . $user->name, $this->context->tenant());
         }
 
         if ($user->getRoleNames()->first() !== $validated['role']) {
+            AuditLogger::event('updated', 'تغيّر دور ' . $user->name . ' إلى «' . $validated['role'] . '»', $this->context->tenant());
             $user->syncRoles([$validated['role']]);
         }
 
@@ -103,6 +112,8 @@ class UserController extends Controller
 
     public function destroy(User $user)
     {
+        $this->forbidTouchingPlatformOwner($user);
+
         if ($user->id === auth()->id()) {
             return redirect()->route('admin.users.index')
                 ->with('error', 'لا يمكنك حذف حسابك الشخصي');
@@ -112,6 +123,23 @@ class UserController extends Controller
 
         return redirect()->route('admin.users.index')
             ->with('success', 'تم حذف ' . $user->name);
+    }
+
+    /**
+     * A nursery manages staff that belong to it alone. The platform owner's
+     * account, and an account that also sits in other nurseries, are the
+     * platform owner's to change — a nursery must not reach into another one.
+     */
+    private function forbidTouchingPlatformOwner(User $user): void
+    {
+        abort_if($this->isManagedByPlatform($user), 403);
+    }
+
+    /** Another platform owner's account, or one that also sits in other nurseries: the platform owner's to change, not this nursery's. */
+    private function isManagedByPlatform(User $user): bool
+    {
+        return ($user->is_super_admin && $user->id !== auth()->id())
+            || app(\App\Tenancy\NurseryMembership::class)->nurseryIds($user)->count() > 1;
     }
 
     /** Roles available in this tenant, minus Parent (parents come from the children module). */

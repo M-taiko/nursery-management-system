@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
+use App\Rules\InNursery;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreBusRouteRequest extends FormRequest
@@ -17,8 +19,8 @@ class StoreBusRouteRequest extends FormRequest
             'name' => 'required|string|max:255',
             'vehicle_plate' => 'required|string|max:20',
             'capacity' => 'required|integer|min:1|max:100',
-            'driver_id' => 'nullable|exists:users,id',
-            'supervisor_id' => 'nullable|exists:users,id',
+            'driver_id' => ['nullable', new InNursery(User::class)],
+            'supervisor_id' => ['nullable', new InNursery(User::class)],
             'driver_phone' => 'nullable|string|max:20',
             'supervisor_phone' => 'nullable|string|max:20',
             'notes' => 'nullable|string|max:1000',
@@ -33,8 +35,8 @@ class StoreBusRouteRequest extends FormRequest
             'vehicle_plate.required' => 'يجب إدخال رقم المركبة',
             'capacity.required' => 'يجب إدخال سعة المركبة',
             'capacity.min' => 'السعة يجب أن تكون أكبر من صفر',
-            'driver_id.exists' => 'السائق غير موجود',
-            'supervisor_id.exists' => 'المشرف غير موجود',
+            'driver_id.in_nursery' => 'السائق غير موجود',
+            'supervisor_id.in_nursery' => 'المشرف غير موجود',
         ];
     }
 
