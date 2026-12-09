@@ -93,18 +93,19 @@ class NurseryController extends Controller
     public function enter(Request $request, Tenant $tenant)
     {
         $request->session()->put('tenant_id', $tenant->id);
-        $request->session()->forget('branch_id');
+        $request->session()->forget(['branch_id', 'outside_nursery']);
 
         return redirect()->route('dashboard')
             ->with('success', 'أنت الآن داخل ' . $tenant->name);
     }
 
-    /** Step back out to the platform owner's own nursery. */
+    /** Step out of every nursery: the choice is kept, so the account's own nursery does not pull the owner back in. */
     public function leave(Request $request)
     {
         $request->session()->forget(['tenant_id', 'branch_id']);
+        $request->session()->put('outside_nursery', true);
 
-        return redirect()->route('platform.nurseries.index');
+        return redirect()->route('dashboard')->with('success', 'أنت الآن خارج الحضانات');
     }
 
     public function destroy(Request $request, Tenant $tenant)

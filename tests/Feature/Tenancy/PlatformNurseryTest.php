@@ -248,8 +248,31 @@ class PlatformNurseryTest extends TestCase
         $this->post(route('platform.nurseries.enter', $tenant))->assertRedirect(route('dashboard', absolute: false));
         $this->get('/admin/users')->assertOk()->assertSee('المدير')->assertDontSee('admin@alnoor.test');
 
-        $this->post(route('platform.leave'))->assertRedirect(route('platform.nurseries.index'));
-        $this->get('/admin/users')->assertOk()->assertDontSee('admin@alhaqq.test');
+        $this->post(route('platform.leave'))->assertRedirect(route('dashboard', absolute: false));
+
+        // Out of every nursery again: the platform's dashboard, and nursery pages stay closed until one is entered.
+        $this->get('/dashboard')->assertOk()->assertSee('الحضانات اليوم');
+        $this->get('/admin/users')->assertRedirect(route('platform.overview'));
+    }
+
+    public function test_an_owner_whose_own_nursery_is_one_of_them_can_still_stand_outside(): void
+    {
+        $tenant = $this->createdNursery();
+        $owner = $this->platformOwner();
+        $owner->update(['tenant_id' => $tenant->id]);
+        $this->actingAs($owner->fresh());
+
+        // Signs in inside their own nursery, as any account does.
+        $this->get('/dashboard')->assertOk()->assertSee('روضة الحق');
+
+        // Leaving is a choice that is kept: the account's own nursery does not pull them back in.
+        $this->post(route('platform.leave'))->assertRedirect(route('dashboard', absolute: false));
+        $this->get('/dashboard')->assertOk()->assertSee('الحضانات اليوم');
+        $this->get('/platform/nurseries')->assertOk();
+
+        // And choosing one from the menu takes them back inside.
+        $this->post(route('nursery.switch'), ['nursery_id' => $tenant->id])->assertRedirect(route('dashboard', absolute: false));
+        $this->get('/dashboard')->assertOk()->assertDontSee('الحضانات اليوم');
     }
 
     public function test_a_nursery_admin_cannot_touch_the_platform_owner_or_another_nursery(): void

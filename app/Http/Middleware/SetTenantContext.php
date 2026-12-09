@@ -93,6 +93,11 @@ class SetTenantContext
      */
     private function resolveTenant($user): ?Tenant
     {
+        // The owner chose to stand outside every nursery: not even the account's own nursery pulls them back in.
+        if ($user->is_super_admin && session('outside_nursery') === true) {
+            return null;
+        }
+
         $membership = app(NurseryMembership::class);
         $mayEnter = fn (?Tenant $nursery): bool => $nursery !== null && ($user->is_super_admin || $membership->belongs($user, $nursery->id));
 

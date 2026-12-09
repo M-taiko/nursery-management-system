@@ -174,13 +174,14 @@
 <div class="z-popover z-popover--bar" id="account" style="min-width:17rem" role="menu" aria-label="الحساب">
     <div class="z-popover-head"><span class="z-avatar z-avatar--brand">{{ $user->initials }}</span> {{ $user->name }}</div>
     @php($nurseryOptions = app(\App\Tenancy\TenantContext::class)->nurseryOptions($user))
-    @if ($nurseryOptions->count() > 1 || ($user->is_super_admin && $nurseryOptions->isNotEmpty() && $tenant === null))
+    {{-- The owner picks among every nursery, or none at all; an account with several nurseries picks among its own. --}}
+    @if ($user->is_super_admin ? $nurseryOptions->isNotEmpty() : $nurseryOptions->count() > 1)
         <form method="POST" action="{{ route('nursery.switch') }}" class="z-popover-head app-branch-form">
             @csrf
             <i class="pi pi-building"></i>
             <select name="nursery_id" class="z-input z-input-sm" onchange="this.form.submit()" aria-label="الروضة الحالية">
-                @if ($tenant === null)
-                    <option value="" selected>خارج الحضانات</option>
+                @if ($tenant === null || $user->is_super_admin)
+                    <option value="" @selected($tenant === null)>خارج الحضانات</option>
                 @endif
                 @foreach ($nurseryOptions as $nurseryOption)
                     <option value="{{ $nurseryOption->id }}" @selected($tenant?->id === $nurseryOption->id)>{{ $nurseryOption->name }}</option>
@@ -207,11 +208,11 @@
             <li><a class="z-menu-item" href="{{ route('admin.settings.edit') }}"><i class="pi pi-cog"></i>إعدادات الحضانة</a></li>
         @endif
         @if ($user->is_super_admin)
-            @if ($tenant?->id !== $user->tenant_id)
+            @if ($tenant !== null)
                 <li>
                     <form method="POST" action="{{ route('platform.leave') }}">
                         @csrf
-                        <button type="submit" class="z-menu-item"><i class="pi pi-undo"></i>الخروج من {{ $tenant?->name }}</button>
+                        <button type="submit" class="z-menu-item"><i class="pi pi-undo"></i>الخروج من {{ $tenant->name }}</button>
                     </form>
                 </li>
             @endif

@@ -25,8 +25,29 @@
                     <span>{{ $tenant->is_active ? 'إيقاف الروضة' : 'تفعيل الروضة' }}</span>
                 </button>
             </form>
+            <button type="button" class="z-btn z-btn-danger" data-zad-dialog-open="nursery-delete"><i class="pi pi-trash"></i><span>حذف الروضة</span></button>
         </x-slot:actions>
     </x-z.page-head>
+
+    <div class="z-dialog-mask" id="nursery-delete">
+        <div class="z-dialog" role="dialog" aria-modal="true">
+            <div class="z-dialog-head">
+                <span class="z-dialog-title">حذف روضة {{ $tenant->name }}؟</span>
+                <button type="button" class="z-btn z-btn-text z-btn-rounded z-btn-icon-only" data-zad-dialog-close aria-label="{{ __('إغلاق') }}"><i class="pi pi-times"></i></button>
+            </div>
+            <div class="z-dialog-body">
+                لن يستطيع فريقها ({{ $members->count() }} حساباً) الدخول بعد الحذف. تبقى بياناتها محفوظة ويمكن استرجاعها من قاعدة البيانات.
+            </div>
+            <div class="z-dialog-foot">
+                <button type="button" class="z-btn z-btn-outlined" data-zad-dialog-close><span>إبقاء الروضة</span></button>
+                <form method="POST" action="{{ route('platform.nurseries.destroy', $tenant) }}" class="app-inline-form">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="z-btn z-btn-danger"><i class="pi pi-trash"></i><span>حذف الروضة</span></button>
+                </form>
+            </div>
+        </div>
+    </div>
 
     @unless ($tenant->is_active)
         <section class="z-section">

@@ -34,8 +34,9 @@ class NurserySwitchController extends Controller
             abort_unless($request->user()->is_super_admin, 403);
 
             $request->session()->forget(['tenant_id', 'branch_id']);
+            $request->session()->put('outside_nursery', true);
 
-            return redirect()->route('platform.overview')->with('success', 'أنت الآن خارج الحضانات');
+            return redirect()->route('dashboard')->with('success', 'أنت الآن خارج الحضانات');
         }
 
         $nursery = Tenant::find($validated['nursery_id']);
@@ -45,7 +46,7 @@ class NurserySwitchController extends Controller
         abort_unless($mayEnter, 403);
 
         $request->session()->put('tenant_id', $nursery->id);
-        $request->session()->forget('branch_id');
+        $request->session()->forget(['branch_id', 'outside_nursery']);
 
         return redirect()->route('dashboard')->with('success', 'أنت الآن في ' . $nursery->name);
     }

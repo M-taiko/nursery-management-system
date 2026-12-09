@@ -5,7 +5,7 @@
 @section('content')
     <x-z.page-head title="الحضانات" desc="كل روضة على المنصة: من يديرها، فريقها، وهل تعمل أم موقوفة">
         <x-slot:actions>
-            @if ($enteredId !== null && $enteredId !== auth()->user()->tenant_id)
+            @if ($enteredId !== null)
                 <form method="POST" action="{{ route('platform.leave') }}" class="app-inline-form">
                     @csrf
                     <button type="submit" class="z-btn z-btn-outlined"><i class="pi pi-sign-out"></i><span>الخروج من الروضة</span></button>
