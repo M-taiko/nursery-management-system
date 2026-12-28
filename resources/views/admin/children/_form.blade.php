@@ -22,7 +22,40 @@
 
         <x-z.card title="البيانات التعليمية">
             <div class="app-form-grid">
-                <x-z.select class="app-col-span-2" label="ولي الأمر" name="parent_id" :options="$parents->mapWithKeys(fn ($p) => [$p->id => $p->name . ' — ' . Str::before($p->email, '@')])->all()" :selected="$child?->parent_id ?? old('parent_id')" required placeholder="اختر ولي الأمر" />
+                @php($typingGuardian = old('guardian.mode') === 'new')
+                @php($guardianLabel = fn ($p) => $p->name . ' — ' . ($p->phone ?? $p->email ?? ''))
+                @php($guardianFields = [
+                    'name' => ['label' => 'اسم ولي الأمر', 'type' => 'text', 'value' => old('guardian.name')],
+                    'phone' => ['label' => 'رقم الهاتف', 'type' => 'tel', 'value' => old('guardian.phone')],
+                    'email' => ['label' => 'البريد الإلكتروني (اختياري)', 'type' => 'email', 'value' => old('guardian.email')],
+                    'password' => ['label' => 'كلمة المرور (اتركها فارغة لتُنشأ تلقائياً)', 'type' => 'password', 'value' => old('guardian.password')],
+                ])
+                <div class="app-field app-col-span-2" x-data="{ typing: {{ $typingGuardian ? 'true' : 'false' }} }">
+                    <span class="app-field-label">ولي الأمر<span class="app-req">*</span></span>
+                    <div class="app-guardian-picker">
+                        <nav class="z-seg" aria-label="ولي الأمر">
+                            <button type="button" class="z-seg-item" :class="typing ? '' : 'is-checked'" :aria-pressed="typing ? 'false' : 'true'" @click="typing = false"><span><i class="pi pi-user"></i>ولي أمر موجود</span></button>
+                            <button type="button" class="z-seg-item" :class="typing ? 'is-checked' : ''" :aria-pressed="typing ? 'true' : 'false'" @click="typing = true"><span><i class="pi pi-user-plus"></i>إنشاء ولي أمر جديد</span></button>
+                        </nav>
+                        <select class="z-input z-input-fluid @error('parent_id') is-invalid @enderror" name="parent_id" x-show="!typing" :disabled="typing" aria-invalid="@error('parent_id') true @else false @enderror">
+                            <option value="" @if (blank($child?->parent_id ?? old('parent_id'))) selected @endif>اختر ولي الأمر</option>
+                            @foreach ($parents as $p)
+                                <option value="{{ $p->id }}" @selected((string) ($child?->parent_id ?? old('parent_id')) === (string) $p->id)>{{ $guardianLabel($p) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    @error('parent_id')<p class="z-field-error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ $message }}</p>@endif
+                    <div class="app-form-grid app-guardian-fields" x-show="typing" x-cloak>
+                        <input type="hidden" name="guardian[mode]" value="new" :disabled="!typing">
+                        @foreach ($guardianFields as $field => $meta)
+                            <div class="app-field">
+                                <label class="app-field-label" for="f-guardian-{{ $field }}">{{ $meta['label'] }}@if (in_array($field, ['name', 'phone']))<span class="app-req">*</span>@endif</label>
+                                <input id="f-guardian-{{ $field }}" class="z-input z-input-fluid @error("guardian.$field") is-invalid @enderror" type="{{ $meta['type'] }}" name="guardian[{{ $field }}]" value="{{ $meta['value'] }}" x-bind:disabled="!typing" @if ($field === 'password') autocomplete="new-password" @endif @error("guardian.$field") aria-invalid="true" @enderror>
+                                @error("guardian.$field")<p class="z-field-error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ $message }}</p>@enderror
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
                 <x-z.select class="app-col-span-2" label="المرحلة" name="stage_id" :options="$stages->mapWithKeys(fn ($s) => [$s->id => $s->name . ' (' . $s->age_range . ')'])->all()" :selected="$child?->stage_id ?? old('stage_id')" required placeholder="اختر المرحلة" />
                 <x-z.select class="app-col-span-2" label="الفصل" name="classroom_id" :options="$classrooms->mapWithKeys(fn ($c) => [$c->id => $c->name])->all()" :selected="$child?->classroom_id ?? old('classroom_id')" required placeholder="اختر الفصل" />
                 <x-z.file label="صورة الطفل" name="photo" accept="image/*" hint="PNG أو JPG، بحد أقصى 2 ميجابايت" />

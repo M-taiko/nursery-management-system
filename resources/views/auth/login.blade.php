@@ -19,10 +19,10 @@
             @csrf
 
             <div class="app-field">
-                <label class="app-field-label" for="email">البريد الإلكتروني</label>
+                <label class="app-field-label" for="email">البريد الإلكتروني أو رقم الهاتف</label>
                 <div class="z-field">
                     <i class="pi pi-envelope"></i>
-                    <input class="z-input @error('email') app-input-bad @enderror" id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username" placeholder="you@example.com" class="z-ltr-text" dir="ltr">
+                    <input class="z-input z-ltr-text @error('email') app-input-bad @enderror" id="email" type="text" name="email" value="{{ old('email') }}" required autofocus autocomplete="username" placeholder="you@example.com أو 01012345678" dir="ltr">
                 </div>
                 @error('email')<small class="z-field-error">{{ $message }}</small>@enderror
             </div>

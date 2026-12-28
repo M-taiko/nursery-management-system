@@ -75,9 +75,9 @@ class FeeService
     /**
      * Monthly run: one invoice per active subscription, composed of the plan
      * fee, the child's selected add-ons and the tenant's sibling discount.
-     * Returns [created count, skipped count].
+     * An active child with no subscription to bill is skipped and named in the result.
      */
-    public function generateMonthlyInvoices(string $period): array
+    public function generateMonthlyInvoices(string $period): MonthlyInvoiceRun
     {
         [$year, $month] = array_map('intval', explode('-', $period));
         $dueDate = Carbon::create($year, $month, 1)->endOfMonth();
@@ -156,7 +156,15 @@ class FeeService
                 });
             });
 
-        return [$created, $skipped];
+        $unbilled = Child::query()->active()
+            ->whereDoesntHave('subscriptions', fn ($q) => $q->where('status', 'active')
+                ->whereDate('start_date', '<=', today())
+                ->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', today())))
+            ->with('branch')
+            ->orderBy('name')
+            ->get();
+
+        return new MonthlyInvoiceRun($created, $skipped, $unbilled);
     }
 
     public function recordPayment(array $data, int $receiverId): Payment

@@ -5,7 +5,7 @@
 @section('content')
     <div class="z-page" style="padding:0">
         <div class="app-print-header">
-            <x-nursery-logo :nursery="tenant()" :alt="tenant()?->name" :size="56" style="width:3.5rem;height:3.5rem;border-radius:var(--z-radius-md);object-fit:cover">
+            <x-nursery-logo :nursery="tenant()" :alt="tenant()?->name" :size="56" style="width:3.5rem;height:3.5rem;border-radius:var(--z-radius-md);object-fit:cover" />
             <div>
                 <h2 style="margin:0">{{ tenant()?->name ?? 'الحضانة' }}</h2>
                 <p class="app-muted" style="margin:.25rem 0 0">

@@ -10,6 +10,8 @@
         </x-slot:actions>
     </x-z.page-head>
 
+    @include('admin.parents._credentials')
+
     <div class="app-grid app-grid-main">
         {{-- Profile --}}
         <x-z.card>

@@ -14,11 +14,12 @@ class RoutePermissions
      * Actions that only read: they take the area's first list. Every other action takes the second —
      * so an add or edit form asks for the permission its own submit needs, and nobody is shown a form they cannot save.
      */
-    private const READ_ACTIONS = ['index', 'show', 'print', 'overdue', 'finance', 'qr-card', 'daily-report'];
+    private const READ_ACTIONS = ['index', 'show', 'print', 'pdf', 'overdue', 'finance', 'qr-card', 'daily-report'];
 
     /** Route-name prefix => [[view permission(s)], [write permission(s)]]. */
     private const AREAS = [
         'admin.children' => [['view children'], ['manage children']],
+        'admin.parents' => [['view children'], ['manage children']],
         'admin.attendance' => [['view attendance'], ['record attendance']],
         'admin.subscriptions' => [['manage subscriptions'], ['manage subscriptions']],
         'admin.fee-plans' => [['manage plans'], ['manage plans']],

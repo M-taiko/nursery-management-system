@@ -18,6 +18,7 @@
         .app-print-bar { display: flex; justify-content: flex-end; gap: .5rem; margin-bottom: 1rem; }
         @media print { .app-print-bar { display: none; } }
     </style>
+    @stack('styles')
 </head>
 <body class="zad app-print-body" dir="rtl">
 <div class="app-print-sheet">

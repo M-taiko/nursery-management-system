@@ -48,4 +48,12 @@ class VoucherController extends Controller
 
         return redirect()->route('admin.vouchers.index')->with('success', 'تم حذف السند');
     }
+
+    /** The printable receipt (سند قبض) or payment (سند صرف) voucher. */
+    public function print(Voucher $voucher)
+    {
+        $voucher->loadMissing(['recorder', 'invoice.child']);
+
+        return view('admin.vouchers.print', ['voucher' => $voucher]);
+    }
 }

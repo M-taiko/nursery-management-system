@@ -36,17 +36,14 @@ class Nav
         $roots = [['label' => 'الرئيسية', 'icon' => 'pi-home', 'href' => route('dashboard'), 'active' => request()->routeIs('dashboard')]];
         $modules = [];
 
-        foreach ($this->tree($user) as $definition) {
-            $module = $this->module($definition, $user);
-
-            if ($module === null) {
-                continue;
-            }
-
-            // A section of one page is a direct link, not a section to unfold.
+        foreach (array_filter(array_map(fn (array $definition) => $this->module($definition, $user), $this->tree($user))) as $module) {
+            // A section of one page is a direct link, not a section to unfold. It is named after its page,
+            // unless another section already goes by that name (the teacher's children beside the
+            // children module): then it keeps its own section's name.
             if ($module['sections'] === [] && count($module['loose']) === 1) {
                 $page = $module['loose'][0];
-                $roots[] = ['label' => $page['label'], 'icon' => $page['icon'], 'href' => $page['href'], 'active' => $page['active']];
+                $taken = collect($modules)->contains(fn (array $other) => $other['label'] === $page['label']);
+                $roots[] = ['label' => $taken ? $module['label'] : $page['label'], 'icon' => $page['icon'], 'href' => $page['href'], 'active' => $page['active']];
                 continue;
             }
 
@@ -445,7 +442,10 @@ class Nav
         return [
             [
                 'label' => 'الأطفال', 'icon' => 'pi-users',
-                'loose' => [['label' => 'الملفات', 'icon' => 'pi-users', 'route' => 'admin.children.index']],
+                'loose' => [
+                    ['label' => 'الملفات', 'icon' => 'pi-users', 'route' => 'admin.children.index'],
+                    ['label' => 'أولياء الأمور', 'icon' => 'pi-address-book', 'route' => 'admin.parents.index'],
+                ],
                 'sections' => [
                     ['label' => 'الحضور', 'items' => [
                         ['label' => 'كشف اليوم', 'icon' => 'pi-verified', 'route' => 'admin.attendance.index'],

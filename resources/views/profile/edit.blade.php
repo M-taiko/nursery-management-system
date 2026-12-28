@@ -25,7 +25,7 @@
                     @method('PATCH')
 
                     <x-z.field label="الاسم الكامل" name="name" :value="old('name', $user->name)" required />
-                    <x-z.field label="البريد الإلكتروني" name="email" type="email" :value="old('email', $user->email)" required />
+                    <x-z.field label="البريد الإلكتروني (اختياري)" name="email" type="email" :value="old('email', $user->email)" />
                     <x-z.field label="رقم الهاتف" name="phone" :value="old('phone', $user->phone)" icon="pi-phone" />
                     <div>
                         <x-z.field label="المسمى الوظيفي" name="job_title_display" :value="$user->job_title" disabled />

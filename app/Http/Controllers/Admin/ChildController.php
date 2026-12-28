@@ -10,6 +10,8 @@ use App\Models\Classroom;
 use App\Models\Stage;
 use App\Models\User;
 use App\Services\ChildService;
+use App\Services\SavedChild;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -35,9 +37,9 @@ class ChildController extends Controller
 
     public function store(StoreChildRequest $request)
     {
-        $this->childService->createChild($this->withPickupCode($request->validated()));
+        $saved = $this->childService->createChild($this->withPickupCode($request->validated()));
 
-        return redirect()->route('admin.children.index')->with('success', 'تم إضافة الطفل بنجاح');
+        return $this->saved($saved, route('admin.children.index'), 'تم إضافة الطفل بنجاح');
     }
 
     public function show(Child $child)
@@ -59,9 +61,9 @@ class ChildController extends Controller
 
     public function update(UpdateChildRequest $request, Child $child)
     {
-        $this->childService->updateChild($child, $request->validated());
+        $saved = $this->childService->updateChild($child, $request->validated());
 
-        return redirect()->route('admin.children.show', $child)->with('success', 'تم تحديث بيانات الطفل بنجاح');
+        return $this->saved($saved, route('admin.children.show', $saved->child), 'تم تحديث بيانات الطفل بنجاح');
     }
 
     public function destroy(Child $child)
@@ -93,5 +95,21 @@ class ChildController extends Controller
         }
 
         return $data;
+    }
+
+    /** The redirect after a save, carrying a new guardian's credentials to the dialog that shows them once. */
+    private function saved(SavedChild $saved, string $to, string $message): RedirectResponse
+    {
+        $redirect = redirect()->to($to)->with('success', $message);
+
+        if ($saved->guardian !== null) {
+            $redirect->with('guardian-credentials', [
+                'name' => $saved->guardian->user->name,
+                'phone' => $saved->guardian->user->phone,
+                'password' => $saved->guardian->password,
+            ]);
+        }
+
+        return $redirect;
     }
 }

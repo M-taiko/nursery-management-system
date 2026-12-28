@@ -9,12 +9,15 @@
     'icon' => null,
     'disabled' => false,
     'autocomplete' => null,
+    // Off for a field the server alone judges: the browser's own message would stop the form before it is sent, and the field would never turn red.
+    'native' => true,
     'error' => null,
 ])
 
 @php
     $old = old($name);
-    $message = $error ?? (isset($errors) && $errors->has($name) ? $errors->first($name) : null);
+    // An error passed in as "" (what `$errors->first()` gives when there is none) is no error.
+    $message = $error !== null && $error !== '' ? $error : (isset($errors) && $errors->has($name) ? $errors->first($name) : null);
     // Grid placement (app-col-span-*) belongs to the field's cell, never to the input.
     $span = collect(explode(' ', (string) $attributes->get('class', '')))->filter(fn ($c) => str_starts_with($c, 'app-col-span-'))->implode(' ');
 @endphp
@@ -31,7 +34,7 @@
         value="{{ $old ?? $value }}"
         @if ($placeholder) placeholder="{{ $placeholder }}" @endif
         @if ($autocomplete) autocomplete="{{ $autocomplete }}" @endif
-        @required($required)
+        @required($required && $native)
         @disabled($disabled)
         {{ $attributes->only(['min', 'max', 'step', 'maxlength', 'inputmode', 'pattern', 'list', 'data-*']) }}
         {{ $attributes->class(['z-input' => true, 'z-input-fluid' => true, 'is-invalid' => $message !== null]) }}

@@ -78,6 +78,7 @@
                                     <div class="z-cell">
                                         <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="{{ route('admin.fees.show', $invoice) }}" data-zad-tooltip="عرض"><i class="pi pi-eye"></i></a>
                                         <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="{{ route('admin.fees.print', $invoice) }}" data-zad-tooltip="طباعة"><i class="pi pi-print"></i></a>
+                                        @include('admin.fees._share-button', ['invoice' => $invoice])
                                         @can('manage invoices')
                                             <x-z.delete :action="route('admin.fees.destroy', $invoice)" :name="'الفاتورة ' . $invoice->invoice_number" />
                                         @endcan

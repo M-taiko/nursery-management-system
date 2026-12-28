@@ -10,6 +10,7 @@ use App\Models\Child;
 use App\Models\FeeInvoice;
 use App\Models\FeePlan;
 use App\Services\FeeService;
+use App\Services\InvoicePdfRenderer;
 use Illuminate\Http\Request;
 
 class FeeController extends Controller
@@ -83,9 +84,25 @@ class FeeController extends Controller
     {
         $validated = $request->validate(['month' => 'required|date_format:Y-m']);
 
-        [$created, $skipped] = $this->feeService->generateMonthlyInvoices($validated['month']);
+        $run = $this->feeService->generateMonthlyInvoices($validated['month']);
 
-        return back()->with('success', "تم إنشاء {$created} فاتورة" . ($skipped > 0 ? " وتخطي {$skipped} اشتراك (فواتيرها موجودة أو موقوفة)" : ''));
+        return back()->with('success', implode(' · ', array_filter([
+            "تم إنشاء {$run->created} فاتورة",
+            $run->skipped > 0 ? "تخطي {$run->skipped} اشتراك (فواتيرها موجودة أو موقوفة)" : null,
+            $run->childrenWithoutSubscription->isNotEmpty()
+                ? $run->childrenWithoutSubscription->count() . ' طفل نشط بدون اشتراك: ' . $run->childrenWithoutSubscription->pluck('name')->take(5)->implode('، ')
+                : null,
+        ])));
+    }
+
+    /** The invoice as a PDF file, for printing or sending. */
+    public function pdf(FeeInvoice $invoice, InvoicePdfRenderer $renderer)
+    {
+        return response()->streamDownload(
+            fn () => print $renderer->render($invoice),
+            $invoice->invoice_number . '.pdf',
+            ['Content-Type' => 'application/pdf'],
+        );
     }
 
     // ---- Fee plans ----

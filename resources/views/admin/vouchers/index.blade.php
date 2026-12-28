@@ -62,6 +62,7 @@
                                 <td class="is-wrap"><div class="z-cell"><small class="app-muted">{{ $voucher->description }}</small></div></td>
                                 <td class="is-actions">
                                     <div class="z-cell">
+                                        <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="{{ route('admin.vouchers.print', $voucher) }}" target="_blank" data-zad-tooltip="طباعة السند"><i class="pi pi-print"></i></a>
                                         @can('manage vouchers')
                                             <x-z.delete :action="route('admin.vouchers.destroy', $voucher)" :name="'السند ' . $voucher->number" />
                                         @endcan

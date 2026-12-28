@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\FeeController;
 use App\Http\Controllers\Admin\FeeItemController;
 use App\Http\Controllers\Admin\IncidentController;
 use App\Http\Controllers\Admin\LeaveController;
+use App\Http\Controllers\Admin\ParentAccountController;
 use App\Http\Controllers\Admin\MedicationController;
 use App\Http\Controllers\Admin\PayrollController;
 use App\Http\Controllers\Admin\PenaltyController;
@@ -34,6 +35,7 @@ use App\Http\Controllers\Platform\NurseryUserController;
 use App\Http\Controllers\Platform\NotificationController as PlatformNotificationController;
 use App\Http\Controllers\ParentPortal\ParentDashboardController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Shared\SharedInvoiceController;
 use App\Http\Controllers\Teacher\TeacherActivityController;
 use App\Http\Controllers\Teacher\TeacherAttendanceController;
 use App\Http\Controllers\Teacher\BehaviorController;
@@ -55,6 +57,11 @@ Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redi
 Route::get('/storage/{path}', [StoredMediaController::class, 'show'])->where('path', '.*')->name('storage.media');
 
 require __DIR__ . '/auth.php';
+
+// A parent opens an invoice from a WhatsApp message without an account: the expiring signature is the credential.
+Route::get('/shared/invoices/{invoice}', SharedInvoiceController::class)
+    ->middleware(['signed', 'throttle:30,1'])
+    ->name('shared.invoices.show');
 
 Route::middleware(['auth', 'verified', 'route-permission'])->group(function () {
 
@@ -128,6 +135,10 @@ Route::middleware(['auth', 'verified', 'route-permission'])->group(function () {
         Route::delete('pickups/{pickup}', [PickupController::class, 'destroy'])->name('pickups.destroy');
         Route::get('children/{child}/qr-card', [ChildController::class, 'qrCard'])->name('children.qr-card');
 
+        // Guardians hold the Parent role and reach the children through their account.
+        Route::resource('parents', ParentAccountController::class)->except(['show', 'destroy']);
+        Route::post('parents/{user}/reset-password', [ParentAccountController::class, 'resetPassword'])->whereNumber('user')->name('parents.reset-password');
+
         // Attendance
         Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
         Route::post('attendance/check-in', [AttendanceController::class, 'checkIn'])->name('attendance.check-in');
@@ -162,6 +173,7 @@ Route::middleware(['auth', 'verified', 'route-permission'])->group(function () {
         Route::post('fees/payment', [FeeController::class, 'addPayment'])->name('fees.payment');
         Route::get('fees/{invoice}', [FeeController::class, 'show'])->name('fees.show');
         Route::get('fees/{invoice}/print', [FeeController::class, 'print'])->name('fees.print');
+        Route::get('fees/{invoice}/pdf', [FeeController::class, 'pdf'])->name('fees.pdf');
         Route::delete('fees/{invoice}', [FeeController::class, 'destroy'])->name('fees.destroy');
     });
 
@@ -170,6 +182,7 @@ Route::middleware(['auth', 'verified', 'route-permission'])->group(function () {
         // Finance
         Route::resource('expenses', ExpenseController::class)->except('show');
         Route::resource('vouchers', VoucherController::class)->except(['show', 'edit', 'update']);
+        Route::get('vouchers/{voucher}/print', [VoucherController::class, 'print'])->name('vouchers.print');
     });
 
     Route::prefix('admin')->name('admin.')->group(function () {

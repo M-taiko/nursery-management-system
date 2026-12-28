@@ -7,6 +7,8 @@ import '../css/app.css';
 import Alpine from 'alpinejs';
 import persist from '@alpinejs/persist';
 import { mountNavStars } from './nav-stars';
+import './invoice-share';
+import './guardian-credentials';
 
 Alpine.plugin(persist);
 

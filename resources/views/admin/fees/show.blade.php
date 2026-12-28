@@ -6,6 +6,9 @@
     <x-z.page-head title="فاتورة {{ $invoice->invoice_number }}" desc="{{ $invoice->child->name }} · استحقاق {{ $invoice->due_date->format('Y-m-d') }}">
         <x-slot:actions>
             <a class="z-btn z-btn-secondary" href="{{ route('admin.fees.print', $invoice) }}"><i class="pi pi-print"></i><span>طباعة</span></a>
+            <a class="z-btn z-btn-secondary" href="{{ route('admin.fees.pdf', $invoice) }}"><i class="pi pi-file-pdf"></i><span>PDF</span></a>
+            @include('admin.fees._share-button', ['invoice' => $invoice, 'labeled' => true])
+            @include('admin.fees._share-button', ['invoice' => $invoice, 'linkOnly' => true])
             @can('manage invoices')
                 <x-z.delete :action="route('admin.fees.destroy', $invoice)" :name="'الفاتورة ' . $invoice->invoice_number" :small="false" />
             @endcan
@@ -55,12 +58,16 @@
                 @endif
 
                 @forelse ($invoice->payments as $payment)
+                    @php($receipt = $invoice->vouchers->firstWhere('reference', $payment->receipt_number))
                     <div class="app-timeline-row">
                         <b class="z-num">{{ $payment->receipt_number }}</b>
                         <span class="z-num">{{ money($payment->amount) }}</span>
                         <span class="z-tag">{{ label($payment->payment_method) }}</span>
                         <span class="app-muted z-num">{{ $payment->payment_date->format('Y-m-d') }}</span>
                         <span class="app-muted">{{ $payment->receiver?->name }}</span>
+                        @if ($receipt)
+                            <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="{{ route('admin.vouchers.print', $receipt) }}" target="_blank" data-zad-tooltip="طباعة سند القبض"><i class="pi pi-print"></i></a>
+                        @endif
                     </div>
                 @empty
                     <x-z.empty icon="pi-money-bill" title="لم تُسجل دفعات" hint="سجّل الدفعة الأولى للفاتورة" />

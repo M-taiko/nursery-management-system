@@ -1132,3 +1132,34 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 0.75rem 1rem;
 }
+
+/* Alpine-driven panels stay hidden until Alpine has decided whether they show. */
+[x-cloak] {
+    display: none !important;
+}
+
+/* Guardian picker on the child form: an existing account or a new one typed in beside the child. */
+.app-guardian-picker {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.app-guardian-picker > .z-input {
+    flex: 1;
+    min-width: 0;
+}
+
+.app-guardian-fields {
+    margin-top: 0.75rem;
+    padding: 0.875rem;
+    border: 1px dashed var(--z-border);
+    border-radius: var(--z-radius-md);
+}
+
+@media (max-width: 640px) {
+    .app-guardian-picker {
+        align-items: stretch;
+        flex-direction: column;
+    }
+}

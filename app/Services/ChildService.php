@@ -3,12 +3,13 @@
 namespace App\Services;
 
 use App\Models\Child;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class ChildService
 {
-    public function __construct(private CompressedImage $images) {}
+    public function __construct(private CompressedImage $images, private ParentAccountService $guardians) {}
 
     public function getFilteredChildren(array $filters = [])
     {
@@ -48,7 +49,8 @@ class ChildService
         ])->findOrFail($id);
     }
 
-    public function createChild(array $data): Child
+    /** A guardian typed in beside the child gets an account first, in the same transaction as the child. */
+    public function createChild(array $data): SavedChild
     {
         if (isset($data['photo'])) {
             $data['photo'] = $this->images->store($data['photo'], 'children', 1024);
@@ -58,14 +60,18 @@ class ChildService
         unset($data['pickups']);
 
         return DB::transaction(function () use ($data, $pickups) {
-            $child = Child::create($data);
+            $guardian = $this->guardianAccount($data);
+
+            $child = Child::create(Arr::except($data, ['guardian']) + [
+                'parent_id' => $guardian?->user->id ?? $data['parent_id'] ?? null,
+            ]);
             $child->authorizedPickups()->createMany($pickups);
 
-            return $child;
+            return new SavedChild($child, $guardian);
         });
     }
 
-    public function updateChild(Child $child, array $data): Child
+    public function updateChild(Child $child, array $data): SavedChild
     {
         if (isset($data['photo'])) {
             if ($child->photo) {
@@ -74,8 +80,17 @@ class ChildService
             $data['photo'] = $this->images->store($data['photo'], 'children', 1024);
         }
 
-        $child->update($data);
-        return $child;
+        $guardian = DB::transaction(function () use ($child, $data) {
+            $guardian = $this->guardianAccount($data);
+
+            $child->update(Arr::except($data, ['guardian']) + [
+                'parent_id' => $guardian?->user->id ?? $data['parent_id'] ?? $child->parent_id,
+            ]);
+
+            return $guardian;
+        });
+
+        return new SavedChild($child, $guardian);
     }
 
     public function deleteChild(Child $child): bool
@@ -85,5 +100,15 @@ class ChildService
         }
 
         return $child->delete();
+    }
+
+    /** The guardian fields the form submits only when a new account is being typed in. */
+    private function guardianAccount(array $data): ?GuardianAccount
+    {
+        if (blank($data['guardian']['name'] ?? null)) {
+            return null;
+        }
+
+        return $this->guardians->createGuardian($data['guardian']);
     }
 }

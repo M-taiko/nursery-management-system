@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
+use App\Support\PhoneNumber;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use App\Tenancy\NurseryMembership;
@@ -28,7 +30,8 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            // An email address or a phone number, whichever the account signs in with.
+            'email' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
         ];
     }
@@ -42,7 +45,7 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        if (! Auth::attempt($this->credentials(), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -67,6 +70,30 @@ class LoginRequest extends FormRequest
 
         // One nursery: straight into it. Several: the next page asks which one.
         $this->merge(['nursery_count' => $nurseryIds->count()]);
+    }
+
+    /**
+     * The columns the typed identifier is looked up by: an email address as
+     * typed, a phone number by the one account that holds it.
+     *
+     * @return array<string, mixed>
+     */
+    private function credentials(): array
+    {
+        $identifier = $this->string('email')->trim()->lower()->value();
+        $password = $this->string('password')->value();
+
+        if (filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false) {
+            return ['email' => $identifier, 'password' => $password];
+        }
+
+        // Several accounts spelling one number is not resolved by guessing: none is offered.
+        $matches = User::withoutGlobalScopes(['tenant', 'branch'])
+            ->where('phone', 'like', '%' . substr(PhoneNumber::digits($identifier), -10))
+            ->get(['id', 'phone'])
+            ->filter(fn (User $user) => PhoneNumber::matches($user->phone, $identifier));
+
+        return ['id' => $matches->count() === 1 ? $matches->first()->id : null, 'password' => $password];
     }
 
     /**

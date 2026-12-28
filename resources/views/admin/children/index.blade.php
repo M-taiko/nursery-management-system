@@ -12,6 +12,8 @@
         @endcan
     </x-z.page-head>
 
+    @include('admin.parents._credentials')
+
     <section class="z-section">
         <div class="z-table-wrap">
             <form method="GET" class="z-list-toolbar">
