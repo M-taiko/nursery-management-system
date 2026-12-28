@@ -4,10 +4,10 @@
 
 ## المتطلبات
 
-- PHP 8.2+ (مع `pdo_sqlite` محلياً، `pdo_mysql` للإنتاج)
+- PHP 8.2+ (مع `pdo_mysql`)
 - Composer 2
 - Node 20+ و npm
-- MySQL 5.7+/8 للإنتاج (محلياً: SQLite يكفي)
+- MySQL 8 (محلياً للإنتاج على حد سواء — لا يُستخدم SQLite)
 
 ## التشغيل المحلي
 
@@ -17,13 +17,18 @@ npm install
 cp .env.example .env
 php artisan key:generate
 
-# قاعدة بيانات SQLite محلية
-touch database/database.sqlite
-php artisan migrate --seed      # بيانات تجريبية كاملة
+# قاعدة بيانات MySQL محلية (مرة واحدة)
+mysql -u root -p -e "CREATE DATABASE nursery_management_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE DATABASE nursery_management_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+# ثم في .env: DB_DATABASE=nursery_management_test (والاختبارات تستخدم nursery_management_testing)
+php artisan migrate --seed      # الروضة التجريبية + بيانات الحمل الاختبارية
 
 npm run dev                      # أو: npm run build ثم خدمة public/
 php artisan serve
 ```
+
+### بيانات الحمل الاختبارية (Bulk test data)
+
+`BulkTestDataSeeder` يضيف 8 روضات (كل واحدة 3 فروع) وبيانات تاريخية لكل جدول — حوالي 250 ألف صف — ويشتغل على `local` فقط. الحسابات كلها بكلمة مرور `password` وبالصيغة `teacher.n01.main.<id>@bulk.test`. إعادة زرعه بعد `migrate:fresh` أو بحذف الروضات التي slugها يبدأ بـ `bulk-nursery-`.
 
 ### الحسابات التجريبية (كلمة المرور: `password`)
 

@@ -55,10 +55,14 @@ class MultiNurseryAccountTest extends TestCase
     private function expenseIn(Tenant $tenant, string $number): Expense
     {
         $branch = $tenant->branches()->create(['name' => 'Main', 'code' => 'MAIN', 'is_active' => true]);
+        $recorder = User::create([
+            'name' => 'Recorder ' . $number, 'email' => 'recorder-' . $number . '@x.test', 'password' => 'password',
+            'email_verified_at' => now(), 'tenant_id' => $tenant->id, 'branch_id' => $branch->id,
+        ]);
 
         return app(TenantContext::class)->runFor($tenant, $branch, fn () => Expense::create([
             'number' => $number, 'category' => 'supplies', 'amount' => 100, 'expense_date' => '2026-12-08',
-            'paid_to' => 'Store', 'payment_method' => 'cash', 'recorded_by' => 1, 'tenant_id' => $tenant->id,
+            'paid_to' => 'Store', 'payment_method' => 'cash', 'recorded_by' => $recorder->id, 'tenant_id' => $tenant->id,
         ]));
     }
 

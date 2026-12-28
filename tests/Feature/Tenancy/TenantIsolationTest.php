@@ -46,9 +46,12 @@ class TenantIsolationTest extends TestCase
 
     private function expense(Tenant $tenant, Branch $branch): Expense
     {
+        // MySQL's auto-increment does not rewind with a rolled-back test: the recorder is a real account, never "id 1".
+        $recorder = $this->staff($tenant, $branch, 'recorder@' . $tenant->slug . '.test');
+
         return app(TenantContext::class)->runFor($tenant, $branch, fn () => Expense::create([
             'number' => 'EXP-000001', 'category' => 'supplies', 'amount' => 100, 'expense_date' => '2026-12-08',
-            'paid_to' => 'Store', 'payment_method' => 'cash', 'recorded_by' => 1, 'tenant_id' => $tenant->id,
+            'paid_to' => 'Store', 'payment_method' => 'cash', 'recorded_by' => $recorder->id, 'tenant_id' => $tenant->id,
         ]));
     }
 
