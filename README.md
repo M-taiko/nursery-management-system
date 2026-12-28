@@ -28,7 +28,7 @@ php artisan serve
 
 ### بيانات الحمل الاختبارية (Bulk test data)
 
-`BulkTestDataSeeder` يضيف 8 روضات (كل واحدة 3 فروع) وبيانات تاريخية لكل جدول — حوالي 250 ألف صف — ويشتغل على `local` فقط. الحسابات كلها بكلمة مرور `password` وبالصيغة `teacher.n01.main.<id>@bulk.test`. إعادة زرعه بعد `migrate:fresh` أو بحذف الروضات التي slugها يبدأ بـ `bulk-nursery-`.
+`BulkTestDataSeeder` يضيف 8 روضات (كل واحدة 3 فروع) وبيانات تاريخية لكل جدول — حوالي 250 ألف صف — ويشتغل على `local` و`production` (مثل الروضة التجريبية) ويرفض التكرار إذا وُجدت روضاته. الحسابات كلها بكلمة مرور `password` وبالصيغة `teacher.n01.main.<id>@bulk.test`. إعادة زرعه بعد `migrate:fresh` أو بحذف الروضات التي slugها يبدأ بـ `bulk-nursery-`.
 
 ### الحسابات التجريبية (كلمة المرور: `password`)
 
@@ -56,7 +56,7 @@ php artisan serve
 
 1. `npm ci && npm run build` (أصول Vite تُرسل مع الشيفرة في `public/build`).
 2. rsync إلى `u734216585@82.29.189.151:65002` في `~/domains/rawda-alhak.masarsoft.io/public_html` — يستثني حال الخادم (`.env`, `storage/`, `vendor/`, `bootstrap/cache/`) فلا يُمسّ أبداً.
-3. على الخادم: `composer install --no-dev`، `artisan migrate --force` (**ترحيلات جمعية فقط — لا fresh/wipe/seed أبداً**)، `optimize:clear`.
+3. على الخادم: `composer install --no-dev`، `artisan migrate --force` (**ترحيلات جمعية فقط — لا fresh/wipe أبداً**؛ الـ seed يدوي فقط وعلى قاعدة فارغة: `php artisan db:seed --force`)، `optimize:clear`.
 4. Smoke tests: `/login` 200، `build/manifest.json`، `/dashboard` 302 للزوار.
 
 **المطلوب مرة واحدة:**

@@ -68,9 +68,9 @@ class BulkTestDataSeeder extends Seeder
 
     public function run(): void
     {
-        // Volume is for trying the app locally; it must never reach a shared or production database.
-        if (! app()->environment('local')) {
-            throw new \LogicException('Bulk test data seeds only on a local environment.');
+        // Same rule as the demo nursery: trial data belongs on a local or an empty production database, never on a testing one.
+        if (! app()->environment(['local', 'production'])) {
+            throw new \LogicException('Bulk test data seeds only on a local or production environment.');
         }
 
         if (Tenant::withTrashed()->where('slug', 'like', 'bulk-nursery-%')->exists()) {
