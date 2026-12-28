@@ -1,6 +1,6 @@
 {
-  "name": "نظام إدارة الحضانة",
-  "short_name": "الحضانة",
+  "name": "nursery",
+"short_name": "nursery",
   "description": "نظام متكامل لإدارة الحضانة",
   "start_url": "/dashboard",
   "display": "standalone",

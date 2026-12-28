@@ -27,7 +27,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#0f172a">
-    <title>@yield('title', 'نظام إدارة الحضانات') @hasSection('title') — {{ $tenant?->name ?? 'نظام إدارة الحضانات' }}@endif</title>
+    <title>@yield('title', config('app.name')) @hasSection('title') — {{ $tenant?->name ?? config('app.name') }}@endif</title>
 
     <link rel="manifest" href="/manifest.json">
     <link rel="apple-touch-icon" href="/images/logo.jpg">
@@ -56,7 +56,7 @@
 <header class="z-topbar">
     <a class="z-logo app-logo" href="{{ $navModel['roots'][0]['href'] }}" aria-label="{{ $tenant?->name }}">
         <img src="{{ $tenant?->logo_url ?? asset('images/logo.jpg') }}" alt="{{ $tenant?->name ?? 'الحضانة' }}" width="40" height="40">
-        <span class="app-logo-name">{{ $tenant?->name ?? 'نظام إدارة الحضانات' }}</span>
+        <span class="app-logo-name">{{ $tenant?->name ?? config('app.name') }}</span>
     </a>
 
     {{-- Open-page tabs (SLOT: server-side session list) --}}
@@ -102,7 +102,7 @@
     <div class="z-nav-drawer-header">
         <div class="z-nav-drawer-brand">
             <span class="z-logo"><img src="{{ $tenant?->logo_url ?? asset('images/logo.jpg') }}" alt="" width="40" height="40"></span>
-            <span class="z-nav-drawer-tenant">{{ $tenant?->name ?? 'نظام إدارة الحضانات' }}</span>
+            <span class="z-nav-drawer-tenant">{{ $tenant?->name ?? config('app.name') }}</span>
         </div>
         <button type="button" class="z-btn z-btn-text z-btn-rounded z-btn-icon-only" data-zad-drawer-close aria-label="إغلاق"><i class="pi pi-times"></i></button>
     </div>
@@ -112,7 +112,7 @@
     <div class="z-nav-drawer-header">
         <div class="z-nav-drawer-brand">
             <span class="z-logo"><img src="{{ $tenant?->logo_url ?? asset('images/logo.jpg') }}" alt="" width="40" height="40"></span>
-            <span class="z-nav-drawer-tenant">{{ $tenant?->name ?? 'نظام إدارة الحضانات' }}</span>
+            <span class="z-nav-drawer-tenant">{{ $tenant?->name ?? config('app.name') }}</span>
         </div>
         <button type="button" class="z-btn z-btn-text z-btn-rounded z-btn-icon-only" data-zad-sheet-close aria-label="إغلاق القائمة"><i class="pi pi-times"></i></button>
     </div>

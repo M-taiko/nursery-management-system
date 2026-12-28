@@ -31,8 +31,8 @@ env:
   SSH_HOST: 82.29.189.151
   SSH_PORT: "65002"
   SSH_USER: u734216585
-  DEPLOY_PATH: /home/u734216585/domains/altimaa.masarsoft.io/public_html
-  SITE_URL: https://altimaa.masarsoft.io
+  DEPLOY_PATH: /home/u734216585/domains/nursery.masarsoft.io/public_html
+  SITE_URL: https://nursery.masarsoft.io
 
 jobs:
   deploy:

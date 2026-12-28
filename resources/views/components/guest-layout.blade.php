@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#0f172a">
-    <title>@hasSection('title')@yield('title')@else{{ $attributes->get('title', 'تسجيل الدخول') }}@endif — نظام إدارة الحضانات</title>
+    <title>@hasSection('title')@yield('title')@else{{ $attributes->get('title', 'تسجيل الدخول') }}@endif — {{ config('app.name') }}</title>
 
     <link rel="manifest" href="/manifest.json">
     <link rel="apple-touch-icon" href="{{ asset('images/logo.jpg') }}">
@@ -35,9 +35,9 @@
     <aside class="app-auth-showcase">
         <div class="app-auth-showcase-inner">
             <div class="app-auth-showcase-brand">
-                <img src="{{ asset('images/logo.jpg') }}" alt="نظام إدارة الحضانات" width="64" height="64">
+                <img src="{{ asset('images/logo.jpg') }}" alt="{{ config('app.name') }}" width="64" height="64">
                 <div>
-                    <h1>نظام إدارة الحضانات</h1>
+                    <h1>{{ config('app.name') }}</h1>
                     <p>كل ما تحتاجه روضتك في مكان واحد — من الحضور إلى التحصيل</p>
                 </div>
             </div>
