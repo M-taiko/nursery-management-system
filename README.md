@@ -73,7 +73,7 @@ ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOcffYWnUI/MYc3Eb9aKfXe1RIePvGIMKC6CFelgdSTb
 **Monthly invoices (scheduler cron):** `fees:generate-monthly` is scheduled for 06:00 UTC on the 1st of every month and bills every active subscription of every nursery. Laravel's scheduler needs one cron entry on the host (hPanel → Cron Jobs), pointing at the deployed `artisan`:
 
 ```
-* * * * * cd ~/domains/rawda-alhak.masarsoft.io/public_html && php artisan schedule:run >> /dev/null 2>&1
+* * * * * cd /home/u734216585/domains/nursery.masarsoft.io/public_html && php artisan schedule:run >> /dev/null 2>&1
 ```
 
 A missed month can be caught up by hand with `php artisan fees:generate-monthly --month=YYYY-MM` (idempotent: children already billed are skipped). Children with no active subscription are skipped and listed in the command output and in `storage/logs/laravel.log`.
