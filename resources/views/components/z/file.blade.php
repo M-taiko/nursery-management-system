@@ -33,8 +33,8 @@
     </div>
 
     @if ($error)
-        <p class="app-field-error"><i class="pi pi-times-circle"></i>{{ $error }}</p>
+        <p class="z-field-error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ $error }}</p>
     @elseif ($hint)
-        <p class="app-field-hint">{{ $hint }}</p>
+        <p class="z-field-hint">{{ $hint }}</p>
     @endif
 </div>

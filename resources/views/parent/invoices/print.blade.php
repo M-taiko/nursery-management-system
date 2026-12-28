@@ -10,7 +10,7 @@
                 <h2 style="margin:0">{{ tenant()?->name ?? 'الحضانة' }}</h2>
                 <p class="app-muted" style="margin:.25rem 0 0">
                     {{ $invoice->child->branch?->name }} ·
-                    @if (tenant()?->phone)<span class="z-num" dir="ltr">{{ tenant()->phone }}</span> · @endif
+                    @if (tenant()?->phone)<span class="z-num" class="z-ltr-text" dir="ltr">{{ tenant()->phone }}</span> · @endif
                     {{ tenant()?->address }}
                 </p>
             </div>
@@ -26,11 +26,11 @@
                     <tr><th colspan="2">{{ __('بيانات الفاتورة') }}</th></tr>
                 </thead>
                 <tbody>
-                    <tr><td>{{ __('الطفل') }}</td><td>{{ $invoice->child->name }} — {{ $invoice->child->stage?->name }}</td></tr>
-                    <tr><td>{{ __('ولي الأمر') }}</td><td>{{ $invoice->child->parent?->name }}</td></tr>
-                    <tr><td>{{ __('تاريخ الاستحقاق') }}</td><td class="z-num">{{ $invoice->due_date->format('Y-m-d') }}</td></tr>
-                    @if ($invoice->period)<tr><td>{{ __('الفترة') }}</td><td class="z-num">{{ $invoice->period }}</td></tr>@endif
-                    <tr><td>{{ __('الحالة') }}</td><td>{{ label($invoice->status) }}</td></tr>
+                    <tr><td><div class="z-cell">{{ __('الطفل') }}</div></td><td><div class="z-cell">{{ $invoice->child->name }} — {{ $invoice->child->stage?->name }}</div></td></tr>
+                    <tr><td><div class="z-cell">{{ __('ولي الأمر') }}</div></td><td><div class="z-cell">{{ $invoice->child->parent?->name }}</div></td></tr>
+                    <tr><td><div class="z-cell">{{ __('تاريخ الاستحقاق') }}</div></td><td class="z-num"><div class="z-cell">{{ $invoice->due_date->format('Y-m-d') }}</div></td></tr>
+                    @if ($invoice->period)<tr><td><div class="z-cell">{{ __('الفترة') }}</div></td><td class="z-num"><div class="z-cell">{{ $invoice->period }}</div></td></tr>@endif
+                    <tr><td><div class="z-cell">{{ __('الحالة') }}</div></td><td><div class="z-cell">{{ label($invoice->status) }}</div></td></tr>
                 </tbody>
             </table>
         </div>
@@ -47,19 +47,19 @@
                 <tbody>
                     @forelse ($invoice->lines as $line)
                         <tr>
-                            <td>{{ $line->label }}</td>
-                            <td class="is-num z-num">{{ $line->quantity }}</td>
-                            <td class="is-num z-num">{{ money($line->amount) }}</td>
+                            <td><div class="z-cell">{{ $line->label }}</div></td>
+                            <td class="is-num z-num"><div class="z-cell">{{ $line->quantity }}</div></td>
+                            <td class="is-num z-num"><div class="z-cell">{{ money($line->amount) }}</div></td>
                         </tr>
                     @empty
-                        <tr><td>{{ $invoice->feePlan?->name ?? 'اشتراك' }}</td><td class="is-num z-num">1</td><td class="is-num z-num">{{ money($invoice->total) }}</td></tr>
+                        <tr><td><div class="z-cell">{{ $invoice->feePlan?->name ?? 'اشتراك' }}</div></td><td class="is-num z-num"><div class="z-cell">1</div></td><td class="is-num z-num"><div class="z-cell">{{ money($invoice->total) }}</div></td></tr>
                     @endforelse
                     @if ((float) $invoice->discount != 0)
-                        <tr><td>{{ __('الخصم') }}</td><td class="is-num z-num">1</td><td class="is-num z-num">{{ money($invoice->discount) }}</td></tr>
+                        <tr><td><div class="z-cell">{{ __('الخصم') }}</div></td><td class="is-num z-num"><div class="z-cell">1</div></td><td class="is-num z-num"><div class="z-cell">{{ money($invoice->discount) }}</div></td></tr>
                     @endif
-                    <tr><td colspan="2"><b>{{ __('الإجمالي المستحق') }}</b></td><td class="is-num z-num"><b>{{ money($invoice->total) }}</b></td></tr>
-                    <tr><td colspan="2">{{ __('المحصّل حتى الآن') }}</td><td class="is-num z-num">{{ money($invoice->paid_amount) }}</td></tr>
-                    <tr><td colspan="2">{{ __('المتبقي') }}</td><td class="is-num z-num"><b>{{ money($invoice->remaining_amount) }}</b></td></tr>
+                    <tr><td colspan="2"><div class="z-cell"><b>{{ __('الإجمالي المستحق') }}</b></div></td><td class="is-num z-num"><div class="z-cell"><b>{{ money($invoice->total) }}</b></div></td></tr>
+                    <tr><td colspan="2"><div class="z-cell">{{ __('المحصّل حتى الآن') }}</div></td><td class="is-num z-num"><div class="z-cell">{{ money($invoice->paid_amount) }}</div></td></tr>
+                    <tr><td colspan="2"><div class="z-cell">{{ __('المتبقي') }}</div></td><td class="is-num z-num"><div class="z-cell"><b>{{ money($invoice->remaining_amount) }}</b></div></td></tr>
                 </tbody>
             </table>
         </div>
@@ -71,10 +71,10 @@
                     <tbody>
                         @foreach ($invoice->payments as $payment)
                             <tr>
-                                <td class="z-num">{{ $payment->receipt_number }}</td>
-                                <td class="is-num z-num">{{ money($payment->amount) }}</td>
-                                <td>{{ label($payment->payment_method) }}</td>
-                                <td class="z-num">{{ $payment->payment_date->format('Y-m-d') }}</td>
+                                <td class="z-num"><div class="z-cell">{{ $payment->receipt_number }}</div></td>
+                                <td class="is-num z-num"><div class="z-cell">{{ money($payment->amount) }}</div></td>
+                                <td><div class="z-cell">{{ label($payment->payment_method) }}</div></td>
+                                <td class="z-num"><div class="z-cell">{{ $payment->payment_date->format('Y-m-d') }}</div></td>
                             </tr>
                         @endforeach
                     </tbody>

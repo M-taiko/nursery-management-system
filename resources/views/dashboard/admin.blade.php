@@ -75,24 +75,26 @@
                 @if ($data['recent_payments']->isEmpty())
                     <x-z.empty icon="pi-money-bill" title="لا مدفوعات بعد" />
                 @else
-                    <div class="z-table-scroll">
+                    <div class="z-table-wrap">
                         <table class="z-table">
                             <tbody>
                                 @foreach ($data['recent_payments'] as $payment)
                                     <tr>
                                         <td>
-                                            <a class="app-row-link" href="{{ route('admin.fees.show', $payment->feeInvoice) }}">
-                                                <div class="app-person-cell">
-                                                    <span class="app-avatar-sm">{{ $payment->feeInvoice->child?->initials }}</span>
-                                                    <div>
-                                                        <span>{{ $payment->feeInvoice->child?->name }}</span>
-                                                        <small class="app-muted z-num">{{ $payment->payment_date->format('Y-m-d') }} · {{ label($payment->payment_method) }}</small>
+                                            <div class="z-cell">
+                                                <a class="app-row-link" href="{{ route('admin.fees.show', $payment->feeInvoice) }}">
+                                                    <div class="app-person-cell">
+                                                        <span class="app-avatar-sm">{{ $payment->feeInvoice->child?->initials }}</span>
+                                                        <div>
+                                                            <span>{{ $payment->feeInvoice->child?->name }}</span>
+                                                            <small class="app-muted z-num">{{ $payment->payment_date->format('Y-m-d') }} · {{ label($payment->payment_method) }}</small>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            </a>
+                                                </a>
+                                            </div>
                                         </td>
-                                        <td class="is-num z-num" style="color:var(--z-good-text);font-weight:700">{{ money($payment->amount) }}</td>
-                                        <td class="app-row-go"><i class="pi pi-arrow-left"></i></td>
+                                        <td class="is-num z-num" style="color:var(--z-good-text);font-weight:700"><div class="z-cell">{{ money($payment->amount) }}</div></td>
+                                        <td class="app-row-go"><div class="z-cell"><i class="pi pi-arrow-left"></i></div></td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -128,38 +130,38 @@
             @if ($data['recent_evaluations']->isEmpty())
                 <x-z.empty icon="pi-star" title="لا تقييمات بعد" />
             @else
-                <div class="z-table-scroll">
-                    <table class="z-table">
-                        <thead>
+                                <table class="z-table">
+                    <thead>
+                        <tr>
+                            <th>{{ __('الطفل') }}</th>
+                            <th>{{ __('المادة') }}</th>
+                            <th>{{ __('التقييم') }}</th>
+                            <th>{{ __('التاريخ') }}</th>
+                            <th>{{ __('المعلم') }}</th>
+                            <th class="app-row-go"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($data['recent_evaluations'] as $evaluation)
                             <tr>
-                                <th>{{ __('الطفل') }}</th>
-                                <th>{{ __('المادة') }}</th>
-                                <th>{{ __('التقييم') }}</th>
-                                <th>{{ __('التاريخ') }}</th>
-                                <th>{{ __('المعلم') }}</th>
-                                <th class="app-row-go"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($data['recent_evaluations'] as $evaluation)
-                                <tr>
-                                    <td>
+                                <td>
+                                    <div class="z-cell">
                                         @if ($evaluation->child)
                                             <a class="app-row-link" href="{{ route('admin.children.show', $evaluation->child) }}">{{ $evaluation->child->name }}</a>
                                         @else
                                             —
                                         @endif
-                                    </td>
-                                    <td>{{ $evaluation->subject?->name ?? '—' }}</td>
-                                    <td><x-z.status :value="$evaluation->understanding_level" /></td>
-                                    <td class="z-num">{{ $evaluation->evaluation_date->format('Y-m-d') }}</td>
-                                    <td>{{ $evaluation->teacher?->name }}</td>
-                                    <td class="app-row-go"><i class="pi pi-arrow-left"></i></td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                                    </div>
+                                </td>
+                                <td><div class="z-cell">{{ $evaluation->subject?->name ?? '—' }}</div></td>
+                                <td><div class="z-cell"><x-z.status :value="$evaluation->understanding_level" /></div></td>
+                                <td class="z-num"><div class="z-cell">{{ $evaluation->evaluation_date->format('Y-m-d') }}</div></td>
+                                <td><div class="z-cell">{{ $evaluation->teacher?->name }}</div></td>
+                                <td class="app-row-go"><div class="z-cell"><i class="pi pi-arrow-left"></i></div></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             @endif
         </div>
     </section>

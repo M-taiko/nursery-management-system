@@ -26,6 +26,7 @@
         name="{{ $name }}"
         @required($required)
         {{ $attributes->class(['z-input' => true, 'z-input-fluid' => true, 'is-invalid' => $error]) }}
+        aria-invalid="{{ $error ? 'true' : 'false' }}"
     >
         @if ($placeholder)
             <option value="" @if ($old === null || $old === '') selected @endif>{{ $placeholder }}</option>
@@ -39,8 +40,8 @@
     </select>
     @if ($icon)</div>@endif
     @if ($error && isset($errors))
-        <p class="app-field-error"><i class="pi pi-times-circle"></i>{{ $errors->first($name) }}</p>
+        <p class="z-field-error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ $errors->first($name) }}</p>
     @elseif ($hint)
-        <p class="app-field-hint">{{ $hint }}</p>
+        <p class="z-field-hint">{{ $hint }}</p>
     @endif
 </div>

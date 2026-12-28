@@ -11,16 +11,22 @@
 
     <section class="z-section">
         <div class="z-table-wrap">
-            <form method="GET" class="z-toolbar">
-                <select class="z-input z-input-sm" name="classroom_id" aria-label="الفصل">
-                    <option value="">{{ __('كل فصولي') }}</option>
-                    @foreach ($classrooms as $classroom)
-                        <option value="{{ $classroom->id }}" @selected((string) $classroom->id === request('classroom_id'))>{{ $classroom->name }}</option>
-                    @endforeach
-                </select>
-                <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-filter"></i><span>تصفية</span></button>
-                <span class="z-spacer"></span>
-                <span class="z-badge">{{ $photos->total() }}</span>
+            <form method="GET" class="z-list-toolbar">
+                <div class="z-list-toolbar-filters">
+                    <label class="z-list-toolbar-field">
+                        <span class="z-list-toolbar-label">الفصل</span>
+                            <select class="z-input z-input-sm z-list-toolbar-control" name="classroom_id" aria-label="الفصل">
+                                <option value="">{{ __('كل فصولي') }}</option>
+                                @foreach ($classrooms as $classroom)
+                                    <option value="{{ $classroom->id }}" @selected((string) $classroom->id === request('classroom_id'))>{{ $classroom->name }}</option>
+                                @endforeach
+                            </select>
+                    </label>
+                </div>
+                <div class="z-list-toolbar-end">
+                    <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-filter"></i><span>تصفية</span></button>
+                    <span class="z-badge">{{ $photos->total() }}</span>
+                </div>
             </form>
 
             @if ($photos->isEmpty())

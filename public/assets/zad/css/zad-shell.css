@@ -34,6 +34,8 @@
   line-height: var(--z-heading-leading);
   color: inherit;
 }
+/* A heading with no space to break on (a long code, a URL) folds rather than running past its box. */
+.zad :is(h1, h2, h3, .z-dialog-title) { overflow-wrap: break-word; }
 .zad h1 { font-size: var(--z-h1); }
 .zad h2 { font-size: var(--z-h2); }
 .zad h3 { font-size: var(--z-h3); }
@@ -70,6 +72,10 @@
   display: block;
   max-width: 100%;
 }
+/* Icons that point along the line of reading point the other way in Arabic. Kept at a low
+   specificity, so a rule that moves one of these icons on purpose still wins. */
+[dir="rtl"] :is(.pi-sign-in, .pi-angle-left, .pi-angle-right, .pi-arrow-left, .pi-arrow-right),
+:where(.zad)[dir="rtl"] :is(.pi-sign-in, .pi-angle-left, .pi-angle-right, .pi-arrow-left, .pi-arrow-right) { transform: scaleX(-1); }
 .zad :where(button, a, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--z-focus-ring);
   outline-offset: 2px;
@@ -87,6 +93,11 @@
 }
 .zad .z-num {
   font-variant-numeric: tabular-nums;
+}
+/* Figures keep their own reading (the currency after the amount, the sign before it) wherever a
+   sentence drops them. `plaintext` picks the direction from the content, as `dir="auto"` does. */
+.zad .z-num:not(td, th) {
+  unicode-bidi: plaintext;
 }
 /* Zad's scrollbars: a 14px grab area that draws a 6px thumb. */
 .zad {
@@ -195,7 +206,10 @@
   transition: background-color var(--z-dur);
 }
 .zad .z-tabs > li > a {
-  padding-right: 1.375rem;
+  /* The trailing room is padding at the inline end, in both directions, and it stays on hover:
+     dropping it there (the rule the kit had) slid every tab after the one under the pointer. */
+  padding-right: 0;
+  padding-inline-end: 1.375rem;
   font-size: 1.25rem;
   font-weight: 400;
   white-space: nowrap;
@@ -219,12 +233,14 @@
   transition: opacity var(--z-dur), background-color var(--z-dur);
 }
 .zad .z-tab-close .pi { font-size: 0.75rem; }
+.zad .z-tab-close:focus-visible { opacity: 1; }
 @media (hover: hover) {
   .zad .z-tabs > li:hover { background-color: var(--z-bar-hover); }
-  .zad .z-tabs > li:hover > a { padding-right: 0; }
   .zad .z-tabs > li:hover .z-tab-close { opacity: 0.7; }
   .zad .z-tab-close:hover { opacity: 1; background-color: var(--z-bar-hover); }
 }
+/* No page kept yet: the strip takes no room, so the bar's controls stay where they are. */
+.zad .z-topbar .z-tabs:empty { display: none; }
 
 /* Search trigger (.topbar-search): one of the bar's controls, on a quiet filled surface */
 .zad .z-search-host {
@@ -237,7 +253,10 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  /* The label stays on one line: once open-page tabs take room the button is shrunk to this floor,
+     and without it the label folds onto two lines inside the bar. The tab strip is what gives way. */
   min-width: 14rem;
+  white-space: nowrap;
   min-height: 3.14rem;
   padding: 0 0.625rem 0 0.875rem;
   border: 0;
@@ -275,6 +294,8 @@
   flex-direction: row;
   align-items: center;
   gap: 0.5rem;
+  /* The cluster hugs the end edge; with no search box before it, nothing else pushes it there. */
+  margin-inline-start: auto;
 }
 .zad .z-bar-items > li { display: flex; align-items: center; }
 .zad .z-btn-bar,
@@ -518,8 +539,26 @@
   border-radius: 50%;
   background-color: var(--z-yellow-500);
 }
+/* A separator and the crumb after it move as one unit inside the pill: a trail that wraps never
+   leaves a chevron dangling at the end of a line. Each step holds `i.z-crumb-sep` + `.z-crumb`. */
+.zad .z-crumb-step {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
 @media (max-width: 40rem) {
-  .zad .z-crumb-pill .z-crumb:first-child:not(:last-child) .z-crumb-label { display: none; }
+  /* Pinned half a rem above the scrollport's edge, as the kit does with its wider margin. */
+  .zad .z-crumbs { top: -0.5rem; }
+  .zad .z-crumb { padding-inline: 0.625rem; }
+  /* A first crumb known by its icon keeps its name for screen readers and shows the icon alone. */
+  .zad .z-crumb-step:first-child:not(:last-child) > .z-crumb:has(> .pi) > .z-crumb-label,
+  .zad .z-crumb-pill .z-crumb:first-child:not(:last-child) .z-crumb-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   .zad .z-crumb.is-current .z-crumb-label { max-inline-size: 11rem; }
 }
 
@@ -541,10 +580,19 @@
   .zad .z-nav-column,
   .zad .z-dock,
   .zad .z-nav-flyout { display: none; }
+  /* The bar is as tall as what it wraps: with a fixed height the second row of open-page tabs
+     overlapped the page. The kit measures it and publishes the height to `--z-topbar-h`. */
+  .zad { min-height: 100dvh; }
   .zad .z-topbar {
-    height: var(--z-topbar-h);
+    height: auto;
     flex-wrap: wrap;
     padding: 1rem 1rem 0 1rem;
+  }
+  /* The wrapped tab strip scrolls sideways; at desktop type size its labels are taller than the row. */
+  .zad .z-topbar .z-tabs { padding-block: 0.25rem; }
+  .zad .z-topbar .z-tabs > li > a {
+    font-size: 1rem;
+    line-height: 1.75;
   }
   .zad .z-menu-button {
     display: flex;
@@ -583,8 +631,32 @@
     height: calc(100% - var(--z-topbar-h));
   }
   .zad .z-workspace {
-    height: calc(100vh - var(--z-topbar-h));
+    /* As tall as the screen really is under a phone's address bar. */
+    height: calc(100dvh - var(--z-topbar-h));
     border-radius: 1.5rem 30px 0 0;
     box-shadow: inset 0 0.1875rem 0.25rem rgb(0 0 0 / 10%);
   }
+  /* The page ends clear of the round menu button in the corner. */
+  .zad .z-workspace-inner { padding-block-end: calc(4.5rem + var(--z-sp-4)); }
+}
+
+/* Light theme only: on the light bar the chip's faint text does not read; it takes the primary
+   as its ground, with the contrast colour for its text. */
+.zad:not(.zad-dark) .z-search-kbd {
+  color: var(--z-primary-contrast);
+  background: var(--z-primary-800);
+}
+/* On the primary-coloured bar the tenant line is a light tint in both themes. */
+.zad:not(.zad-dark) .z-account-tenant {
+  color: #eaf4fb;
+}
+
+/* Phones: a narrower page margin and a smaller page title. */
+@media (max-width: 40rem) {
+  .zad { --z-content-pad: 1rem; --z-h1: 1.875rem; }
+}
+/* The narrowest phones: the logo and the bar's buttons still share one row. */
+@media (max-width: 22rem) {
+  .zad .z-bar-items { gap: 0; }
+  .zad .z-bar-items .z-btn-bar { min-width: 2.75rem; padding-inline: 0.5rem; }
 }

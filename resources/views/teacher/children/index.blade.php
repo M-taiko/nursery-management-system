@@ -7,33 +7,36 @@
 
     <section class="z-section">
         <div class="z-table-wrap">
-            <form method="GET" class="z-toolbar">
-                <div class="z-field">
-                    <i class="pi pi-search"></i>
-                    <input class="z-input z-input-sm" type="text" name="search" aria-label="{{ __('بحث') }}" value="{{ request('search') }}" placeholder="اسم الطفل…">
+            <form method="GET" class="z-list-toolbar">
+                <div class="z-list-toolbar-search">
+                    <div class="z-field">
+                        <i class="pi pi-search"></i>
+                        <input class="z-input z-input-sm" type="text" name="search" aria-label="{{ __('بحث') }}" value="{{ request('search') }}" placeholder="اسم الطفل…">
+                    </div>
                 </div>
-                <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-search"></i><span>بحث</span></button>
-                <span class="z-spacer"></span>
-                <span class="z-badge">{{ $children->total() }}</span>
+                <div class="z-list-toolbar-end">
+                    <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-search"></i><span>بحث</span></button>
+                    <span class="z-badge">{{ $children->total() }}</span>
+                </div>
             </form>
 
             @if ($children->isEmpty())
                 <x-z.empty icon="pi-users" title="لا أطفال" hint="لا يوجد أطفال في فصولك بعد" />
             @else
-                <div class="z-table-scroll">
-                    <table class="z-table">
-                        <thead>
+                                <table class="z-table">
+                    <thead>
+                        <tr>
+                            <th>{{ __('الطفل') }}</th>
+                            <th>{{ __('الفصل') }}</th>
+                            <th>{{ __('العمر') }}</th>
+                            <th>{{ __('حضور اليوم') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($children as $child)
                             <tr>
-                                <th>{{ __('الطفل') }}</th>
-                                <th>{{ __('الفصل') }}</th>
-                                <th>{{ __('العمر') }}</th>
-                                <th>{{ __('حضور اليوم') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($children as $child)
-                                <tr>
-                                    <td>
+                                <td>
+                                    <div class="z-cell">
                                         <div class="app-person-cell">
                                             <span class="app-avatar-sm">{{ $child->initials }}</span>
                                             <div>
@@ -41,10 +44,12 @@
                                                 <small class="app-muted">{{ $child->stage?->name }}</small>
                                             </div>
                                         </div>
-                                    </td>
-                                    <td>{{ $child->classroom?->name }}</td>
-                                    <td>{{ $child->age_label }}</td>
-                                    <td>
+                                    </div>
+                                </td>
+                                <td><div class="z-cell">{{ $child->classroom?->name }}</div></td>
+                                <td><div class="z-cell">{{ $child->age_label }}</div></td>
+                                <td>
+                                    <div class="z-cell">
                                         @if ($child->todayAttendance)
                                             @if ($child->todayAttendance->check_in_at && ! $child->todayAttendance->check_out_at)
                                                 <span class="z-tag z-tag-good"><i class="pi pi-check-circle"></i>داخل الروضة</span>
@@ -56,12 +61,12 @@
                                         @else
                                             <span class="z-tag"><i class="pi pi-question-circle"></i>لم يُسجل</span>
                                         @endif
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
                 {{ $children->links() }}
             @endif
         </div>

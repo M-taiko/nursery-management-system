@@ -24,21 +24,34 @@
                 </div>
             </div>
 
-            <dl class="app-kv" style="margin-top:1rem">
-                <dt>تاريخ الميلاد</dt><dd class="z-num">{{ $child->birth_date->format('Y-m-d') }}</dd>
-                <dt>الجنس</dt><dd>{{ label($child->gender) }}</dd>
-                <dt>تاريخ الالتحاق</dt><dd class="z-num">{{ $child->enrollment_date->format('Y-m-d') }}</dd>
-                <dt>الفرع</dt><dd>{{ $child->branch?->name ?? '—' }}</dd>
-                <dt>ولي الأمر</dt><dd>{{ $child->parent->name }} — <span class="z-num" dir="ltr">{{ $child->parent->phone ?? '—' }}</span></dd>
-                <dt>جهة الطوارئ</dt><dd>{{ $child->emergency_contact ?? '—' }} @if ($child->emergency_phone)<span class="z-num" dir="ltr">({{ $child->emergency_phone }})</span>@endif</dd>
-                <dt>الحساسية</dt><dd>{{ $child->allergies ?? 'لا يوجد' }}</dd>
-                <dt>ملاحظات طبية</dt><dd>{{ $child->medical_notes ?? '—' }}</dd>
-                <dt>موافقة التصوير</dt><dd>@if ($child->photo_consent)<span class="z-tag z-tag-good"><i class="pi pi-check-circle"></i>موافق</span>@else<span class="z-tag z-tag-warn"><i class="pi pi-times-circle"></i>غير موافق</span>@endif</dd>
+            {{-- The record's facts in the kit's list: record text keeps its own reading direction, codes and phone numbers stay left-to-right. --}}
+            <dl class="z-fact-list" style="margin-top:1rem">
+                <div class="z-fact"><dt class="z-fact-term">تاريخ الميلاد</dt><dd class="z-fact-value z-num">{{ $child->birth_date->format('Y-m-d') }}</dd></div>
+                <div class="z-fact"><dt class="z-fact-term">الجنس</dt><dd class="z-fact-value">{{ label($child->gender) }}</dd></div>
+                <div class="z-fact"><dt class="z-fact-term">تاريخ الالتحاق</dt><dd class="z-fact-value z-num">{{ $child->enrollment_date->format('Y-m-d') }}</dd></div>
+                <div class="z-fact"><dt class="z-fact-term">الفرع</dt><dd class="z-fact-value z-bidi-text" dir="auto">{{ $child->branch?->name ?? '—' }}</dd></div>
+                <div class="z-fact">
+                    <dt class="z-fact-term">ولي الأمر</dt>
+                    <dd class="z-fact-value"><span class="z-bidi-text" dir="auto">{{ $child->parent->name }}</span> — <span class="z-num z-ltr-text">{{ $child->parent->phone ?? '—' }}</span></dd>
+                </div>
+                <div class="z-fact">
+                    <dt class="z-fact-term">جهة الطوارئ</dt>
+                    <dd class="z-fact-value"><span class="z-bidi-text" dir="auto">{{ $child->emergency_contact ?? '—' }}</span> @if ($child->emergency_phone)<span class="z-num z-ltr-text">({{ $child->emergency_phone }})</span>@endif</dd>
+                </div>
+                <div class="z-fact"><dt class="z-fact-term">الحساسية</dt><dd class="z-fact-value z-bidi-text" dir="auto">{{ $child->allergies ?? 'لا يوجد' }}</dd></div>
+                <div class="z-fact"><dt class="z-fact-term">ملاحظات طبية</dt><dd class="z-fact-value z-bidi-text" dir="auto">{{ $child->medical_notes ?? '—' }}</dd></div>
+                <div class="z-fact">
+                    <dt class="z-fact-term">موافقة التصوير</dt>
+                    <dd class="z-fact-value">@if ($child->photo_consent)<span class="z-tag z-tag-good"><i class="pi pi-check-circle"></i>موافق</span>@else<span class="z-tag z-tag-warn"><i class="pi pi-times-circle"></i>غير موافق</span>@endif</dd>
+                </div>
                 @if ($child->pickup_code)
-                    <dt>رمز الاستلام</dt><dd class="z-num">{{ $child->pickup_code }}</dd>
+                    <div class="z-fact"><dt class="z-fact-term">رمز الاستلام</dt><dd class="z-fact-value z-num z-ltr-text">{{ $child->pickup_code }}</dd></div>
                 @endif
                 @if ($routeAssignment)
-                    <dt>خط الباص</dt><dd>{{ $routeAssignment->busRoute->name }} · {{ $routeAssignment->stop?->name ?? '—' }} ({{ label($routeAssignment->direction) }})</dd>
+                    <div class="z-fact">
+                        <dt class="z-fact-term">خط الباص</dt>
+                        <dd class="z-fact-value"><span class="z-bidi-text" dir="auto">{{ $routeAssignment->busRoute->name }}</span> · <span class="z-bidi-text" dir="auto">{{ $routeAssignment->stop?->name ?? '—' }}</span> ({{ label($routeAssignment->direction) }})</dd>
+                    </div>
                 @endif
             </dl>
         </x-z.card>
@@ -56,7 +69,7 @@
                     <div class="app-pickup-row">
                         <div>
                             <b>{{ $pickup->name }}</b>
-                            <small class="app-muted">{{ $pickup->relation }}@if ($pickup->phone) · <span class="z-num" dir="ltr">{{ $pickup->phone }}</span>@endif</small>
+                            <small class="app-muted">{{ $pickup->relation }}@if ($pickup->phone) · <span class="z-num" class="z-ltr-text" dir="ltr">{{ $pickup->phone }}</span>@endif</small>
                         </div>
                         @if ($pickup->is_active)
                             <x-z.status value="active" />
@@ -95,7 +108,7 @@
                 <div class="app-timeline-row">
                     <span class="app-timeline-time z-num">{{ $attendance->attendance_date->format('m-d') }}</span>
                     <x-z.status :value="$attendance->status" />
-                    <span class="app-muted z-num" dir="ltr">
+                    <span class="app-muted z-num" class="z-ltr-text" dir="ltr">
                         {{ $attendance->check_in_at?->format('H:i') ?? '—' }} ← {{ $attendance->check_out_at?->format('H:i') ?? '—' }}
                     </span>
                     @if ($attendance->released_to)<small class="app-muted">استلمه: {{ $attendance->released_to }}</small>@endif

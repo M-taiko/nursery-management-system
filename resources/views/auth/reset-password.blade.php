@@ -17,7 +17,7 @@
                     <i class="pi pi-envelope"></i>
                     <input class="z-input @error('email') app-input-bad @enderror" id="email" type="email" name="email" value="{{ old('email', $request->email) }}" required autofocus autocomplete="username" placeholder="you@example.com" dir="ltr">
                 </div>
-                @error('email')<small class="app-field-error">{{ $message }}</small>@enderror
+                @error('email')<small class="z-field-error">{{ $message }}</small>@enderror
             </div>
 
             <div class="app-field">
@@ -27,7 +27,7 @@
                     <input class="z-input @error('password') app-input-bad @enderror" id="password" type="password" name="password" required autocomplete="new-password" placeholder="••••••••">
                     <button type="button" class="app-password-toggle" data-toggle-password aria-label="إظهار كلمة المرور" aria-pressed="false"><i class="pi pi-eye" aria-hidden="true"></i></button>
                 </div>
-                @error('password')<small class="app-field-error">{{ $message }}</small>@enderror
+                @error('password')<small class="z-field-error">{{ $message }}</small>@enderror
             </div>
 
             <div class="app-field">

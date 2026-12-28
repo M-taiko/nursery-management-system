@@ -45,8 +45,14 @@
 .zad .z-page { display: flex; flex-direction: column; gap: var(--z-page-gap); }
 .zad .z-page > h1 { order: 0; }
 .zad .z-page-desc { color: var(--z-muted); margin-top: var(--z-sp-1-5); font-size: var(--z-text-base); line-height: var(--z-leading-base); }
-.zad .z-page-actions { display: flex; align-items: center; gap: var(--z-sp-2); margin-top: auto; flex-wrap: wrap; }
+.zad .z-page-actions {
+  display: flex; flex-wrap: wrap; gap: var(--z-sp-2); margin-top: auto;
+  /* The filters and actions beside the title are labelled fields next to plain buttons: their
+     controls line up along the bottom, whatever stands above each one. */
+  align-items: flex-end;
+}
 .zad .z-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--z-sp-4); flex-wrap: wrap; }
+.zad .z-page-head > :first-child { min-inline-size: 0; }
 
 /* Dashboard page: same as z-page, body rows are 2rem apart */
 .zad .z-dashboard { gap: 2rem; }
@@ -100,6 +106,7 @@
 
 .zad .z-kpi {
   position: relative; isolation: isolate; overflow: hidden;
+  container-type: inline-size;
   display: flex; flex-direction: column; gap: 12px;
   padding: var(--z-sp-5);
   border: 1px solid var(--z-border); border-radius: 16px;
@@ -120,8 +127,9 @@
 .zad .z-kpi-label { font-size: var(--z-text-sm); color: var(--z-surface-300); line-height: 1.5; font-weight: 500; }
 .zad .z-kpi-title { display: flex; align-items: center; gap: var(--z-sp-2); min-width: 0; }
 .zad .z-kpi-value {
-  font-size: 30px; font-weight: 700; line-height: 1.25; letter-spacing: -.025em;
-  font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: var(--z-sp-1);
+  /* Sized by the card it is in: a long amount is set smaller in a narrow card rather than running out of it. */
+  font-size: clamp(1.125rem, 11cqi, 30px); font-weight: 700; line-height: 1.25; letter-spacing: -.025em;
+  font-variant-numeric: tabular-nums; display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--z-sp-1);
 }
 .zad .z-kpi-unit { font-size: var(--z-text-base); font-weight: 500; color: var(--z-surface-400); letter-spacing: 0; }
 .zad .z-kpi-exact { font-size: var(--z-text-sm); color: var(--z-muted); line-height: 1.5; margin-top: calc(var(--z-sp-1) * -1); }
@@ -138,6 +146,9 @@
 .zad .z-kpi-delta.is-up.is-bad-when-up   { color: var(--z-bad-text); }
 .zad .z-kpi-delta.is-down.is-bad-when-up { color: var(--z-good-text); }
 .zad.zad-dark .z-kpi-label { color: var(--z-surface-300); }
+/* On a light card the label and the unit take the muted text colour: the faint surface tints do not read there. */
+.zad:not(.zad-dark) .z-kpi-label,
+.zad:not(.zad-dark) .z-kpi-unit { color: var(--z-muted); }
 
 @keyframes z-kpi-in   { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes z-dot-in   { from { opacity: 0; } to { opacity: 1; } }
@@ -154,7 +165,12 @@
   min-width: 0;
 }
 @media (min-width: 640px) { .zad .z-card { padding: var(--z-sp-6); } }
-.zad .z-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--z-sp-4); }
+.zad .z-card-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: var(--z-sp-4);
+  /* The actions move under the title once the two no longer fit side by side. */
+  flex-wrap: wrap;
+}
+.zad .z-card-head > :first-child { flex: 1 1 min(14rem, 60%); min-inline-size: 0; }
 .zad .z-card-head > h3 { font-size: 28px; line-height: 1.2; }
 .zad .z-card-hint { font-size: var(--z-text-sm); color: var(--z-muted); line-height: 1.5; margin-top: var(--z-sp-1); }
 .zad .z-link {
@@ -164,7 +180,7 @@
 }
 .zad .z-link:hover { color: var(--z-primary-300); }
 .zad .z-link > .pi { font-size: var(--z-text-xs); }
-.zad .z-card-actions { display: flex; align-items: center; gap: var(--z-sp-2); }
+.zad .z-card-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--z-sp-2); }
 .zad .z-chart { position: relative; width: 100%; }
 .zad .z-chart > svg, .zad .z-chart > canvas { display: block; width: 100%; }
 .zad .z-chart--h64 { height: 16rem; }   /* h-64  */
@@ -176,6 +192,15 @@
 @media (min-width: 1536px) { .zad .z-grid-2 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .zad .z-grid-main { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1024px) { .zad .z-grid-main { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+/* Beside the sidebar a small laptop has a tablet's width left: a chart and its side card go one under the other. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .zad .z-grid-main { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Tiles of figures: as many equal columns as hold a whole amount, whatever the page or card around them. */
+.zad .z-figure-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.25rem), 1fr)); gap: var(--z-sp-3); }
+.zad .z-figure-grid-large { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); }
+.zad .z-figure-grid > .z-card { padding: var(--z-sp-3) var(--z-sp-4); }
 
 /* ============================================================================
    6. DONUT + LEGEND
@@ -226,7 +251,8 @@
 }
 .zad .z-attention:hover { transform: translateY(-2px); border-color: var(--tone); }
 .zad .z-attention:hover .z-attention-arrow { transform: translateX(4px); color: var(--tone); }
-.zad[dir="rtl"] .z-attention:hover .z-attention-arrow { transform: translateX(-4px); }
+/* The arrow is a pointing icon, mirrored on a right-to-left page; the nudge keeps the mirroring. */
+.zad[dir="rtl"] .z-attention:hover .z-attention-arrow { transform: translateX(-4px) scaleX(-1); }
 .zad .z-attention-chip {
   flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--z-radius-lg);
   background: color-mix(in srgb, var(--tone) 16%, transparent); color: var(--tone); font-size: var(--z-text-xl);
@@ -299,3 +325,18 @@
 
 /* Dark scheme: progress tracks take the dark surfaces (light 100/200 are not flipped by the theme) */
 .zad.zad-dark .z-legend-bar, .zad.zad-dark .z-ranked-bar, .zad.zad-dark .z-kpi-meter { background: var(--z-surface-800); }
+
+/* ---- Phones ------------------------------------------------------------------ */
+/* Narrower margins and smaller headings: a phone's width is not a third of a desktop's. */
+@media (max-width: 40rem) {
+  .zad .z-section > h2,
+  .zad .z-section-title,
+  .zad .z-briefing-lead > h2 { font-size: 1.5rem; }
+  .zad .z-card-head > :first-child > h3,
+  .zad .z-card-head > h3 { font-size: 1.375rem; }
+  .zad .z-card,
+  .zad .z-kpi,
+  .zad .z-briefing,
+  .zad .z-attention { padding: var(--z-sp-4); }
+  .zad .z-figure-grid > .z-card { gap: var(--z-sp-1); }
+}

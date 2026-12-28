@@ -2,22 +2,14 @@
     $user = auth()->user();
     $nav = app(\App\Support\Nav::class);
     $navModel = $nav->model($user);
-    $crumbs = $nav->crumbs();
-    $tabs = $nav->openTabs($user);
-    $currentUrl = url()->current();
-    $currentNavRoute = $nav->currentPage()['route'] ?? request()->route()->getName();
+    // A record page names its record in the title section: that is the trail's last crumb.
+    $crumbs = $nav->crumbs(trim((string) $__env->yieldContent('title')) ?: null);
     $branches = app(\App\Tenancy\TenantContext::class)->branchesFor($user);
     $unreadNotifications = $user->unreadNotifications->take(30);
     $latestNotifications = $user->notifications->take(6);
     $tenant = tenant();
     // The owner reads every nursery's notifications in one page; everyone else reads their own.
     $allNotificationsUrl = $user->is_super_admin ? route('platform.notifications.index') : route('notifications.index');
-    $searchItems = collect($navModel['modules'])
-        ->flatMap(fn ($module) => collect($module['loose'] ?? [])->map(fn ($row) => $row + ['module' => $module['label']])
-            ->merge(collect($module['sections'] ?? [])->flatMap(fn ($section) => collect($section['items'])->map(fn ($row) => $row + ['module' => $module['label'] . ' · ' . $section['label']]))))
-        ->values()
-        ->map(fn ($row) => ['label' => $row['label'], 'module' => $row['module'], 'icon' => $row['icon'], 'href' => $row['href']])
-        ->all();
 @endphp
 
 <!DOCTYPE html>
@@ -49,7 +41,8 @@
     @vite('resources/js/app.js')
     @stack('styles')
 </head>
-<body class="zad zad-nav-primary" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
+{{-- The app starts in the rail with labels; the kit keeps a visitor's own choice from their last visit. --}}
+<body class="zad zad-nav-primary" data-zad-nav="slim-plus" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <script>
     // The kit only restores a dark preference; light is the one that has to be applied before first paint.
     if (localStorage.getItem('zad-theme') !== 'light') document.body.classList.add('zad-dark');
@@ -62,25 +55,14 @@
         <span class="app-logo-name">{{ $tenant?->name ?? config('app.name') }}</span>
     </a>
 
-    {{-- Open-page tabs (SLOT: server-side session list) --}}
-    <ul class="z-tabs">
-        @foreach ($tabs as $key => $tab)
-            <li>
-                <a href="{{ $tab['url'] }}" @class(['z-tab' => true, 'is-active' => ($tab['route'] ?? null) === $currentNavRoute]) @if (($tab['route'] ?? null) === $currentNavRoute) aria-current="page" @endif>{{ $tab['title'] }}</a>
-                <button type="button" class="z-tab-close" data-zad-tab-close data-tab-key="{{ $key }}" aria-label="إغلاق {{ $tab['title'] }}"><i class="pi pi-times"></i></button>
-            </li>
-        @endforeach
-    </ul>
+    {{-- Open-page tabs: a working set, filled by the kit as pages are kept with Ctrl+click in the sidebar --}}
+    <ul class="z-tabs"></ul>
 
-    <div class="z-search-host">
-        <button type="button" class="z-search" data-zad-popover="search">
-            <i class="pi pi-search" aria-hidden="true"></i><span class="z-search-text">ابحث في الصفحات</span><kbd class="z-search-kbd">Ctrl K</kbd>
-        </button>
-    </div>
-
+    {{-- The kit's order without the controls the app leaves out (page search, appearance, fullscreen):
+         language (the app ships Arabic only) → theme → notifications → account. The sidebar's look
+         is switched from the dock pill under the menu. --}}
     <ul class="z-bar-items">
-        <li><button type="button" class="z-btn-bar" data-zad-toggle="theme" aria-label="تبديل الوضع الليلي"><i class="pi pi-sun" data-zad-theme-icon aria-hidden="true"></i></button></li>
-        <li><button type="button" class="z-btn-bar-fullscreen" data-zad-toggle="fullscreen" aria-label="ملء الشاشة"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" fill="currentColor" aria-hidden="true"><path d="M32 32C14.3 32 0 46.3 0 64l0 96c0 17.7 14.3 32 32 32s32-14.3 32-32l0-64 64 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L32 32zM64 352c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 96c0 17.7 14.3 32 32 32l96 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-64 0 0-64zM320 32c-17.7 0-32 14.3-32 32s14.3 32 32 32l64 0 0 64c0 17.7 14.3 32 32 32s32-14.3 32-32l0-96c0-17.7-14.3-32-32-32l-96 0zM448 352c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 64-64 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l96 0c17.7 0 32-14.3 32-32l0-96z"/></svg></button></li>
+        <li><button type="button" class="z-btn-bar" data-zad-toggle="theme" aria-label="تبديل الوضع الليلي" aria-pressed="true"><i class="pi pi-sun" data-zad-theme-icon aria-hidden="true"></i></button></li>
         <li><button type="button" class="z-btn-bar" data-zad-popover="notifications" data-zad-autofocus="false" data-zad-tooltip="الإشعارات" aria-label="الإشعارات" aria-expanded="false">
             <span class="z-bell-wrap"><i class="pi pi-bell" aria-hidden="true"></i>@if ($unreadNotifications->isNotEmpty())<span class="z-bell-badge"><span>{{ $unreadNotifications->count() }}</span></span>@endif</span>
         </button></li>
@@ -135,9 +117,18 @@
         <div class="z-workspace-inner">
             <nav class="z-crumbs" aria-label="مسار الصفحة"><ol>
                 <li><div class="z-crumb-pill">
+                    {{-- The trail as the sidebar tells it: a section of several pages is a heading (no link),
+                         the page on screen is never a link, and each separator travels with its crumb. --}}
                     @foreach ($crumbs as $i => $crumb)
-                        @if ($i > 0)<i class="pi pi-angle-right z-crumb-sep" aria-hidden="true"></i>@endif
-                        <span @class(['z-crumb' => true, 'is-current' => $i === count($crumbs) - 1]) @if ($i === count($crumbs) - 1) aria-current="page" @endif><i class="pi {{ $crumb['icon'] }}" aria-hidden="true"></i><span class="z-crumb-label">{{ $crumb['label'] }}</span></span>
+                        @php($isLast = $i === count($crumbs) - 1)
+                        <span class="z-crumb-step">
+                            @if ($i > 0)<i class="pi pi-angle-right z-crumb-sep" aria-hidden="true"></i>@endif
+                            @if (! $isLast && $crumb['href'] !== null)
+                                <a class="z-crumb" href="{{ $crumb['href'] }}"><i class="pi {{ $crumb['icon'] }}" aria-hidden="true"></i><span class="z-crumb-label">{{ $crumb['label'] }}</span></a>
+                            @else
+                                <span @class(['z-crumb' => true, 'is-current' => $isLast]) @if ($isLast) aria-current="page" @endif><i class="pi {{ $crumb['icon'] }}" aria-hidden="true"></i><span class="z-crumb-label">{{ $crumb['label'] }}</span></span>
+                            @endif
+                        </span>
                     @endforeach
                 </div></li>
             </ol></nav>
@@ -157,10 +148,6 @@
 </main>
 
 {{-- Popovers --}}
-<div class="z-popover z-popover--bar" id="search" style="min-width:22rem" role="dialog" aria-label="بحث">
-    <div class="z-field"><i class="pi pi-search"></i><input id="app-search-input" class="z-input z-input-fluid" type="text" placeholder="ابحث في الصفحات…" aria-label="ابحث في الصفحات"></div>
-    <ul class="z-menu" id="app-search-results" style="margin-top:.5rem"></ul>
-</div>
 <div class="z-popover z-popover--bar" id="notifications" style="min-width:22rem" role="dialog" aria-label="الإشعارات">
     <div class="z-popover-head">الإشعارات<a class="z-link" href="{{ $allNotificationsUrl }}">عرض الكل</a></div>
     <ul class="z-menu">
@@ -251,25 +238,10 @@
         ZadRender.nav(root, @json($navModel));
         ZadUI.mount(root);
 
-        // Ctrl-K page search over the nav model.
-        const items = @json($searchItems);
-        const input = document.getElementById('app-search-input');
-        const results = document.getElementById('app-search-results');
-
-        const render = (term) => {
-            const found = items
-                .filter((item) => !term || item.label.includes(term) || (item.module || '').includes(term))
-                .slice(0, 12);
-
-            results.innerHTML = found.length === 0
-                ? '<li><span class="z-menu-item"><i class="pi pi-inbox"></i>لا توجد نتائج</span></li>'
-                : found.map((item) =>
-                    `<li><a class="z-menu-item" href="${item.href}"><i class="pi ${item.icon}"></i>${item.label}<span class="z-menu-end">${item.module}</span></a></li>`
-                ).join('');
-        };
-
-        input.addEventListener('input', () => render(input.value.trim()));
-        render('');
+        window.mountAppShell(root, {
+            navModel: @json($navModel),
+            starUrl: @json(route('nav.star')),
+        });
     });
 </script>
 @stack('scripts')

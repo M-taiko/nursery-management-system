@@ -11,41 +11,41 @@
 
     <section class="z-section">
         <div class="z-table-wrap">
-            <div class="z-table-scroll">
-                <table class="z-table">
-                    <thead>
+                        <table class="z-table">
+                <thead>
+                    <tr>
+                        <th>{{ __('الباقة') }}</th>
+                        <th>{{ __('المرحلة') }}</th>
+                        <th>{{ __('الدورية') }}</th>
+                        <th>{{ __('اليوم') }}</th>
+                        <th class="is-num">{{ __('المبلغ') }}</th>
+                        <th>{{ __('الحالة') }}</th>
+                        <th class="is-actions"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($feePlans as $plan)
                         <tr>
-                            <th>{{ __('الباقة') }}</th>
-                            <th>{{ __('المرحلة') }}</th>
-                            <th>{{ __('الدورية') }}</th>
-                            <th>{{ __('اليوم') }}</th>
-                            <th class="is-num">{{ __('المبلغ') }}</th>
-                            <th>{{ __('الحالة') }}</th>
-                            <th class="is-actions"></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($feePlans as $plan)
-                            <tr>
-                                <td><b>{{ $plan->name }}</b></td>
-                                <td>{{ $plan->stage?->name ?? 'كل المراحل' }}</td>
-                                <td><span class="z-tag">{{ label($plan->frequency) }}</span></td>
-                                <td><span class="z-tag">{{ label($plan->attendance_type) }}</span></td>
-                                <td class="is-num z-num">{{ money($plan->amount) }}</td>
-                                <td><x-z.status :value="$plan->is_active ? 'active' : 'inactive'" /></td>
-                                <td class="is-actions">
+                            <td><div class="z-cell"><b>{{ $plan->name }}</b></div></td>
+                            <td><div class="z-cell">{{ $plan->stage?->name ?? 'كل المراحل' }}</div></td>
+                            <td><div class="z-cell"><span class="z-tag">{{ label($plan->frequency) }}</span></div></td>
+                            <td><div class="z-cell"><span class="z-tag">{{ label($plan->attendance_type) }}</span></div></td>
+                            <td class="is-num z-num"><div class="z-cell">{{ money($plan->amount) }}</div></td>
+                            <td><div class="z-cell"><x-z.status :value="$plan->is_active ? 'active' : 'inactive'" /></div></td>
+                            <td class="is-actions">
+                                <div class="z-cell">
                                     <button type="button" class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" data-zad-dialog-open="dlg-plan-{{ $plan->id }}" data-zad-tooltip="تعديل"><i class="pi pi-pencil"></i></button>
                                     @can('manage plans')
                                         <x-z.delete :action="route('admin.fee-plans.destroy', $plan)" :name="'الباقة ' . $plan->name" />
                                     @endcan
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="7"><x-z.empty icon="pi-wallet" title="لا باقات" hint="أضف أول باقة اشتراك" /></td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="7"><div class="z-cell"><x-z.empty icon="pi-wallet" title="لا باقات" hint="أضف أول باقة اشتراك" /></div></td></tr>
+                    @endforelse
+                </tbody>
+            </table>
             {{ $feePlans->links() }}
         </div>
     </section>

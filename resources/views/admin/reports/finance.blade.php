@@ -5,10 +5,20 @@
 @section('content')
     <x-z.page-head title="التقرير المالي" desc="الإيرادات والمصروفات وصافي النتيجة">
         <x-slot:actions>
-            <form method="GET" class="z-toolbar" style="margin:0">
-                <input class="z-input z-input-sm" type="date" name="from" value="{{ $from }}" aria-label="من">
-                <input class="z-input z-input-sm" type="date" name="to" value="{{ $to }}" aria-label="إلى">
-                <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-filter"></i><span>تحديث</span></button>
+            <form method="GET" class="z-list-toolbar">
+                <div class="z-list-toolbar-filters">
+                    <label class="z-list-toolbar-field">
+                        <span class="z-list-toolbar-label">من</span>
+                            <input class="z-input z-input-sm z-list-toolbar-control z-list-toolbar-control-date" type="date" name="from" value="{{ $from }}" aria-label="من">
+                    </label>
+                    <label class="z-list-toolbar-field">
+                        <span class="z-list-toolbar-label">إلى</span>
+                            <input class="z-input z-input-sm z-list-toolbar-control z-list-toolbar-control-date" type="date" name="to" value="{{ $to }}" aria-label="إلى">
+                    </label>
+                </div>
+                <div class="z-list-toolbar-end">
+                    <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-filter"></i><span>تحديث</span></button>
+                </div>
             </form>
         </x-slot:actions>
     </x-z.page-head>

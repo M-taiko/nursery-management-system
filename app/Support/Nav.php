@@ -3,18 +3,24 @@
 namespace App\Support;
 
 use App\Models\User;
-use App\Tenancy\TenantContext;use Illuminate\Support\Str;
+use App\Tenancy\TenantContext;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Builds the Zad navigation model (modules → sections → pages) for the
- * current user's role, marks the active row and derives the breadcrumb.
+ * Builds the Zad navigation model for the current user's role: Home, the starred
+ * pages, each section of one page as a plain link, then the sections that unfold.
+ * Marks the active row and derives the breadcrumb.
  *
  * Every item defaults to matching its own route plus sibling routes under
  * the same name prefix, so show/create pages keep the list row highlighted.
  */
 class Nav
 {
+    /** Session key: the hrefs of the pages the account starred for Quick access. */
+    private const STARRED = 'nav_stars';
+
     public function __construct(private TenantContext $context) {}
 
     private ?array $resolved = null;
@@ -26,77 +32,166 @@ class Nav
     /** Full ZadRender nav model for the current user. */
     public function model(User $user): array
     {
-        $quick = match (true) {
-            $user->hasAnyRole(['Admin', 'Accountant', 'Manager']) => [
-                ['label' => 'الحضور اليوم', 'icon' => 'pi-verified', 'route' => 'admin.attendance.index'],
-                ['label' => 'الفواتير', 'icon' => 'pi-receipt', 'route' => 'admin.fees.index'],
-                ['label' => 'المصروفات', 'icon' => 'pi-money-bill', 'route' => 'admin.expenses.index'],
-            ],
-            $user->hasAnyRole(['Teacher', 'Supervisor', 'Nurse']) => [
-                ['label' => 'الحضور اليوم', 'icon' => 'pi-verified', 'route' => 'teacher.attendance.index'],
-                ['label' => 'الرعاية اليومية', 'icon' => 'pi-apple', 'route' => 'teacher.care.index'],
-            ],
-            default => [],
-        };
+        // Outside every nursery the dashboard itself is the platform's: the link stays the same for everyone.
+        $roots = [['label' => 'الرئيسية', 'icon' => 'pi-home', 'href' => route('dashboard'), 'active' => request()->routeIs('dashboard')]];
+        $modules = [];
+
+        foreach ($this->tree($user) as $definition) {
+            $module = $this->module($definition, $user);
+
+            if ($module === null) {
+                continue;
+            }
+
+            // A section of one page is a direct link, not a section to unfold.
+            if ($module['sections'] === [] && count($module['loose']) === 1) {
+                $page = $module['loose'][0];
+                $roots[] = ['label' => $page['label'], 'icon' => $page['icon'], 'href' => $page['href'], 'active' => $page['active']];
+                continue;
+            }
+
+            $modules[] = $module;
+        }
+
+        $starred = $this->starred($user);
 
         return [
-            'roots' => [
-                // Outside every nursery the dashboard itself is the platform's: the link stays the same for everyone.
-                ['label' => 'الرئيسية', 'icon' => 'pi-home', 'href' => route('dashboard'), 'active' => request()->routeIs('dashboard')],
+            'labels' => [
+                'star' => 'تثبيت {label} في الوصول السريع',
+                'unstar' => 'إزالة {label} من الوصول السريع',
             ],
-            'quick' => $quick === [] ? null : ['label' => 'وصول سريع', 'items' => $this->rows($quick, $user)],
-            // The owner's notifications sit with the other platform pages, not under a personal module.
-            'modules' => array_values(array_filter(array_map(
-                fn (array $module) => $this->module($module, $user),
-                $user->is_super_admin ? $this->modulesFor($user) : array_merge($this->modulesFor($user), [$this->accountModule()])
-            ))),
+            'roots' => $roots,
+            'quick' => [
+                'label' => 'وصول سريع',
+                'icon' => 'pi-star-fill',
+                // Open while it holds the page on screen, so the lit row is never hidden.
+                'open' => collect($starred)->contains(fn (array $row) => $row['active']),
+                'empty' => 'اضغط النجمة بجانب أي صفحة لتثبيتها هنا.',
+                'items' => $starred,
+            ],
+            'modules' => $modules,
         ];
     }
 
-    /**
-     * The open-page tabs the account may still open. Tabs outlive the page they
-     * were opened from: after a nursery switch, or a change of role, one that
-     * would now be refused is dropped instead of sitting dead in the bar.
-     *
-     * @return array<int, array{title: string, url: string, route: string}>
-     */
-    public function openTabs(User $user): array
+    /** The role's modules with the account's own pages. The owner's notifications sit with the other platform pages, not under a personal module. @return array<int, array> */
+    private function tree(User $user): array
     {
-        $outside = $user->is_super_admin && ! $this->context->isActive();
-
-        return array_values(array_filter(session('zad_tabs', []), function (array $tab) use ($user, $outside) {
-            $routeName = $tab['route'] ?? null;
-
-            if ($routeName === null || Route::getRoutes()->getByName($routeName) === null || ! $this->mayVisit($user, $routeName)) {
-                return false;
-            }
-
-            // Outside every nursery the owner's nursery pages send them back to the platform.
-            return ! ($outside && str_starts_with($routeName, 'admin.') && $routeName !== 'admin.audit.index')
-                && ! ($outside && str_starts_with($routeName, 'teacher.'));
-        }));
+        return $user->is_super_admin ? $this->modulesFor($user) : array_merge($this->modulesFor($user), [$this->accountModule()]);
     }
 
-    /** Breadcrumb trail: [icon, label] pairs ending with the current page. */
-    public function crumbs(): array
+    /**
+     * Every sidebar page the account may open, in the order the sidebar lists them.
+     * `group` names where the page sits, for the page search.
+     *
+     * @return array<int, array{label: string, icon: string, href: string, group: string, active: bool, fav: bool}>
+     */
+    public function pages(User $user): array
     {
+        $pages = [];
+
+        foreach ($this->tree($user) as $definition) {
+            $module = $this->module($definition, $user);
+
+            if ($module === null) {
+                continue;
+            }
+
+            foreach ($module['loose'] as $page) {
+                $pages[] = ['group' => ''] + $page;
+            }
+
+            foreach ($module['sections'] as $section) {
+                foreach ($section['items'] as $page) {
+                    $pages[] = ['group' => $module['label'] . ' · ' . $section['label']] + $page;
+                }
+            }
+        }
+
+        return $pages;
+    }
+
+    /**
+     * The pages starred for Quick access, in the order the sidebar lists them.
+     * Until the account chooses its own, each role starts with the pages it opens most.
+     *
+     * @return array<int, array{label: string, icon: string, href: string, fav: true, active: bool}>
+     */
+    public function starred(User $user): array
+    {
+        return array_values(array_map(
+            fn (array $page) => ['label' => $page['label'], 'icon' => $page['icon'], 'href' => $page['href'], 'fav' => true, 'active' => $page['active']],
+            array_filter($this->pages($user), fn (array $page) => $page['fav']),
+        ));
+    }
+
+    /** Stars or unstars a sidebar page for Quick access. A page the account may not open is refused. */
+    public function setStarred(User $user, string $href, bool $on): void
+    {
+        if (! in_array($href, array_column($this->pages($user), 'href'), true)) {
+            throw ValidationException::withMessages(['href' => __('validation.exists', ['attribute' => 'href'])]);
+        }
+
+        $hrefs = array_column($this->starred($user), 'href');
+        $hrefs = $on ? [...$hrefs, $href] : array_values(array_diff($hrefs, [$href]));
+
+        session([self::STARRED => $hrefs]);
+    }
+
+    /** The starred hrefs: the account's own choice once made, else its role's starting pages. @return string[] */
+    private function starredHrefs(User $user): array
+    {
+        $stored = session(self::STARRED);
+
+        if (is_array($stored)) {
+            return $stored;
+        }
+
+        $routes = match (true) {
+            $user->hasAnyRole(['Admin', 'Accountant', 'Manager']) => ['admin.attendance.index', 'admin.fees.index', 'admin.expenses.index'],
+            $user->hasAnyRole(['Teacher', 'Supervisor', 'Nurse']) => ['teacher.attendance.index', 'teacher.care.index'],
+            default => [],
+        };
+
+        return array_values(array_map(fn (string $route) => route($route), array_filter($routes, fn (string $route) => $this->mayVisit($user, $route))));
+    }
+
+    /**
+     * The trail as the sidebar tells it: the page's section, then the pages above
+     * the record, then the record. A section of several pages is only a heading
+     * there, so it is not a link; the page on screen is never a link.
+     *
+     * @param  string|null  $recordLabel  what the record page calls the record on screen
+     * @return array<int, array{icon: string, label: string, href: ?string}>
+     */
+    public function crumbs(?string $recordLabel = null): array
+    {
+        $user = auth()->user();
         $page = $this->currentPage();
 
-        if ($page === null) {
+        if ($page === null || $user === null) {
             $utility = [
-                'notifications.index' => ['icon' => 'pi-bell', 'label' => 'الإشعارات'],
                 'platform.notifications.index' => ['icon' => 'pi-bell', 'label' => 'إشعارات المنصة'],
                 'admin.audit.index' => ['icon' => 'pi-history', 'label' => 'سجل التغييرات'],
                 'profile.edit' => ['icon' => 'pi-user', 'label' => 'حسابي'],
             ][request()->route()?->getName() ?? ''] ?? ['icon' => 'pi-chart-pie', 'label' => 'لوحة التحكم'];
 
-            return [$utility];
+            return [['href' => null] + $utility];
         }
 
-        return [
-            ['icon' => $page['module']['icon'], 'label' => $page['module']['label']],
-            ['icon' => $page['item']['icon'], 'label' => $page['item']['label']],
-        ];
+        $module = $this->module($page['module'], $user) ?? ['loose' => [], 'sections' => []];
+        $isRootSection = $module['sections'] === [] && count($module['loose']) === 1;
+        $onPage = request()->route()?->getName() === $page['route'];
+        $item = ['icon' => $page['item']['icon'], 'label' => $page['item']['label']];
+
+        $trail = $isRootSection ? [] : [['href' => null, 'icon' => $page['module']['icon'], 'label' => $page['module']['label']]];
+
+        if ($onPage) {
+            $trail[] = ['href' => null] + $item;
+
+            return $trail;
+        }
+
+        return [...$trail, ['href' => route($page['route'])] + $item, ['href' => null, 'icon' => 'pi-file', 'label' => $recordLabel ?: 'التفاصيل']];
     }
 
     /**
@@ -145,43 +240,52 @@ class Nav
 
     private function module(array $module, User $user): ?array
     {
+        $starred = $this->starredHrefs($user);
+        $loose = $this->rows($module['loose'] ?? [], $user, $starred);
         $sections = [];
 
         foreach ($module['sections'] ?? [] as $section) {
-            $items = $this->rows($section['items'], $user);
+            $items = $this->rows($section['items'], $user, $starred);
 
             if ($items === []) {
+                continue;
+            }
+
+            // A section holding one page is a direct link: a heading that unfolds onto a single row goes nowhere.
+            if (count($items) === 1) {
+                $loose = [...$loose, ...$items];
                 continue;
             }
 
             $sections[] = ['label' => $section['label'], 'items' => $items];
         }
 
-        $loose = $this->rows($module['loose'] ?? [], $user);
-
         if ($sections === [] && $loose === []) {
             return null;
         }
 
         $rowIsActive = fn (array $row): bool => $row['active'];
-        $sectionIsActive = fn (array $section): bool => collect($section['items'])->contains($rowIsActive);
-        $anyActive = collect($sections)->contains($sectionIsActive)
-            || collect($loose)->contains($rowIsActive);
+        $anyActive = collect($loose)->contains($rowIsActive)
+            || collect($sections)->contains(fn (array $section) => collect($section['items'])->contains($rowIsActive));
 
-        /* The sidebar is an accordion: only the module holding the current page
-           is rendered open, and inside it only the section holding that page. */
-        $sections = array_map(fn (array $section) => $section + ['open' => $sectionIsActive($section)], $sections);
+        /* Only the module holding the current page is rendered open, and inside it only the section holding that page. */
+        $sections = array_map(fn (array $section) => $section + [
+            'open' => collect($section['items'])->contains($rowIsActive),
+            'count' => count($section['items']),
+        ], $sections);
 
         return [
             'label' => $module['label'],
             'icon' => $module['icon'],
             'open' => $anyActive,
+            'active' => $anyActive,
             'loose' => $loose,
             'sections' => $sections,
         ];
     }
 
-    private function rows(array $items, User $user): array
+    /** @param  string[]  $starred  hrefs kept in Quick access */
+    private function rows(array $items, User $user, array $starred): array
     {
         $rows = [];
 
@@ -192,11 +296,14 @@ class Nav
                 continue;
             }
 
+            $href = route($route);
+
             $rows[] = [
                 'label' => $item['label'],
                 'icon' => $item['icon'],
-                'href' => route($route),
+                'href' => $href,
                 'active' => ($this->currentPage()['route'] ?? null) === $route,
+                'fav' => in_array($href, $starred, true),
             ];
         }
 

@@ -2,18 +2,20 @@
 
 @php
     $dialogId = 'del-dlg-' . uniqid();
+    $hasLabel = trim((string) $slot) !== '';
 @endphp
 
-<button type="button" {{ $attributes->class([$small ? 'z-btn z-btn-sm z-btn-danger' : 'z-btn z-btn-danger']) }}
+{{-- Without a label the trigger is an icon like its row siblings; the dialog names it for everyone else. --}}
+<button type="button" {{ $attributes->class(['z-btn', $small ? 'z-btn-sm' : '', 'z-btn-danger', $hasLabel ? '' : 'z-btn-rounded z-btn-icon-only']) }}
         data-zad-dialog-open="{{ $dialogId }}" data-zad-tooltip="{{ __('حذف') }}" aria-label="{{ __('حذف') }}">
     <i class="pi {{ $icon }}"></i>
-    @isset($slot){{ $slot }}@endisset
+    @if ($hasLabel)<span>{{ $slot }}</span>@endif
 </button>
 
 <div class="z-dialog-mask" id="{{ $dialogId }}">
-    <div class="z-dialog" role="dialog" aria-modal="true">
+    <div class="z-dialog" role="dialog" aria-modal="true" aria-labelledby="{{ $dialogId }}-title">
         <div class="z-dialog-head">
-            <span class="z-dialog-title">{{ __('تأكيد الحذف') }}</span>
+            <span class="z-dialog-title" id="{{ $dialogId }}-title">{{ __('تأكيد الحذف') }}</span>
             <button type="button" class="z-btn z-btn-text z-btn-rounded z-btn-icon-only" data-zad-dialog-close aria-label="{{ __('إغلاق') }}"><i class="pi pi-times"></i></button>
         </div>
         <div class="z-dialog-body">{{ __('سيتم حذف :name نهائياً. لا يمكن التراجع عن هذه الخطوة.', ['name' => $name]) }}</div>

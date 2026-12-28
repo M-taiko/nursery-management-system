@@ -30,7 +30,7 @@
             </div>
 
             <p class="app-muted" style="margin-top:1rem">
-                {{ tenant()?->name }} · {{ $child->branch?->name ?? '' }} · ولي الأمر: {{ $child->parent->name }} · <span class="z-num" dir="ltr">{{ $child->parent->phone }}</span>
+                {{ tenant()?->name }} · {{ $child->branch?->name ?? '' }} · ولي الأمر: {{ $child->parent->name }} · <span class="z-num" class="z-ltr-text" dir="ltr">{{ $child->parent->phone }}</span>
             </p>
         </div>
     </div>

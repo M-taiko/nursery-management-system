@@ -15,19 +15,29 @@
 @section('content')
     <x-z.page-head title="تقرير المهارات" desc="مستوى إتقان المهارات لكل طفل خلال الفترة">
         <x-slot:actions>
-            <form method="GET" class="z-toolbar" style="margin:0">
-                <select class="z-input z-input-sm" name="period" aria-label="الفترة">
-                    @foreach ($periods as $p)
-                        <option value="{{ $p }}" @selected($p === $period)>{{ $p }}</option>
-                    @endforeach
-                </select>
-                <select class="z-input z-input-sm" name="classroom_id" aria-label="الفصل">
-                    <option value="">{{ __('كل الفصول') }}</option>
-                    @foreach ($classrooms as $classroom)
-                        <option value="{{ $classroom->id }}" @selected((string) $classroom->id === request('classroom_id'))>{{ $classroom->name }}</option>
-                    @endforeach
-                </select>
-                <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-filter"></i><span>تحديث</span></button>
+            <form method="GET" class="z-list-toolbar">
+                <div class="z-list-toolbar-filters">
+                    <label class="z-list-toolbar-field">
+                        <span class="z-list-toolbar-label">الفترة</span>
+                            <select class="z-input z-input-sm z-list-toolbar-control" name="period" aria-label="الفترة">
+                                @foreach ($periods as $p)
+                                    <option value="{{ $p }}" @selected($p === $period)>{{ $p }}</option>
+                                @endforeach
+                            </select>
+                    </label>
+                    <label class="z-list-toolbar-field">
+                        <span class="z-list-toolbar-label">الفصل</span>
+                            <select class="z-input z-input-sm z-list-toolbar-control" name="classroom_id" aria-label="الفصل">
+                                <option value="">{{ __('كل الفصول') }}</option>
+                                @foreach ($classrooms as $classroom)
+                                    <option value="{{ $classroom->id }}" @selected((string) $classroom->id === request('classroom_id'))>{{ $classroom->name }}</option>
+                                @endforeach
+                            </select>
+                    </label>
+                </div>
+                <div class="z-list-toolbar-end">
+                    <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-filter"></i><span>تحديث</span></button>
+                </div>
             </form>
         </x-slot:actions>
     </x-z.page-head>

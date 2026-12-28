@@ -13,28 +13,28 @@
     <section class="z-section">
         <div class="z-grid-main">
             <x-z.card title="بنود الفاتورة" hint="الباقة + الخدمات الإضافية − الخصومات">
-                <div class="z-table-scroll">
+                <div class="z-table-wrap">
                     <table class="z-table">
                         <thead>
                             <tr>
                                 <th>{{ __('البند') }}</th>
-                                <th>{{ __('التفاصيل') }}</th>
+                                <th class="is-wrap">{{ __('التفاصيل') }}</th>
                                 <th class="is-num">{{ __('المبلغ') }}</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($invoice->lines as $line)
                                 <tr>
-                                    <td>{{ $line->label }}</td>
-                                    <td><small class="app-muted">{{ $line->kind ? label($line->kind) : '—' }}</small></td>
-                                    <td class="is-num z-num">{{ money($line->amount) }}</td>
+                                    <td><div class="z-cell">{{ $line->label }}</div></td>
+                                    <td class="is-wrap"><div class="z-cell"><small class="app-muted">{{ $line->kind ? label($line->kind) : '—' }}</small></div></td>
+                                    <td class="is-num z-num"><div class="z-cell">{{ money($line->amount) }}</div></td>
                                 </tr>
                             @empty
-                                <tr><td>{{ $invoice->feePlan?->name ?? 'اشتراك' }}</td><td>—</td><td class="is-num z-num">{{ money($invoice->total) }}</td></tr>
+                                <tr><td><div class="z-cell">{{ $invoice->feePlan?->name ?? 'اشتراك' }}</div></td><td class="is-wrap"><div class="z-cell">—</div></td><td class="is-num z-num"><div class="z-cell">{{ money($invoice->total) }}</div></td></tr>
                             @endforelse
                             <tr>
-                                <td colspan="2" style="text-align:start"><b>{{ __('الإجمالي') }}</b></td>
-                                <td class="is-num z-num"><b>{{ money($invoice->total) }}</b></td>
+                                <td colspan="2" style="text-align:start"><div class="z-cell"><b>{{ __('الإجمالي') }}</b></div></td>
+                                <td class="is-num z-num"><div class="z-cell"><b>{{ money($invoice->total) }}</b></div></td>
                             </tr>
                         </tbody>
                     </table>

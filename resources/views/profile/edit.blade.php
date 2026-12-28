@@ -29,7 +29,7 @@
                     <x-z.field label="رقم الهاتف" name="phone" :value="old('phone', $user->phone)" icon="pi-phone" />
                     <div>
                         <x-z.field label="المسمى الوظيفي" name="job_title_display" :value="$user->job_title" disabled />
-                        <small class="app-field-hint">يُدار من فريق العمل بواسطة الإدارة</small>
+                        <small class="z-field-hint">يُدار من فريق العمل بواسطة الإدارة</small>
                     </div>
 
                     <div class="app-form-actions app-col-span-2">

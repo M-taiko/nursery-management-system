@@ -5,5 +5,5 @@
         <input type="checkbox" name="{{ $name }}" value="1" @checked(old($name, $checked))>
     </span>
     <span class="app-field-label">{{ $label }}</span>
-    @if ($hint)<span class="app-field-hint">{{ $hint }}</span>@endif
+    @if ($hint)<span class="z-field-hint">{{ $hint }}</span>@endif
 </label>

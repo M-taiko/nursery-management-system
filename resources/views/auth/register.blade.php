@@ -15,7 +15,7 @@
                     <i class="pi pi-building"></i>
                     <input class="z-input @error('nursery_name') app-input-bad @enderror" id="nursery_name" type="text" name="nursery_name" value="{{ old('nursery_name') }}" required autofocus placeholder="روضة الأمل">
                 </div>
-                @error('nursery_name')<small class="app-field-error">{{ $message }}</small>@enderror
+                @error('nursery_name')<small class="z-field-error">{{ $message }}</small>@enderror
             </div>
 
             <div class="app-field">
@@ -24,7 +24,7 @@
                     <i class="pi pi-map-marker"></i>
                     <input class="z-input @error('branch_name') app-input-bad @enderror" id="branch_name" type="text" name="branch_name" value="{{ old('branch_name', 'الفرع الرئيسي') }}" required>
                 </div>
-                @error('branch_name')<small class="app-field-error">{{ $message }}</small>@enderror
+                @error('branch_name')<small class="z-field-error">{{ $message }}</small>@enderror
             </div>
 
             <div class="app-field">
@@ -33,7 +33,7 @@
                     <i class="pi pi-phone"></i>
                     <input class="z-input @error('phone') app-input-bad @enderror" id="phone" type="text" name="phone" value="{{ old('phone') }}" dir="ltr" placeholder="01xxxxxxxxx">
                 </div>
-                @error('phone')<small class="app-field-error">{{ $message }}</small>@enderror
+                @error('phone')<small class="z-field-error">{{ $message }}</small>@enderror
             </div>
 
             <div class="app-field">
@@ -42,16 +42,16 @@
                     <i class="pi pi-user"></i>
                     <input class="z-input @error('name') app-input-bad @enderror" id="name" type="text" name="name" value="{{ old('name') }}" required autocomplete="name">
                 </div>
-                @error('name')<small class="app-field-error">{{ $message }}</small>@enderror
+                @error('name')<small class="z-field-error">{{ $message }}</small>@enderror
             </div>
 
             <div class="app-field">
                 <label class="app-field-label" for="email">البريد الإلكتروني <b class="app-req">*</b></label>
                 <div class="z-field">
                     <i class="pi pi-envelope"></i>
-                    <input class="z-input @error('email') app-input-bad @enderror" id="email" type="email" name="email" value="{{ old('email') }}" required autocomplete="email" placeholder="you@example.com" dir="ltr">
+                    <input class="z-input @error('email') app-input-bad @enderror" id="email" type="email" name="email" value="{{ old('email') }}" required autocomplete="email" placeholder="you@example.com" class="z-ltr-text" dir="ltr">
                 </div>
-                @error('email')<small class="app-field-error">{{ $message }}</small>@enderror
+                @error('email')<small class="z-field-error">{{ $message }}</small>@enderror
             </div>
 
             <div class="app-form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:0.875rem">
@@ -72,7 +72,7 @@
                     </div>
                 </div>
             </div>
-            @error('password')<small class="app-field-error">{{ $message }}</small>@enderror
+            @error('password')<small class="z-field-error">{{ $message }}</small>@enderror
 
             <button type="submit" class="z-btn app-btn-block" style="margin-top:0.5rem">
                 <i class="pi pi-sparkles"></i><span>إنشاء الروضة والبدء</span>

@@ -5,14 +5,21 @@
 @section('content')
     <x-z.page-head title="صور أبنائي" desc="لحظاتهم اليومية داخل الروضة">
         <x-slot:actions>
-            <form method="GET" class="z-toolbar" style="margin:0">
-                <select class="z-input z-input-sm" name="child" aria-label="الطفل">
-                    <option value="">{{ __('كل الأبناء') }}</option>
-                    @foreach ($children as $child)
-                        <option value="{{ $child->id }}" @selected((string) $child->id === request('child'))>{{ $child->name }}</option>
-                    @endforeach
-                </select>
-                <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-filter"></i><span>عرض</span></button>
+            <form method="GET" class="z-list-toolbar">
+                <div class="z-list-toolbar-filters">
+                    <label class="z-list-toolbar-field">
+                        <span class="z-list-toolbar-label">الطفل</span>
+                            <select class="z-input z-input-sm z-list-toolbar-control" name="child" aria-label="الطفل">
+                                <option value="">{{ __('كل الأبناء') }}</option>
+                                @foreach ($children as $child)
+                                    <option value="{{ $child->id }}" @selected((string) $child->id === request('child'))>{{ $child->name }}</option>
+                                @endforeach
+                            </select>
+                    </label>
+                </div>
+                <div class="z-list-toolbar-end">
+                    <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-filter"></i><span>عرض</span></button>
+                </div>
             </form>
         </x-slot:actions>
     </x-z.page-head>

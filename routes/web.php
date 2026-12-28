@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\CareController;
 use App\Http\Controllers\Admin\ChildController;
+use App\Http\Controllers\Admin\ChildImportController;
 use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\FeeController;
 use App\Http\Controllers\Admin\FeeItemController;
@@ -43,9 +44,9 @@ use App\Http\Controllers\Teacher\EvaluationController;
 use App\Http\Controllers\Teacher\PhotoController;
 use App\Http\Controllers\Utility\BranchSwitchController;
 use App\Http\Controllers\Utility\LocaleController;
+use App\Http\Controllers\Utility\NavStarController;
 use App\Http\Controllers\Utility\NurserySwitchController;
 use App\Http\Controllers\Utility\StoredMediaController;
-use App\Http\Controllers\Utility\TabController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redirect()->route('login'));
@@ -111,14 +112,17 @@ Route::middleware(['auth', 'verified', 'route-permission'])->group(function () {
     Route::post('/branch', BranchSwitchController::class)->name('branch.switch');
     Route::get('/nursery/select', [NurserySwitchController::class, 'select'])->name('nursery.select');
     Route::post('/nursery/switch', [NurserySwitchController::class, 'switch'])->name('nursery.switch');
-    Route::post('/tabs/{key}/close', [TabController::class, 'close'])->name('tabs.close');
+    Route::post('/nav/star', NavStarController::class)->name('nav.star');
 
     // ========================================
     // Admin area
     // ========================================
     Route::prefix('admin')->name('admin.')->group(function () {
 
-        // Children
+        // Children. The import pages sit above the resource: "children/import" must not read as a child id.
+        Route::get('children/import', [ChildImportController::class, 'create'])->name('children.import');
+        Route::get('children/import/template', [ChildImportController::class, 'template'])->name('children.import.template');
+        Route::post('children/import', [ChildImportController::class, 'store'])->name('children.import.store');
         Route::resource('children', ChildController::class);
         Route::post('children/{child}/pickups', [PickupController::class, 'store'])->name('children.pickups.store');
         Route::delete('pickups/{pickup}', [PickupController::class, 'destroy'])->name('pickups.destroy');

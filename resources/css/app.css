@@ -22,20 +22,6 @@
     object-fit: cover;
 }
 
-/* --- RTL topbar tabs -------------------------------------------------------
-   The kit tucks the label against the close button on hover by zeroing the
-   label's right padding — written for LTR, where the button sits on the
-   right. Mirrored, that shrinks the tab's outer edge and slides the button
-   away from under the pointer, so the hover collapse moves to the left. */
-.zad[dir="rtl"] .z-tabs > li > a {
-    padding-right: 0;
-    padding-left: 1.375rem;
-}
-
-@media (hover: hover) {
-    .zad[dir="rtl"] .z-tabs > li:hover > a { padding-left: 0; }
-}
-
 /* --- Card rows that lead somewhere ----------------------------------------
    Mirrors the attention cards: the row is a link and ends with a "go"
    arrow at its inline-end. In table rows the first cell's anchor stretches
@@ -128,13 +114,6 @@
     overflow-wrap: anywhere;
 }
 
-.zad .app-toolbar-check {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: var(--z-text-sm);
-}
-
 /* Platform dashboard: attention items keep their width when there are only one or two, instead of stretching across. */
 .zad .app-attention-grid {
     grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
@@ -212,25 +191,10 @@
     cursor: pointer;
 }
 
-/* --- Small screens: one compact topbar row --------------------------------
-   The kit's mobile topbar is a single fixed-height row; the full desktop
-   set (search field, six bar buttons, open-page tabs) wraps past it and
-   paints over the page. Mobile navigation is the bottom sheet — hide the
-   desktop-only controls and collapse the rest to icons. */
+/* --- Small screens ---------------------------------------------------------
+   The kit wraps the bar and measures its height itself; mobile navigation is
+   the bottom sheet. The account folds to its avatar so the bar stays on one row. */
 @media screen and (max-width: 959.98px) {
-    .zad .z-tabs { display: none; }
-
-    /* Hide the whole li, not just its button: an empty wrapper keeps the
-       row's flex gaps alive and reads as a wide hole between the icons. */
-    .zad .z-bar-items li:has([data-zad-popover='dock-menu']),
-    .zad .z-bar-items li:has([data-zad-toggle='fullscreen']) { display: none; }
-
-    .zad .z-search-text,
-    .zad .z-search-kbd { display: none; }
-
-    /* the kit's 14rem search floor fights the icon-only form */
-    .zad .z-search { min-width: 0; }
-
     .zad .z-account-text { display: none; }
 }
 
@@ -579,19 +543,10 @@
     width: 100%;
 }
 
-.app-field-error {
-    margin: 0;
-    font-size: 0.8125rem;
-    color: var(--z-bad-text);
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-}
-
-.app-field-hint {
-    margin: 0;
-    font-size: 0.8125rem;
-    color: var(--z-muted);
+/* The field's own gap already sets the message's distance; the kit's margin would add to it. */
+.app-field > .z-field-error,
+.app-field > .z-field-hint {
+    margin-top: 0;
 }
 
 .app-field textarea {
@@ -606,8 +561,8 @@
     gap: 0.5rem;
 }
 
-.app-switch-field .app-field-hint {
-    margin: 0;
+.app-switch-field .z-field-hint {
+    margin-top: 0;
 }
 
 .app-inline-form {
@@ -660,8 +615,6 @@
 }
 
 /* --- Table cells --- */
-
-.z-table-scroll { overflow-x: auto; }
 
 .app-person-cell {
     display: flex;
@@ -766,32 +719,6 @@
     margin-top: 12px;
 }
 
-/* Light scheme: the kit's surface-300/400 label colours and primary-on-white text are too faint. */
-.zad:not(.zad-dark) .z-kpi-label,
-.zad:not(.zad-dark) .z-kpi-unit {
-    color: var(--z-muted);
-}
-
-.zad:not(.zad-dark) .app-avatar,
-.zad:not(.zad-dark) .app-avatar-sm,
-.zad:not(.zad-dark) .z-btn-text,
-.zad:not(.zad-dark) .z-btn-outlined {
-    color: var(--z-primary-700);
-}
-
-.zad:not(.zad-dark) .z-btn-text:not(:disabled, .is-disabled):hover,
-.zad:not(.zad-dark) .z-btn-outlined:not(:disabled, .is-disabled):hover {
-    color: var(--z-primary-800);
-}
-
-.zad:not(.zad-dark) .z-btn-outlined {
-    border-color: var(--z-primary-700);
-}
-
-.zad:not(.zad-dark) .z-btn-outlined:not(:disabled, .is-disabled):hover {
-    border-color: var(--z-primary-800);
-}
-
 /* Initials avatar: the same shape as the photo avatar, centred text instead of an image. */
 .app-avatar,
 .app-avatar-sm {
@@ -834,6 +761,90 @@
     line-height: 1.35;
     flex: 1;
     min-width: 0;
+}
+
+/* Children import page: the template's rules read as a list, and a long list of sheet errors scrolls in place.
+   Outranks the kit's bare ul reset. */
+.zad ul.app-import-rules {
+    margin: 1rem 0 0;
+    padding-inline-start: 1.375rem;
+    list-style: disc;
+    display: grid;
+    gap: 0.5rem;
+    line-height: 1.6;
+}
+
+.zad ul.app-import-rules li::marker {
+    color: var(--z-muted);
+}
+
+/* A card stretches its content; a lone button keeps the width of its label. */
+.app-import-download {
+    align-self: flex-start;
+    margin-top: 1rem;
+}
+
+.app-import-submit {
+    margin-top: 1.25rem;
+}
+
+.z-card.app-import-errors {
+    margin-block-end: 1rem;
+}
+
+.app-import-errors .z-table-wrap {
+    max-height: 22rem;
+}
+
+/* Pickup people typed in while a child is created: one row per person. The card sits beside the
+   health card, so its rows follow the card's own width rather than the viewport's. */
+.app-pickups-card {
+    container-type: inline-size;
+}
+
+.app-pickup-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 1rem 1.25rem;
+    align-items: end;
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--z-border);
+}
+
+.app-pickup-fields > * {
+    /* Grid cells may shrink below their input's intrinsic width; without this one field starves the others. */
+    min-width: 0;
+}
+
+.z-card-head + .app-pickup-fields {
+    padding-top: 0;
+}
+
+.app-pickup-fields:last-of-type {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+/* The kit's icon-only button is shorter than an input; sit it on the input's bottom edge. */
+.app-pickup-fields > .app-pickup-remove {
+    align-self: end;
+    margin-bottom: 0.1875rem;
+}
+
+/* Three columns keep the remove button on a row with a field instead of alone under the row. */
+@container (max-width: 760px) {
+    .app-pickup-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Narrow: name and relation share the first line with the remove button; phone and ID take the second. */
+@container (max-width: 560px) {
+    .app-pickup-fields { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; }
+
+    /* Fields flow in order; the button claims the last cell of the first line for itself. */
+    .app-pickup-fields > .app-pickup-remove {
+        grid-column: 3;
+        grid-row: 1;
+    }
 }
 
 .app-item-checks {

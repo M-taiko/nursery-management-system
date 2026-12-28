@@ -24,47 +24,54 @@
 
     <section class="z-section">
         <div class="z-table-wrap">
-            <div class="z-toolbar">
-                <span class="z-tag"><i class="pi pi-verified"></i>{{ __('الأطفال') }}</span>
-                <span class="z-spacer"></span>
-                <span class="z-muted">{{ $children->count() }} طفل</span>
+            <div class="z-list-toolbar">
+                <div class="z-list-toolbar-filters">
+                    <span class="z-tag"><i class="pi pi-verified"></i>{{ __('الأطفال') }}</span>
+                </div>
+                <div class="z-list-toolbar-end">
+                    <span class="z-muted">{{ $children->count() }} طفل</span>
+                </div>
             </div>
 
-            <div class="z-table-scroll">
-                <table class="z-table">
-                    <thead>
+            <table class="z-table">
+                <thead>
+                    <tr>
+                        <th>{{ __('الطفل') }}</th>
+                        <th>{{ __('الفصل') }}</th>
+                        <th>{{ __('الحالة') }}</th>
+                        <th class="is-num">{{ __('الحضور') }}</th>
+                        <th class="is-num">{{ __('الانصراف') }}</th>
+                        <th>{{ __('استلمه') }}</th>
+                        <th class="is-actions">{{ __('إجراء') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($children as $child)
+                        @php($attendance = $child->todayAttendance)
                         <tr>
-                            <th>{{ __('الطفل') }}</th>
-                            <th>{{ __('الفصل') }}</th>
-                            <th>{{ __('الحالة') }}</th>
-                            <th class="is-num">{{ __('الحضور') }}</th>
-                            <th class="is-num">{{ __('الانصراف') }}</th>
-                            <th>{{ __('استلمه') }}</th>
-                            <th class="is-actions">{{ __('إجراء') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($children as $child)
-                            @php($attendance = $child->todayAttendance)
-                            <tr>
-                                <td>
+                            <td>
+                                <div class="z-cell">
                                     <div class="app-person-cell">
                                         <img class="app-avatar app-avatar-sm" src="{{ $child->photo_url }}" width="32" height="32" alt="{{ $child->name }}">
                                         <a class="z-link" href="{{ route('admin.children.show', $child) }}">{{ $child->name }}</a>
                                     </div>
-                                </td>
-                                <td>{{ $child->classroom->name }}</td>
-                                <td>
+                                </div>
+                            </td>
+                            <td><div class="z-cell">{{ $child->classroom->name }}</div></td>
+                            <td>
+                                <div class="z-cell">
                                     @if ($attendance)
                                         <x-z.status :value="$attendance->status" />
                                     @else
                                         <span class="z-tag z-tag-warn"><i class="pi pi-clock"></i>لم يُسجل</span>
                                     @endif
-                                </td>
-                                <td class="is-num z-num" dir="ltr">{{ $attendance?->check_in_at?->format('H:i') ?? '—' }}</td>
-                                <td class="is-num z-num" dir="ltr">{{ $attendance?->check_out_at?->format('H:i') ?? '—' }}</td>
-                                <td>{{ $attendance?->released_to ?? '—' }}</td>
-                                <td class="is-actions">
+                                </div>
+                            </td>
+                            <td class="is-num z-num" class="z-ltr-text" dir="ltr"><div class="z-cell">{{ $attendance?->check_in_at?->format('H:i') ?? '—' }}</div></td>
+                            <td class="is-num z-num" class="z-ltr-text" dir="ltr"><div class="z-cell">{{ $attendance?->check_out_at?->format('H:i') ?? '—' }}</div></td>
+                            <td><div class="z-cell">{{ $attendance?->released_to ?? '—' }}</div></td>
+                            <td class="is-actions">
+                                <div class="z-cell">
                                     @if ($attendance === null || $attendance->check_in_at === null)
                                         <form method="POST" action="{{ route('admin.attendance.check-in') }}" class="app-inline-form">
                                             @csrf
@@ -103,12 +110,12 @@
                                             <button type="submit" class="z-btn z-btn-sm z-btn-text" data-zad-tooltip="تصحيح إلى حضور" aria-label="تصحيح إلى حضور"><i class="pi pi-check-circle"></i></button>
                                         </form>
                                     @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
         </div>
     </section>
 @endsection

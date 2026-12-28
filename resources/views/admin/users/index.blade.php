@@ -13,42 +13,50 @@
 
     <section class="z-section">
         <div class="z-table-wrap">
-            <form method="GET" class="z-toolbar">
-                <div class="z-field">
-                    <i class="pi pi-search"></i>
-                    <input class="z-input z-input-sm" type="text" name="search" aria-label="{{ __('بحث') }}" value="{{ request('search') }}" placeholder="الاسم أو البريد…">
+            <form method="GET" class="z-list-toolbar">
+                <div class="z-list-toolbar-search">
+                    <div class="z-field">
+                        <i class="pi pi-search"></i>
+                        <input class="z-input z-input-sm" type="text" name="search" aria-label="{{ __('بحث') }}" value="{{ request('search') }}" placeholder="الاسم أو البريد…">
+                    </div>
                 </div>
-                <select class="z-input z-input-sm" name="role" aria-label="الدور">
-                    <option value="">{{ __('كل الأدوار') }}</option>
-                    @foreach ($roles as $role)
-                        <option value="{{ $role }}" @selected(request('role') === $role)>{{ __($role) }}</option>
-                    @endforeach
-                </select>
-                <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-filter"></i><span>تصفية</span></button>
-                <span class="z-spacer"></span>
-                <span class="z-badge">{{ $staff->total() }}</span>
+                <div class="z-list-toolbar-filters">
+                    <label class="z-list-toolbar-field">
+                        <span class="z-list-toolbar-label">الدور</span>
+                            <select class="z-input z-input-sm z-list-toolbar-control" name="role" aria-label="الدور">
+                                <option value="">{{ __('كل الأدوار') }}</option>
+                                @foreach ($roles as $role)
+                                    <option value="{{ $role }}" @selected(request('role') === $role)>{{ __($role) }}</option>
+                                @endforeach
+                            </select>
+                    </label>
+                </div>
+                <div class="z-list-toolbar-end">
+                    <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-filter"></i><span>تصفية</span></button>
+                    <span class="z-badge">{{ $staff->total() }}</span>
+                </div>
             </form>
 
             @if ($staff->isEmpty())
                 <x-z.empty icon="pi-users" title="لا موظفين" hint="أضف أول موظف لفريق العمل" />
             @else
-                <div class="z-table-scroll">
-                    <table class="z-table">
-                        <thead>
+                                <table class="z-table">
+                    <thead>
+                        <tr>
+                            <th>{{ __('الموظف') }}</th>
+                            <th>{{ __('الدور') }}</th>
+                            <th>{{ __('الفرع') }}</th>
+                            <th>{{ __('المسمى الوظيفي') }}</th>
+                            <th class="is-num">{{ __('الراتب الأساسي') }}</th>
+                            <th>{{ __('الحالة') }}</th>
+                            <th class="is-actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($staff as $member)
                             <tr>
-                                <th>{{ __('الموظف') }}</th>
-                                <th>{{ __('الدور') }}</th>
-                                <th>{{ __('الفرع') }}</th>
-                                <th>{{ __('المسمى الوظيفي') }}</th>
-                                <th class="is-num">{{ __('الراتب الأساسي') }}</th>
-                                <th>{{ __('الحالة') }}</th>
-                                <th class="is-actions"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($staff as $member)
-                                <tr>
-                                    <td>
+                                <td>
+                                    <div class="z-cell">
                                         <div class="app-person-cell">
                                             <span class="app-avatar-sm">{{ $member->initials }}</span>
                                             <div>
@@ -56,19 +64,23 @@
                                                 <small class="app-muted">{{ $member->email }}</small>
                                             </div>
                                         </div>
-                                    </td>
-                                    <td><span class="z-tag z-tag-info">{{ __($member->roles->first()?->name ?? '—') }}</span></td>
-                                    <td>{{ $member->branch?->name ?? tenant()?->name }}</td>
-                                    <td>{{ $member->job_title ?? '—' }}</td>
-                                    <td class="is-num z-num">{{ $member->base_salary !== null ? money($member->base_salary) : '—' }}</td>
-                                    <td>
+                                    </div>
+                                </td>
+                                <td><div class="z-cell"><span class="z-tag z-tag-info">{{ __($member->roles->first()?->name ?? '—') }}</span></div></td>
+                                <td><div class="z-cell">{{ $member->branch?->name ?? tenant()?->name }}</div></td>
+                                <td><div class="z-cell">{{ $member->job_title ?? '—' }}</div></td>
+                                <td class="is-num z-num"><div class="z-cell">{{ $member->base_salary !== null ? money($member->base_salary) : '—' }}</div></td>
+                                <td>
+                                    <div class="z-cell">
                                         @if ($member->is_active)
                                             <span class="z-tag z-tag-good"><i class="pi pi-check-circle"></i>نشط</span>
                                         @else
                                             <span class="z-tag z-tag-bad"><i class="pi pi-ban"></i>موقوف</span>
                                         @endif
-                                    </td>
-                                    <td class="is-actions">
+                                    </div>
+                                </td>
+                                <td class="is-actions">
+                                    <div class="z-cell">
                                         @can('manage users')
                                             @if (isset($managedByPlatform[$member->id]))
                                                 {{-- An account that sits in more than one nursery is changed from the platform, never from one of them. --}}
@@ -84,12 +96,12 @@
                                                 @endif
                                             @endif
                                         @endcan
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
                 {{ $staff->links() }}
             @endif
         </div>

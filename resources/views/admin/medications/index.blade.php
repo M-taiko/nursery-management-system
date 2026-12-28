@@ -15,42 +15,49 @@
 
     <section class="z-section">
         <div class="z-table-wrap">
-            <form method="GET" class="z-toolbar">
-                <select class="z-input z-input-sm" name="child_id" aria-label="الطفل">
-                    <option value="">{{ __('كل الأطفال') }}</option>
-                    @foreach ($children as $child)
-                        <option value="{{ $child->id }}" @selected((string) $child->id === request('child_id'))>{{ $child->name }}</option>
-                    @endforeach
-                </select>
-                <label class="z-toolbar-item" style="display:flex;align-items:center;gap:6px;font-size:var(--z-text-sm)">
-                    <input type="checkbox" name="active_only" value="1" @checked(request('active_only'))> النشط فقط
-                </label>
-                <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-filter"></i><span>تصفية</span></button>
-                <span class="z-spacer"></span>
-                <span class="z-badge">{{ $medications->total() }}</span>
+            <form method="GET" class="z-list-toolbar">
+                <div class="z-list-toolbar-filters">
+                    <label class="z-list-toolbar-field">
+                        <span class="z-list-toolbar-label">الطفل</span>
+                            <select class="z-input z-input-sm z-list-toolbar-control" name="child_id" aria-label="الطفل">
+                                <option value="">{{ __('كل الأطفال') }}</option>
+                                @foreach ($children as $child)
+                                    <option value="{{ $child->id }}" @selected((string) $child->id === request('child_id'))>{{ $child->name }}</option>
+                                @endforeach
+                            </select>
+                    </label>
+                </div>
+                <div class="z-list-toolbar-end">
+                    <label class="z-check">
+                        <input type="checkbox" name="active_only" value="1" @checked(request('active_only'))>
+                        <span>النشط فقط</span>
+                    </label>
+                    <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-filter"></i><span>تصفية</span></button>
+                    <span class="z-badge">{{ $medications->total() }}</span>
+                </div>
             </form>
 
             @if ($medications->isEmpty())
                 <x-z.empty icon="pi-pill" title="لا أدوية" hint="لم يُضف أي دواء بعد" />
             @else
-                <div class="z-table-scroll">
-                    <table class="z-table">
-                        <thead>
+                                <table class="z-table">
+                    <thead>
+                        <tr>
+                            <th>{{ __('الطفل') }}</th>
+                            <th>{{ __('الدواء') }}</th>
+                            <th>{{ __('الجرعة') }}</th>
+                            <th>{{ __('المواعيد') }}</th>
+                            <th>{{ __('الفترة') }}</th>
+                            <th>{{ __('الحالة') }}</th>
+                            <th>{{ __('تعليمات') }}</th>
+                            <th class="is-actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($medications as $medication)
                             <tr>
-                                <th>{{ __('الطفل') }}</th>
-                                <th>{{ __('الدواء') }}</th>
-                                <th>{{ __('الجرعة') }}</th>
-                                <th>{{ __('المواعيد') }}</th>
-                                <th>{{ __('الفترة') }}</th>
-                                <th>{{ __('الحالة') }}</th>
-                                <th>{{ __('تعليمات') }}</th>
-                                <th class="is-actions"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($medications as $medication)
-                                <tr>
-                                    <td>
+                                <td>
+                                    <div class="z-cell">
                                         <div class="app-person-cell">
                                             <span class="app-avatar-sm">{{ $medication->child?->initials }}</span>
                                             <div>
@@ -58,20 +65,24 @@
                                                 <small class="app-muted">{{ $medication->child?->classroom?->name }}</small>
                                             </div>
                                         </div>
-                                    </td>
-                                    <td>{{ $medication->name }}</td>
-                                    <td>{{ $medication->dose }}</td>
-                                    <td class="z-num">{{ $medication->times }}</td>
-                                    <td class="z-num"><span dir="ltr">{{ $medication->start_date->format('Y-m-d') }} → {{ $medication->end_date?->format('Y-m-d') ?? 'مستمر' }}</span></td>
-                                    <td>
+                                    </div>
+                                </td>
+                                <td><div class="z-cell">{{ $medication->name }}</div></td>
+                                <td><div class="z-cell">{{ $medication->dose }}</div></td>
+                                <td class="z-num"><div class="z-cell">{{ $medication->times }}</div></td>
+                                <td class="z-num"><div class="z-cell"><span class="z-ltr-text" dir="ltr">{{ $medication->start_date->format('Y-m-d') }} → {{ $medication->end_date?->format('Y-m-d') ?? 'مستمر' }}</span></div></td>
+                                <td>
+                                    <div class="z-cell">
                                         @if ($medication->is_active)
                                             <span class="z-tag z-tag-good"><i class="pi pi-check-circle"></i>نشط</span>
                                         @else
                                             <span class="z-tag"><i class="pi pi-pause-circle"></i>موقوف</span>
                                         @endif
-                                    </td>
-                                    <td><small class="app-muted">{{ $medication->instructions ? Str::limit($medication->instructions, 60) : '—' }}</small></td>
-                                    <td class="is-actions">
+                                    </div>
+                                </td>
+                                <td class="is-wrap"><div class="z-cell"><small class="app-muted">{{ $medication->instructions ? Str::limit($medication->instructions, 60) : '—' }}</small></div></td>
+                                <td class="is-actions">
+                                    <div class="z-cell">
                                         @can('manage medications')
                                             <form method="POST" action="{{ route('admin.medications.update', $medication) }}" class="app-inline-form">
                                                 @csrf
@@ -83,12 +94,12 @@
                                             </form>
                                             <x-z.delete :action="route('admin.medications.destroy', $medication)" :name="'دواء ' . $medication->name" />
                                         @endcan
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
                 {{ $medications->links() }}
             @endif
         </div>

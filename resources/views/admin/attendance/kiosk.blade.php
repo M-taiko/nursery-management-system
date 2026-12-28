@@ -28,7 +28,7 @@
                 @php($recent = \App\Models\ChildAttendance::whereDate('attendance_date', today())->with('child')->latest('updated_at')->take(12)->get())
                 @forelse ($recent as $attendance)
                     <div class="app-timeline-row">
-                        <span class="app-timeline-time z-num" dir="ltr">
+                        <span class="app-timeline-time z-num" class="z-ltr-text" dir="ltr">
                             {{ $attendance->check_out_at?->format('H:i') ?? $attendance->check_in_at?->format('H:i') ?? '—' }}
                         </span>
                         <b>{{ $attendance->child->name }}</b>

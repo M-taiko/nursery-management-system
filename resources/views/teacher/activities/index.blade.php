@@ -11,33 +11,33 @@
                 @if ($activities->isEmpty())
                     <x-z.empty icon="pi-bolt" title="لا أنشطة" hint="سجل أول نشاط من النموذج المجاور" />
                 @else
-                    <div class="z-table-scroll">
-                        <table class="z-table">
-                            <thead>
+                                        <table class="z-table">
+                        <thead>
+                            <tr>
+                                <th>{{ __('النشاط') }}</th>
+                                <th>{{ __('الفصل') }}</th>
+                                <th>{{ __('المادة') }}</th>
+                                <th>{{ __('التاريخ') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($activities as $activity)
                                 <tr>
-                                    <th>{{ __('النشاط') }}</th>
-                                    <th>{{ __('الفصل') }}</th>
-                                    <th>{{ __('المادة') }}</th>
-                                    <th>{{ __('التاريخ') }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($activities as $activity)
-                                    <tr>
-                                        <td>
+                                    <td>
+                                        <div class="z-cell">
                                             <span>{{ $activity->title }}</span>
                                             @if ($activity->description)
                                                 <small class="app-muted">{{ Str::limit($activity->description, 60) }}</small>
                                             @endif
-                                        </td>
-                                        <td>{{ $activity->classroom?->name }}</td>
-                                        <td>{{ $activity->subject?->name ?? '—' }}</td>
-                                        <td class="z-num">{{ $activity->activity_date->format('Y-m-d') }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
+                                        </div>
+                                    </td>
+                                    <td><div class="z-cell">{{ $activity->classroom?->name }}</div></td>
+                                    <td><div class="z-cell">{{ $activity->subject?->name ?? '—' }}</div></td>
+                                    <td class="z-num"><div class="z-cell">{{ $activity->activity_date->format('Y-m-d') }}</div></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                     {{ $activities->links() }}
                 @endif
             </div>

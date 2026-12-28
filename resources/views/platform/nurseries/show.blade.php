@@ -48,44 +48,50 @@
                 @if ($members->isEmpty())
                     <x-z.empty icon="pi-users" title="لا مستخدمين بعد" hint="أضف مديراً أو موظفاً ليستطيع الدخول إلى الروضة" />
                 @else
-                    <div class="z-table-scroll">
-                        <table class="z-table">
-                            <thead>
+                                        <table class="z-table">
+                        <thead>
+                            <tr>
+                                <th>{{ __('الاسم') }}</th>
+                                <th>{{ __('البريد') }}</th>
+                                <th>{{ __('الدور') }}</th>
+                                <th>{{ __('الفرع') }}</th>
+                                <th>{{ __('الحالة') }}</th>
+                                <th class="is-actions"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($members as $member)
                                 <tr>
-                                    <th>{{ __('الاسم') }}</th>
-                                    <th>{{ __('البريد') }}</th>
-                                    <th>{{ __('الدور') }}</th>
-                                    <th>{{ __('الفرع') }}</th>
-                                    <th>{{ __('الحالة') }}</th>
-                                    <th class="is-actions"></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($members as $member)
-                                    <tr>
-                                        <td>
+                                    <td>
+                                        <div class="z-cell">
                                             <div class="app-person-cell">
                                                 <span class="app-avatar-sm">{{ $member->initials }}</span>
                                                 <div>{{ $member->name }}</div>
                                             </div>
-                                        </td>
-                                        <td class="z-num">{{ $member->email }}</td>
-                                        <td>
+                                        </div>
+                                    </td>
+                                    <td class="z-num"><div class="z-cell">{{ $member->email }}</div></td>
+                                    <td>
+                                        <div class="z-cell">
                                             @if ($member->is($tenant->admin))
                                                 <span class="z-tag z-tag-primary"><i class="pi pi-shield"></i>مدير الروضة</span>
                                             @else
                                                 {{ $roleNames[$member->id] ?? 'بدون دور' }}
                                             @endif
-                                        </td>
-                                        <td>{{ $member->branch?->name ?? 'كل الفروع' }}</td>
-                                        <td>
+                                        </div>
+                                    </td>
+                                    <td><div class="z-cell">{{ $member->branch?->name ?? 'كل الفروع' }}</div></td>
+                                    <td>
+                                        <div class="z-cell">
                                             @if ($member->is_active)
                                                 <span class="z-tag z-tag-good"><i class="pi pi-check-circle"></i>نشط</span>
                                             @else
                                                 <span class="z-tag"><i class="pi pi-minus-circle"></i>موقوف</span>
                                             @endif
-                                        </td>
-                                        <td class="is-actions">
+                                        </div>
+                                    </td>
+                                    <td class="is-actions">
+                                        <div class="z-cell">
                                             @unless ($member->is($tenant->admin))
                                                 <form method="POST" action="{{ route('platform.nurseries.users.manager', [$tenant, $member->id]) }}" class="app-inline-form">
                                                     @csrf
@@ -96,12 +102,12 @@
                                             @unless ($member->is($tenant->admin))
                                                 <button type="button" class="z-btn z-btn-sm z-btn-text" data-zad-dialog-open="remove-dlg-{{ $member->id }}" data-zad-tooltip="إخراجه من الروضة" aria-label="إخراج {{ $member->name }} من الروضة"><i class="pi pi-user-minus"></i></button>
                                             @endunless
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 @endif
             </div>
         </x-z.card>

@@ -1,98 +1,25 @@
 // Application entry: Alpine for page behaviour, ZadUI (loaded statically in
-// the layout) owns the shell, kit and charts.
+// the layout) owns the shell, kit, dialogs and charts.
 
 import './bootstrap';
 import '../css/app.css';
 
 import Alpine from 'alpinejs';
 import persist from '@alpinejs/persist';
+import { mountNavStars } from './nav-stars';
 
 Alpine.plugin(persist);
 
-// Zad dialogs. The kit styles them; opening, closing, focus and the Tab loop live here.
+// The layout hands over the shell once the kit is mounted: the star beside each sidebar page
 // Delegated, so it survives every Blade re-render.
-const DIALOG_FOCUSABLE = [
-    'a[href]',
-    'button:not([disabled])',
-    'input:not([type=hidden]):not([disabled])',
-    'select:not([disabled])',
-    'textarea:not([disabled])',
-    '[tabindex]:not([tabindex="-1"])',
-].join(', ');
+window.mountAppShell = (root, { navModel, starUrl }) => {
+    let model = navModel;
+    const redraw = (next) => {
+        model = next;
+        ZadRender.nav(root, model);
+    };
 
-const dialogOpeners = new WeakMap();
-
-const closeDialog = (mask) => {
-    if (!mask || !mask.classList.contains('is-open')) return;
-    mask.classList.remove('is-open');
-    dialogOpeners.get(mask)?.focus();
-};
-
-const openDialog = (opener) => {
-    const mask = document.getElementById(opener.dataset.zadDialogOpen);
-
-    if (!mask) return;
-    mask.classList.add('is-open');
-    dialogOpeners.set(mask, opener);
-
-    // Focus lands in the dialog once it is displayed, and returns to its trigger on close.
-    setTimeout(() => {
-        const box = mask.querySelector('.z-dialog');
-        const first = mask.querySelector('[autofocus]')
-            || mask.querySelector('input:not([type=hidden]), select, textarea')
-            || mask.querySelector(DIALOG_FOCUSABLE);
-
-        if (first) {
-            first.focus();
-        } else if (box) {
-            box.setAttribute('tabindex', '-1');
-            box.focus();
-        }
-    }, 30);
-};
-
-document.addEventListener('click', (event) => {
-    const closer = event.target.closest('[data-zad-dialog-close]');
-
-    if (closer) {
-        closeDialog(closer.closest('.z-dialog-mask'));
-        return;
-    }
-
-    if (event.target.classList?.contains('z-dialog-mask')) {
-        closeDialog(event.target);
-        return;
-    }
-
-    // [data-zad-dialog-open="id"] opens the named dialog.
-    const opener = event.target.closest('[data-zad-dialog-open]');
-
-    if (opener) openDialog(opener);
-});
-
-document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-        document.querySelectorAll('.z-dialog-mask.is-open').forEach(closeDialog);
-        return;
-    }
-
-    // Tab and Shift+Tab stay inside an open dialog.
-    if (event.key !== 'Tab') return;
-    const mask = event.target.closest?.('.z-dialog-mask.is-open');
-
-    if (!mask) return;
-    const items = [...mask.querySelectorAll(DIALOG_FOCUSABLE)].filter((element) => element.offsetParent !== null);
-    const first = items[0];
-    const last = items[items.length - 1];
-
-    if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-    }
-});
+    mountNavStars(root, starUrl, () => model, redraw);};
 
 // Icon-only controls carry a Zad tooltip; screen readers need the same text
 // as the accessible name, and newly rendered rows get it too.
@@ -106,18 +33,17 @@ nameTooltipControls(document);
 
 document.addEventListener('DOMContentLoaded', () => nameTooltipControls(document));
 
-// Closing a topbar tab also drops it from the server-side tab list.
-document.addEventListener('click', (event) => {
-    const close = event.target.closest('[data-zad-tab-close]');
+// A dialog's mask must be a direct child of the root: inside a sticky, animated or scrolling
+// part of the page it is held under the menu and the top bar. Blade renders each dialog beside
+// its trigger, so on load every mask is moved up to the root.
+document.addEventListener('DOMContentLoaded', () => {
+    const root = document.querySelector('.zad');
 
-    if (close && close.dataset.tabKey) {
-        fetch(`/tabs/${close.dataset.tabKey}/close`, {
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content,
-            },
-        }).catch(() => {});
-    }
+    document.querySelectorAll('.z-dialog-mask').forEach((mask) => {
+        if (mask.parentElement !== root) {
+            root.append(mask);
+        }
+    });
 });
 
 // Teacher pickers: choosing a classroom in the form reloads the page with that classroom's children.
@@ -142,6 +68,55 @@ document.addEventListener('change', (event) => {
     output.textContent = files.length > 0
         ? files.map((file) => file.name).join('، ')
         : (input.multiple ? 'لم تُختر ملفات' : 'لم يُختر ملف');
+});
+
+// Pickup people on the new-child form: a row is cloned from the template and numbered after the
+// last row already on the page. Rows the user removed leave gaps, and the server keys each row
+// by that number, so the typed form comes back unchanged after a failed submit.
+const nextPickupIndex = (card) => {
+    const indices = [...card.querySelectorAll('.app-pickup-fields')]
+        .map((row) => Number(row.querySelector('[name]').getAttribute('name').match(/\[(\d+)\]/)?.[1]));
+
+    return (indices.length > 0 ? Math.max(...indices) : -1) + 1;
+};
+
+const addPickupRow = (card) => {
+    const template = card.querySelector('[data-pickup-template]');
+    const row = template.content.firstElementChild.cloneNode(true);
+
+    row.querySelectorAll('[name], [id], [for]').forEach((element) => {
+        ['name', 'id', 'for'].forEach((attribute) => {
+            const value = element.getAttribute(attribute);
+
+            if (value?.includes('__INDEX__')) {
+                element.setAttribute(attribute, value.replaceAll('__INDEX__', nextPickupIndex(card)));
+            }
+        });
+    });
+
+    card.insertBefore(row, template);
+    row.querySelector('input')?.focus();
+};
+
+document.addEventListener('click', (event) => {
+    const adder = event.target.closest('[data-pickup-add]');
+
+    if (adder) {
+        addPickupRow(adder.closest('[data-pickup-rows]'));
+        return;
+    }
+
+    const remover = event.target.closest('[data-pickup-remove]');
+
+    if (!remover) return;
+
+    const card = remover.closest('[data-pickup-rows]');
+    remover.closest('.app-pickup-fields').remove();
+
+    // Keyboard users lose their place once the last row is gone; hand focus to the way back in.
+    if (!card.querySelector('.app-pickup-fields')) {
+        card.querySelector('[data-pickup-add]').focus();
+    }
 });
 
 // Flash messages become Zad toasts instead of page-top banners.

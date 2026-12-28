@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Child;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class ChildService
@@ -53,7 +54,15 @@ class ChildService
             $data['photo'] = $this->images->store($data['photo'], 'children', 1024);
         }
 
-        return Child::create($data);
+        $pickups = $data['pickups'] ?? [];
+        unset($data['pickups']);
+
+        return DB::transaction(function () use ($data, $pickups) {
+            $child = Child::create($data);
+            $child->authorizedPickups()->createMany($pickups);
+
+            return $child;
+        });
     }
 
     public function updateChild(Child $child, array $data): Child

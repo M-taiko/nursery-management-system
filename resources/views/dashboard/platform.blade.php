@@ -75,24 +75,24 @@
                 </div>
             </div>
             <div class="z-table-wrap">
-                <div class="z-table-scroll">
-                    <table class="z-table">
-                        <thead>
+                                <table class="z-table">
+                    <thead>
+                        <tr>
+                            <th>{{ __('الروضة') }}</th>
+                            <th>{{ __('الحالة') }}</th>
+                            <th class="is-num">{{ __('الأطفال') }}</th>
+                            <th>{{ __('حضور اليوم') }}</th>
+                            <th class="is-num">{{ __('المتأخرات') }}</th>
+                            <th class="is-num">{{ __('الحسابات') }}</th>
+                            <th class="is-actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($data['rows'] as $row)
+                            @php($percent = $row['children'] > 0 ? (int) round($row['present'] / $row['children'] * 100) : 0)
                             <tr>
-                                <th>{{ __('الروضة') }}</th>
-                                <th>{{ __('الحالة') }}</th>
-                                <th class="is-num">{{ __('الأطفال') }}</th>
-                                <th>{{ __('حضور اليوم') }}</th>
-                                <th class="is-num">{{ __('المتأخرات') }}</th>
-                                <th class="is-num">{{ __('الحسابات') }}</th>
-                                <th class="is-actions"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($data['rows'] as $row)
-                                @php($percent = $row['children'] > 0 ? (int) round($row['present'] / $row['children'] * 100) : 0)
-                                <tr>
-                                    <td>
+                                <td>
+                                    <div class="z-cell">
                                         <a class="app-person-cell app-row-link" href="{{ route('platform.nurseries.show', $row['nursery']) }}">
                                             <x-nursery-logo class="app-avatar app-avatar-sm" :nursery="$row['nursery']" :size="32" alt="" />
                                             <div>
@@ -100,42 +100,50 @@
                                                 <small class="app-muted">{{ $row['recorded'] . ' طفلاً مُسجَّل حضوره' }}</small>
                                             </div>
                                         </a>
-                                    </td>
-                                    <td>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="z-cell">
                                         @if ($row['nursery']->is_active)
                                             <span class="z-tag z-tag-good"><i class="pi pi-check-circle"></i>نشطة</span>
                                         @else
                                             <span class="z-tag z-tag-bad"><i class="pi pi-pause-circle"></i>موقوفة</span>
                                         @endif
-                                    </td>
-                                    <td class="is-num z-num">{{ $row['children'] }}</td>
-                                    <td>
+                                    </div>
+                                </td>
+                                <td class="is-num z-num"><div class="z-cell">{{ $row['children'] }}</div></td>
+                                <td>
+                                    <div class="z-cell">
                                         <div class="app-attendance-cell">
                                             <span class="z-num">{{ $row['present'] }} <small class="app-muted">حاضر</small> · {{ $row['absent'] }} <small class="app-muted">غائب</small></span>
                                             <span class="z-ranked-bar"><i style="width:{{ $percent }}%"></i></span>
                                         </div>
-                                    </td>
-                                    <td class="is-num z-num">
+                                    </div>
+                                </td>
+                                <td class="is-num z-num">
+                                    <div class="z-cell">
                                         @if ($row['overdue'] > 0)
                                             <span class="app-overdue">{{ money($row['overdue'], $row['nursery']->currency) }}</span>
                                             <small class="app-muted">{{ $row['overdueInvoices'] }} فاتورة</small>
                                         @else
                                             <small class="app-muted">—</small>
                                         @endif
-                                    </td>
-                                    <td class="is-num z-num">{{ $row['members'] }}</td>
-                                    <td class="is-actions">
+                                    </div>
+                                </td>
+                                <td class="is-num z-num"><div class="z-cell">{{ $row['members'] }}</div></td>
+                                <td class="is-actions">
+                                    <div class="z-cell">
                                         <a class="z-btn z-btn-sm z-btn-text" href="{{ route('platform.nurseries.show', $row['nursery']) }}" data-zad-tooltip="تفاصيل الروضة" aria-label="تفاصيل {{ $row['nursery']->name }}"><i class="pi pi-eye"></i></a>
                                         <form method="POST" action="{{ route('platform.nurseries.enter', $row['nursery']) }}" class="app-inline-form">
                                             @csrf
                                             <button type="submit" class="z-btn z-btn-sm z-btn-outlined" data-zad-tooltip="الدخول والعمل داخل هذه الروضة"><i class="pi pi-sign-in"></i></button>
                                         </form>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
         </section>
 

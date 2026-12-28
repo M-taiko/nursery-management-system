@@ -22,9 +22,9 @@
                 <label class="app-field-label" for="email">البريد الإلكتروني</label>
                 <div class="z-field">
                     <i class="pi pi-envelope"></i>
-                    <input class="z-input @error('email') app-input-bad @enderror" id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username" placeholder="you@example.com" dir="ltr">
+                    <input class="z-input @error('email') app-input-bad @enderror" id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username" placeholder="you@example.com" class="z-ltr-text" dir="ltr">
                 </div>
-                @error('email')<small class="app-field-error">{{ $message }}</small>@enderror
+                @error('email')<small class="z-field-error">{{ $message }}</small>@enderror
             </div>
 
             <div class="app-field">
@@ -34,7 +34,7 @@
                     <input class="z-input @error('password') app-input-bad @enderror" id="password" type="password" name="password" required autocomplete="current-password" placeholder="••••••••">
                     <button type="button" class="app-password-toggle" data-toggle-password aria-label="إظهار كلمة المرور" aria-pressed="false"><i class="pi pi-eye" aria-hidden="true"></i></button>
                 </div>
-                @error('password')<small class="app-field-error">{{ $message }}</small>@enderror
+                @error('password')<small class="z-field-error">{{ $message }}</small>@enderror
             </div>
 
             <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap">

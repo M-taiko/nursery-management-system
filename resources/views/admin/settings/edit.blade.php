@@ -31,7 +31,7 @@
                             @endif
                         </div>
                         <x-z.file label="شعار جديد" name="logo" accept="image/png,image/jpeg,image/svg+xml,image/webp" />
-                        <small class="app-field-hint">PNG أو JPG أو SVG بحد أقصى 2 ميجابايت — يظهر في الفواتير المطبوعة والشريط العلوي</small>
+                        <small class="z-field-hint">PNG أو JPG أو SVG بحد أقصى 2 ميجابايت — يظهر في الفواتير المطبوعة والشريط العلوي</small>
                     </div>
 
                     <div class="app-form-actions app-col-span-2">

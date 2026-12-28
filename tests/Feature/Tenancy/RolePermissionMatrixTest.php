@@ -310,9 +310,10 @@ class RolePermissionMatrixTest extends TestCase
             $name = $route->getName() ?? '';
             $uri = '/' . ltrim($route->uri(), '/');
 
+            // The import form opens from the children list like a create form, and its template is a download, not a page.
             if (! in_array('GET', $route->methods(), strict: true) || str_contains($uri, '{')
                 || ! collect(['admin.', 'teacher.', 'parent.', 'platform.'])->contains(fn (string $prefix) => str_starts_with($name, $prefix))
-                || collect(['create', 'edit', 'show', 'print', 'qr-card', 'daily-report'])->contains(fn (string $suffix) => str_ends_with($name, '.' . $suffix))) {
+                || collect(['create', 'edit', 'show', 'print', 'qr-card', 'daily-report', 'import', 'template'])->contains(fn (string $suffix) => str_ends_with($name, '.' . $suffix))) {
                 continue;
             }
 
@@ -330,9 +331,7 @@ class RolePermissionMatrixTest extends TestCase
      */
     private function navRoutes(User $user): array
     {
-        $model = app(Nav::class)->model($user);
-        $rows = collect($model['modules'])
-            ->flatMap(fn (array $module) => collect($module['loose'] ?? [])->merge(collect($module['sections'] ?? [])->flatMap(fn (array $section) => $section['items'])));
+        $rows = collect(app(Nav::class)->pages($user));
         $byPath = [];
 
         foreach (Route::getRoutes() as $route) {

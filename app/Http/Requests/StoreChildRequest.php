@@ -6,6 +6,7 @@ use App\Models\Classroom;
 use App\Models\Stage;
 use App\Models\User;
 use App\Rules\InNursery;
+use App\Support\AuthorizedPickupFields;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreChildRequest extends FormRequest
@@ -13,6 +14,21 @@ class StoreChildRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user()->is_super_admin || $this->user()->can('manage children');
+    }
+
+    /**
+     * Pickup rows the user left untouched must not fail the whole form:
+     * a row with neither a name nor a relation is dropped before validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        // Keys stay as typed: the failed form is re-rendered from the original input, and an
+        // error reported under a shifted key would land beside the wrong row.
+        $pickups = collect($this->input('pickups', []))
+            ->reject(fn ($pickup) => blank($pickup['name'] ?? null) && blank($pickup['relation'] ?? null))
+            ->all();
+
+        $this->merge(['pickups' => $pickups]);
     }
 
     public function rules(): array
@@ -35,7 +51,8 @@ class StoreChildRequest extends FormRequest
             'enrollment_date'   => 'required|date',
             'status'            => 'required|in:active,inactive,graduated',
             'photo'             => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
-        ];
+            'pickups'           => 'nullable|array|max:' . AuthorizedPickupFields::MAX_PER_CHILD,
+        ] + AuthorizedPickupFields::rules('pickups.*.');
     }
 
     public function messages(): array
@@ -55,6 +72,7 @@ class StoreChildRequest extends FormRequest
             'status.required'        => 'حالة الطفل مطلوبة',
             'photo.image'            => 'الملف يجب أن يكون صورة',
             'photo.max'              => 'حجم الصورة يجب ألا يتجاوز 2 ميجابايت',
-        ];
+            'pickups.max'            => 'لا يمكن إضافة أكثر من :max أشخاص استلام دفعة واحدة',
+        ] + AuthorizedPickupFields::messages('pickups.*.');
     }
 }

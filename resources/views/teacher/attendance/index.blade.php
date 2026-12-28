@@ -19,21 +19,21 @@
             @if ($children->isEmpty())
                 <x-z.empty icon="pi-users" title="لا أطفال في فصولك" />
             @else
-                <div class="z-table-scroll">
-                    <table class="z-table">
-                        <thead>
+                                <table class="z-table">
+                    <thead>
+                        <tr>
+                            <th>{{ __('الطفل') }}</th>
+                            <th>{{ __('الحالة') }}</th>
+                            <th class="is-num">{{ __('دخول → خروج') }}</th>
+                            <th class="is-actions">{{ __('تسجيل') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($children as $child)
+                            @php($attendance = $child->todayAttendance)
                             <tr>
-                                <th>{{ __('الطفل') }}</th>
-                                <th>{{ __('الحالة') }}</th>
-                                <th class="is-num">{{ __('دخول → خروج') }}</th>
-                                <th class="is-actions">{{ __('تسجيل') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($children as $child)
-                                @php($attendance = $child->todayAttendance)
-                                <tr>
-                                    <td>
+                                <td>
+                                    <div class="z-cell">
                                         <div class="app-person-cell">
                                             <span class="app-avatar-sm">{{ $child->initials }}</span>
                                             <div>
@@ -41,8 +41,10 @@
                                                 <small class="app-muted">{{ $child->classroom?->name }}</small>
                                             </div>
                                         </div>
-                                    </td>
-                                    <td>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="z-cell">
                                         @if ($attendance)
                                             @if ($attendance->check_in_at && ! $attendance->check_out_at)
                                                 <span class="z-tag z-tag-good"><i class="pi pi-check-circle"></i>داخل الروضة</span>
@@ -54,15 +56,19 @@
                                         @else
                                             <span class="z-tag"><i class="pi pi-question-circle"></i>لم يُسجل</span>
                                         @endif
-                                    </td>
-                                    <td class="is-num z-num">
+                                    </div>
+                                </td>
+                                <td class="is-num z-num">
+                                    <div class="z-cell">
                                         @if ($attendance?->check_in_at)
-                                            <span dir="ltr">{{ $attendance->check_in_at->format('H:i') }} → {{ $attendance->check_out_at?->format('H:i') ?? '—' }}</span>
+                                            <span class="z-ltr-text" dir="ltr">{{ $attendance->check_in_at->format('H:i') }} → {{ $attendance->check_out_at?->format('H:i') ?? '—' }}</span>
                                         @else
                                             —
                                         @endif
-                                    </td>
-                                    <td class="is-actions">
+                                    </div>
+                                </td>
+                                <td class="is-actions">
+                                    <div class="z-cell">
                                         @if (! $attendance?->check_in_at)
                                             <form method="POST" action="{{ route('teacher.attendance.check-in') }}" class="app-inline-form">
                                                 @csrf
@@ -92,12 +98,12 @@
                                                 <button class="z-btn z-btn-sm z-btn-outlined" type="submit" data-zad-tooltip="تصحيح إلى حضور" aria-label="تصحيح إلى حضور"><i class="pi pi-check-circle"></i></button>
                                             </form>
                                         @endif
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             @endif
         </div>
     </section>

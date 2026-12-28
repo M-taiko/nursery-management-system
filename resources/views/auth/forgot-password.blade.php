@@ -17,9 +17,9 @@
                 <label class="app-field-label" for="email">البريد الإلكتروني <b class="app-req">*</b></label>
                 <div class="z-field">
                     <i class="pi pi-envelope"></i>
-                    <input class="z-input @error('email') app-input-bad @enderror" id="email" type="email" name="email" value="{{ old('email') }}" required autofocus placeholder="you@example.com" dir="ltr">
+                    <input class="z-input @error('email') app-input-bad @enderror" id="email" type="email" name="email" value="{{ old('email') }}" required autofocus placeholder="you@example.com" class="z-ltr-text" dir="ltr">
                 </div>
-                @error('email')<small class="app-field-error">{{ $message }}</small>@enderror
+                @error('email')<small class="z-field-error">{{ $message }}</small>@enderror
             </div>
 
             <button type="submit" class="z-btn app-btn-block" style="margin-top:8px">

@@ -29,36 +29,36 @@
                 @if ($route->stops->isEmpty())
                     <x-z.empty icon="pi-map-marker" title="لا محطات" hint="أضف أول محطة من النموذج المجاور" />
                 @else
-                    <div class="z-table-scroll">
-                        <table class="z-table">
-                            <thead>
+                                        <table class="z-table">
+                        <thead>
+                            <tr>
+                                <th class="is-num">#</th>
+                                <th>{{ __('المحطة') }}</th>
+                                <th>{{ __('المنطقة') }}</th>
+                                <th>{{ __('وقت الصباح') }}</th>
+                                <th>{{ __('وقت المساء') }}</th>
+                                <th class="is-num">{{ __('ركاب المحطة') }}</th>
+                                <th class="is-actions"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($route->stops as $stop)
                                 <tr>
-                                    <th class="is-num">#</th>
-                                    <th>{{ __('المحطة') }}</th>
-                                    <th>{{ __('المنطقة') }}</th>
-                                    <th>{{ __('وقت الصباح') }}</th>
-                                    <th>{{ __('وقت المساء') }}</th>
-                                    <th class="is-num">{{ __('ركاب المحطة') }}</th>
-                                    <th class="is-actions"></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($route->stops as $stop)
-                                    <tr>
-                                        <td class="is-num z-num">{{ $stop->stop_order }}</td>
-                                        <td>{{ $stop->name }}</td>
-                                        <td>{{ $stop->area ?? '—' }}</td>
-                                        <td class="z-num">{{ $stop->morning_time?->format('H:i') ?? '—' }}</td>
-                                        <td class="z-num">{{ $stop->evening_time?->format('H:i') ?? '—' }}</td>
-                                        <td class="is-num z-num">{{ $stop->assignments_count }}</td>
-                                        <td class="is-actions">
+                                    <td class="is-num z-num"><div class="z-cell">{{ $stop->stop_order }}</div></td>
+                                    <td><div class="z-cell">{{ $stop->name }}</div></td>
+                                    <td><div class="z-cell">{{ $stop->area ?? '—' }}</div></td>
+                                    <td class="z-num"><div class="z-cell">{{ $stop->morning_time?->format('H:i') ?? '—' }}</div></td>
+                                    <td class="z-num"><div class="z-cell">{{ $stop->evening_time?->format('H:i') ?? '—' }}</div></td>
+                                    <td class="is-num z-num"><div class="z-cell">{{ $stop->assignments_count }}</div></td>
+                                    <td class="is-actions">
+                                        <div class="z-cell">
                                             <x-z.delete :action="route('admin.routes.stops.destroy', $stop)" :name="'محطة ' . $stop->name" />
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 @endif
             </div>
 
@@ -84,28 +84,26 @@
             @if ($route->assignments->isEmpty())
                 <x-z.empty icon="pi-users" title="لا ركاب" hint="اسند الأطفال للخط من صفحة الطفل" />
             @else
-                <div class="z-table-scroll">
-                    <table class="z-table">
-                        <thead>
+                                <table class="z-table">
+                    <thead>
+                        <tr>
+                            <th>{{ __('الطفل') }}</th>
+                            <th>{{ __('الفصل') }}</th>
+                            <th>{{ __('المحطة') }}</th>
+                            <th>{{ __('الاتجاه') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($route->assignments as $assignment)
                             <tr>
-                                <th>{{ __('الطفل') }}</th>
-                                <th>{{ __('الفصل') }}</th>
-                                <th>{{ __('المحطة') }}</th>
-                                <th>{{ __('الاتجاه') }}</th>
+                                <td><div class="z-cell"><a class="z-link" href="{{ route('admin.children.show', $assignment->child) }}">{{ $assignment->child?->name }}</a></div></td>
+                                <td><div class="z-cell">{{ $assignment->child?->classroom?->name ?? '—' }}</div></td>
+                                <td><div class="z-cell">{{ $assignment->stop?->name ?? '—' }}</div></td>
+                                <td><div class="z-cell"><span class="z-tag z-tag-info">{{ label($assignment->direction) }}</span></div></td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($route->assignments as $assignment)
-                                <tr>
-                                    <td><a class="z-link" href="{{ route('admin.children.show', $assignment->child) }}">{{ $assignment->child?->name }}</a></td>
-                                    <td>{{ $assignment->child?->classroom?->name ?? '—' }}</td>
-                                    <td>{{ $assignment->stop?->name ?? '—' }}</td>
-                                    <td><span class="z-tag z-tag-info">{{ label($assignment->direction) }}</span></td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                        @endforeach
+                    </tbody>
+                </table>
             @endif
         </div>
     </section>

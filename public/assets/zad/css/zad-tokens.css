@@ -120,7 +120,8 @@
   --z-border: var(--z-surface-200);                 /* content.border.color */
   --z-text: var(--z-surface-700);                   /* text.color */
   --z-text-hover: var(--z-surface-800);
-  --z-muted: var(--z-surface-500);                  /* text.mutedColor */
+  /* One step darker than Zad's surface-500: on a light surface that grey falls under WCAG AA (4.5:1). */
+  --z-muted: #526075;
   --z-muted-hover: var(--z-surface-600);
   --z-mask: rgba(0, 0, 0, 0.4);
 
@@ -167,6 +168,9 @@
   --z-field-disabled-text: var(--z-surface-400);
 
   --z-scrollbar-thumb: var(--z-surface-500);
+
+  /* The light grey glare on a dark card: the placeholder takes the card's own surface instead. */
+  --z-skeleton-bg: color-mix(in srgb, var(--z-surface-700) 65%, transparent);
 }
 
 /* ===========================================================================
@@ -185,10 +189,13 @@
   --z-primary-900: #0c4a6e;
   --z-primary-950: #082f49;
 
-  --z-primary: var(--z-primary-500);                /* primary.color */
+  /* Light theme reads one step darker than Zad's 500: as text on a light surface (a link, a
+     label, an active tab) the sky blue falls under WCAG AA (4.5:1). An app that keeps its own
+     brand re-points these three; the relationship (fill, then one step darker per state) stays. */
+  --z-primary: var(--z-primary-700);                /* primary.color */
   --z-primary-contrast: #ffffff;                    /* primary.contrastColor */
-  --z-primary-hover: var(--z-primary-600);
-  --z-primary-active: var(--z-primary-700);
+  --z-primary-hover: var(--z-primary-800);
+  --z-primary-active: var(--z-primary-900);
   --z-highlight-bg: var(--z-primary-50);            /* highlight.background */
   --z-highlight-bg-focus: var(--z-primary-100);
   --z-highlight-text: var(--z-primary-700);

@@ -39,6 +39,10 @@
                 <x-z.field label="هاتف الطوارئ" name="emergency_phone" :value="$child?->emergency_phone ?? old('emergency_phone')" />
             </div>
         </x-z.card>
+
+        @unless ($child)
+            @include('admin.children._pickups')
+        @endunless
     </div>
 
     <div class="app-form-actions" style="margin-top:1.25rem">

@@ -17,34 +17,32 @@
             {{-- Invoice lines --}}
             <x-z.card title="بنود الفاتورة" hint="الباقة + الخدمات الإضافية − الخصومات">
                 <div class="z-table-wrap">
-                    <div class="z-table-scroll">
-                    <table class="z-table">
-                        <thead>
+                                    <table class="z-table">
+                    <thead>
+                        <tr>
+                            <th>{{ __('البند') }}</th>
+                            <th>{{ __('النوع') }}</th>
+                            <th class="is-num">{{ __('الكمية') }}</th>
+                            <th class="is-num">{{ __('المبلغ') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($invoice->lines as $line)
                             <tr>
-                                <th>{{ __('البند') }}</th>
-                                <th>{{ __('النوع') }}</th>
-                                <th class="is-num">{{ __('الكمية') }}</th>
-                                <th class="is-num">{{ __('المبلغ') }}</th>
+                                <td><div class="z-cell">{{ $line->label }}</div></td>
+                                <td><div class="z-cell"><span class="z-tag">{{ label($line->kind) }}</span></div></td>
+                                <td class="is-num z-num"><div class="z-cell">{{ $line->quantity }}</div></td>
+                                <td class="is-num z-num" @if ($line->kind === 'discount') style="color:var(--z-good-text)" @endif><div class="z-cell">{{ money($line->amount) }}</div></td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($invoice->lines as $line)
-                                <tr>
-                                    <td>{{ $line->label }}</td>
-                                    <td><span class="z-tag">{{ label($line->kind) }}</span></td>
-                                    <td class="is-num z-num">{{ $line->quantity }}</td>
-                                    <td class="is-num z-num" @if ($line->kind === 'discount') style="color:var(--z-good-text)" @endif>{{ money($line->amount) }}</td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="4">{{ __('لا بنود') }}</td></tr>
-                            @endforelse
-                            <tr>
-                                <td colspan="3"><b>{{ __('الإجمالي') }}</b></td>
-                                <td class="is-num z-num"><b>{{ money($invoice->total) }}</b></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                    </div>
+                        @empty
+                            <tr><td colspan="4"><div class="z-cell">{{ __('لا بنود') }}</div></td></tr>
+                        @endforelse
+                        <tr>
+                            <td colspan="3"><div class="z-cell"><b>{{ __('الإجمالي') }}</b></div></td>
+                            <td class="is-num z-num"><div class="z-cell"><b>{{ money($invoice->total) }}</b></div></td>
+                        </tr>
+                    </tbody>
+                </table>
                 </div>
             </x-z.card>
 
@@ -69,11 +67,11 @@
                 @endforelse
 
                 @if ($invoice->payments->isNotEmpty())
-                    <div class="app-kv" style="margin-top:1rem">
-                        <dt>المحصّل</dt><dd class="z-num">{{ money($invoice->paid_amount) }}</dd>
-                        <dt>المتبقي</dt><dd class="z-num" style="color:var(--z-bad-text)">{{ money($invoice->remaining_amount) }}</dd>
-                        <dt>الحالة</dt><dd><x-z.status :value="$invoice->status" /></dd>
-                    </div>
+                    <dl class="z-fact-list" style="margin-top:1rem">
+                        <div class="z-fact"><dt class="z-fact-term">المحصّل</dt><dd class="z-fact-value z-num">{{ money($invoice->paid_amount) }}</dd></div>
+                        <div class="z-fact"><dt class="z-fact-term">المتبقي</dt><dd class="z-fact-value z-num" style="color:var(--z-bad-text)">{{ money($invoice->remaining_amount) }}</dd></div>
+                        <div class="z-fact"><dt class="z-fact-term">الحالة</dt><dd class="z-fact-value"><x-z.status :value="$invoice->status" /></dd></div>
+                    </dl>
                 @endif
             </x-z.card>
         </div>
@@ -88,15 +86,15 @@
                         <small class="app-muted">{{ $invoice->child->stage->name }} — {{ $invoice->child->classroom->name }}</small>
                     </div>
                 </div>
-                <dl class="app-kv">
-                    <dt>ولي الأمر</dt><dd>{{ $invoice->child->parent->name }}</dd>
-                    <dt>الهاتف</dt><dd class="z-num" dir="ltr">{{ $invoice->child->parent->phone ?? '—' }}</dd>
-                    <dt>الباقة</dt><dd>{{ $invoice->feePlan?->name ?? '—' }}</dd>
+                <dl class="z-fact-list">
+                    <div class="z-fact"><dt class="z-fact-term">ولي الأمر</dt><dd class="z-fact-value z-bidi-text" dir="auto">{{ $invoice->child->parent->name }}</dd></div>
+                    <div class="z-fact"><dt class="z-fact-term">الهاتف</dt><dd class="z-fact-value z-num z-ltr-text">{{ $invoice->child->parent->phone ?? '—' }}</dd></div>
+                    <div class="z-fact"><dt class="z-fact-term">الباقة</dt><dd class="z-fact-value z-bidi-text" dir="auto">{{ $invoice->feePlan?->name ?? '—' }}</dd></div>
                     @if ($invoice->period)
-                        <dt>الفترة</dt><dd class="z-num">{{ $invoice->period }}</dd>
+                        <div class="z-fact"><dt class="z-fact-term">الفترة</dt><dd class="z-fact-value z-num">{{ $invoice->period }}</dd></div>
                     @endif
                     @if ($invoice->notes)
-                        <dt>ملاحظات</dt><dd>{{ $invoice->notes }}</dd>
+                        <div class="z-fact"><dt class="z-fact-term">ملاحظات</dt><dd class="z-fact-value z-bidi-text" dir="auto">{{ $invoice->notes }}</dd></div>
                     @endif
                 </dl>
             </x-z.card>

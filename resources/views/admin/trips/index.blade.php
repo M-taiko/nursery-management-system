@@ -7,9 +7,16 @@
 @section('content')
     <x-z.page-head title="لوحة الرحلات" desc="متابعة استلام وتسليم أطفال الباص خلال اليوم">
         <x-slot:actions>
-            <form method="GET" class="z-toolbar" style="margin:0">
-                <input class="z-input z-input-sm" type="date" name="date" value="{{ $date }}" aria-label="التاريخ">
-                <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-calendar"></i><span>عرض</span></button>
+            <form method="GET" class="z-list-toolbar">
+                <div class="z-list-toolbar-filters">
+                    <label class="z-list-toolbar-field">
+                        <span class="z-list-toolbar-label">التاريخ</span>
+                            <input class="z-input z-input-sm z-list-toolbar-control z-list-toolbar-control-date" type="date" name="date" value="{{ $date }}" aria-label="التاريخ">
+                    </label>
+                </div>
+                <div class="z-list-toolbar-end">
+                    <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-calendar"></i><span>عرض</span></button>
+                </div>
             </form>
             @can('record trips')
                 <button type="button" class="z-btn" data-zad-dialog-open="{{ $dialogId }}"><i class="pi pi-plus"></i><span>رحلة جديدة</span></button>
@@ -38,21 +45,21 @@
                 </div>
 
                 <div class="z-table-wrap">
-                    <div class="z-table-scroll">
-                        <table class="z-table">
-                            <thead>
+                                        <table class="z-table">
+                        <thead>
+                            <tr>
+                                <th>{{ __('الطفل') }}</th>
+                                <th>{{ __('المحطة') }}</th>
+                                <th>{{ __('الحالة') }}</th>
+                                <th class="is-num">{{ __('الوقت') }}</th>
+                                <th class="is-actions">{{ __('إجراء') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($trip->passengers as $passenger)
                                 <tr>
-                                    <th>{{ __('الطفل') }}</th>
-                                    <th>{{ __('المحطة') }}</th>
-                                    <th>{{ __('الحالة') }}</th>
-                                    <th class="is-num">{{ __('الوقت') }}</th>
-                                    <th class="is-actions">{{ __('إجراء') }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($trip->passengers as $passenger)
-                                    <tr>
-                                        <td>
+                                    <td>
+                                        <div class="z-cell">
                                             <div class="app-person-cell">
                                                 <span class="app-avatar-sm">{{ $passenger->child?->initials }}</span>
                                                 <div>
@@ -60,13 +67,17 @@
                                                     <small class="app-muted">{{ $passenger->child?->classroom?->name }}</small>
                                                 </div>
                                             </div>
-                                        </td>
-                                        <td>{{ $passenger->stop?->name ?? '—' }}</td>
-                                        <td><x-z.status :value="$passenger->status" /></td>
-                                        <td class="is-num z-num">
+                                        </div>
+                                    </td>
+                                    <td><div class="z-cell">{{ $passenger->stop?->name ?? '—' }}</div></td>
+                                    <td><div class="z-cell"><x-z.status :value="$passenger->status" /></div></td>
+                                    <td class="is-num z-num">
+                                        <div class="z-cell">
                                             {{ ($passenger->picked_at ?? $passenger->dropped_at)?->format('H:i') ?? '—' }}
-                                        </td>
-                                        <td class="is-actions">
+                                        </div>
+                                    </td>
+                                    <td class="is-actions">
+                                        <div class="z-cell">
                                             @can('record trips')
                                                 @if ($passenger->status === 'waiting')
                                                     <form method="POST" action="{{ route('admin.trips.passengers.mark', $passenger) }}" class="app-inline-form">
@@ -84,12 +95,12 @@
                                                     </form>
                                                 @endif
                                             @endcan
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
             </section>
         @endforeach

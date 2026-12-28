@@ -2,7 +2,6 @@
 
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\SetTenantContext;
-use App\Http\Middleware\TrackOpenTabs;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -24,7 +23,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SetTenantContext::class,
             SetLocale::class,
-            TrackOpenTabs::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
         ]);
 

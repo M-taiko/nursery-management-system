@@ -18,43 +18,45 @@
                     </x-slot:action>
                 </x-z.empty>
             @else
-                <div class="z-table-scroll">
-                    <table class="z-table">
-                        <thead>
+                                <table class="z-table">
+                    <thead>
+                        <tr>
+                            <th>{{ __('المرحلة') }}</th>
+                            <th>{{ __('الفئة العمرية') }}</th>
+                            <th class="is-num">{{ __('الرسوم الشهرية') }}</th>
+                            <th class="is-num">{{ __('الفصول') }}</th>
+                            <th class="is-num">{{ __('الأطفال') }}</th>
+                            <th>{{ __('الحالة') }}</th>
+                            <th class="is-actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($stages as $stage)
                             <tr>
-                                <th>{{ __('المرحلة') }}</th>
-                                <th>{{ __('الفئة العمرية') }}</th>
-                                <th class="is-num">{{ __('الرسوم الشهرية') }}</th>
-                                <th class="is-num">{{ __('الفصول') }}</th>
-                                <th class="is-num">{{ __('الأطفال') }}</th>
-                                <th>{{ __('الحالة') }}</th>
-                                <th class="is-actions"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($stages as $stage)
-                                <tr>
-                                    <td><strong>{{ $stage->name }}</strong></td>
-                                    <td><span class="z-tag z-tag-info">{{ $stage->age_from }} - {{ $stage->age_to }} سنة</span></td>
-                                    <td class="is-num z-num">{{ number_format($stage->monthly_fee, 2) }} ج.م</td>
-                                    <td class="is-num z-num">{{ $stage->classrooms_count }}</td>
-                                    <td class="is-num z-num">{{ $stage->children_count }}</td>
-                                    <td>
+                                <td><div class="z-cell"><strong>{{ $stage->name }}</strong></div></td>
+                                <td><div class="z-cell"><span class="z-tag z-tag-info">{{ $stage->age_from }} - {{ $stage->age_to }} سنة</span></div></td>
+                                <td class="is-num z-num"><div class="z-cell">{{ number_format($stage->monthly_fee, 2) }} ج.م</div></td>
+                                <td class="is-num z-num"><div class="z-cell">{{ $stage->classrooms_count }}</div></td>
+                                <td class="is-num z-num"><div class="z-cell">{{ $stage->children_count }}</div></td>
+                                <td>
+                                    <div class="z-cell">
                                         @if ($stage->is_active)
                                             <span class="z-tag z-tag-good"><i class="pi pi-check-circle"></i>نشط</span>
                                         @else
                                             <span class="z-tag"><i class="pi pi-minus-circle"></i>غير نشط</span>
                                         @endif
-                                    </td>
-                                    <td class="is-actions">
+                                    </div>
+                                </td>
+                                <td class="is-actions">
+                                    <div class="z-cell">
                                         <a class="z-btn z-btn-sm z-btn-outlined" href="{{ route('admin.stages.edit', $stage) }}" data-zad-tooltip="{{ __('تعديل') }}"><i class="pi pi-pen-to-square"></i></a>
                                         <x-z.delete :action="route('admin.stages.destroy', $stage)" :name="'مرحلة ' . $stage->name" />
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
                 {{ $stages->links() }}
             @endif
         </div>

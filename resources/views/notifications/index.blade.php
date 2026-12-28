@@ -19,22 +19,26 @@
             @if ($notifications->isEmpty())
                 <x-z.empty icon="pi-bell" title="لا إشعارات" hint="ستجد هنا تقييمات أبنائك وصورهم وفواتيرك" />
             @else
-                <div class="z-table-scroll">
-                    <table class="z-table">
-                        <tbody>
-                            @foreach ($notifications as $notification)
-                                @php($data = $notification->data)
-                                <tr @unless($notification->read_at) style="background:color-mix(in srgb, var(--z-primary) 6%, transparent)" @endunless>
-                                    <td style="width:3rem">
+                                <table class="z-table">
+                    <tbody>
+                        @foreach ($notifications as $notification)
+                            @php($data = $notification->data)
+                            <tr @unless($notification->read_at) style="background:color-mix(in srgb, var(--z-primary) 6%, transparent)" @endunless>
+                                <td style="width:3rem">
+                                    <div class="z-cell">
                                         <span class="z-attention-chip tone-{{ \App\Support\NotificationIcons::tone($data['kind'] ?? '') }}">
                                             <i class="pi {{ \App\Support\NotificationIcons::for($data['kind'] ?? '') }}"></i>
                                         </span>
-                                    </td>
-                                    <td>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="z-cell">
                                         <div>{{ \App\Support\NotificationText::for($notification) }}</div>
                                         <small class="app-muted z-num">{{ $notification->created_at->diffForHumans() }}</small>
-                                    </td>
-                                    <td class="is-actions">
+                                    </div>
+                                </td>
+                                <td class="is-actions">
+                                    <div class="z-cell">
                                         @unless ($notification->read_at)
                                             <form method="POST" action="{{ route('notifications.read', $notification->id) }}" class="app-inline-form">
                                                 @csrf
@@ -44,12 +48,12 @@
                                         @if (! empty($data['route']))
                                             <a class="z-btn z-btn-sm z-btn-outlined" href="{{ $data['route'] }}" data-zad-tooltip="{{ __('عرض') }}"><i class="pi pi-arrow-left"></i></a>
                                         @endif
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
                 {{ $notifications->links() }}
             @endif
         </div>

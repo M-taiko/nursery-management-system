@@ -11,39 +11,39 @@
 
     <section class="z-section">
         <div class="z-table-wrap">
-            <div class="z-table-scroll">
-                <table class="z-table">
-                    <thead>
+                        <table class="z-table">
+                <thead>
+                    <tr>
+                        <th>{{ __('الخدمة') }}</th>
+                        <th>{{ __('النوع') }}</th>
+                        <th>{{ __('الدورية') }}</th>
+                        <th class="is-num">{{ __('المبلغ') }}</th>
+                        <th>{{ __('الحالة') }}</th>
+                        <th class="is-actions"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($feeItems as $item)
                         <tr>
-                            <th>{{ __('الخدمة') }}</th>
-                            <th>{{ __('النوع') }}</th>
-                            <th>{{ __('الدورية') }}</th>
-                            <th class="is-num">{{ __('المبلغ') }}</th>
-                            <th>{{ __('الحالة') }}</th>
-                            <th class="is-actions"></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($feeItems as $item)
-                            <tr>
-                                <td><b>{{ $item->name }}</b>@if ($item->description)<small class="app-muted">{{ $item->description }}</small>@endif</td>
-                                <td><span class="z-tag"><i class="pi pi-tag"></i>{{ label($item->kind) }}</span></td>
-                                <td><span class="z-tag">{{ label($item->frequency) }}</span></td>
-                                <td class="is-num z-num">{{ money($item->amount) }}</td>
-                                <td><x-z.status :value="$item->is_active ? 'active' : 'inactive'" /></td>
-                                <td class="is-actions">
+                            <td><div class="z-cell"><b>{{ $item->name }}</b>@if ($item->description)<small class="app-muted">{{ $item->description }}</small>@endif</div></td>
+                            <td><div class="z-cell"><span class="z-tag"><i class="pi pi-tag"></i>{{ label($item->kind) }}</span></div></td>
+                            <td><div class="z-cell"><span class="z-tag">{{ label($item->frequency) }}</span></div></td>
+                            <td class="is-num z-num"><div class="z-cell">{{ money($item->amount) }}</div></td>
+                            <td><div class="z-cell"><x-z.status :value="$item->is_active ? 'active' : 'inactive'" /></div></td>
+                            <td class="is-actions">
+                                <div class="z-cell">
                                     <button type="button" class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" data-zad-dialog-open="dlg-item-{{ $item->id }}" data-zad-tooltip="تعديل"><i class="pi pi-pencil"></i></button>
                                     @can('manage plans')
                                         <x-z.delete :action="route('admin.fee-items.destroy', $item)" :name="'الخدمة ' . $item->name" />
                                     @endcan
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="6"><x-z.empty icon="pi-list" title="لا خدمات إضافية" hint="أضف رسوم التسجيل أو الباص أو الوجبات" /></td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6"><div class="z-cell"><x-z.empty icon="pi-list" title="لا خدمات إضافية" hint="أضف رسوم التسجيل أو الباص أو الوجبات" /></div></td></tr>
+                    @endforelse
+                </tbody>
+            </table>
             {{ $feeItems->links() }}
         </div>
     </section>

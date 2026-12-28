@@ -65,32 +65,30 @@
             @if ($data['recent_evaluations']->isEmpty())
                 <x-z.empty icon="pi-star" title="لا تقييمات بعد" hint="ابدأ من صفحة التقييمات" />
             @else
-                <div class="z-table-scroll">
-                    <table class="z-table">
-                        <thead>
+                                <table class="z-table">
+                    <thead>
+                        <tr>
+                            <th>{{ __('الطفل') }}</th>
+                            <th>{{ __('المادة') }}</th>
+                            <th>{{ __('مستوى الفهم') }}</th>
+                            <th class="is-num">{{ __('نسبة الفهم') }}</th>
+                            <th>{{ __('التاريخ') }}</th>
+                            <th class="app-row-go"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($data['recent_evaluations'] as $evaluation)
                             <tr>
-                                <th>{{ __('الطفل') }}</th>
-                                <th>{{ __('المادة') }}</th>
-                                <th>{{ __('مستوى الفهم') }}</th>
-                                <th class="is-num">{{ __('نسبة الفهم') }}</th>
-                                <th>{{ __('التاريخ') }}</th>
-                                <th class="app-row-go"></th>
+                                <td><div class="z-cell"><a class="app-row-link" href="{{ route('teacher.evaluations.index') }}">{{ $evaluation->child?->name }}</a></div></td>
+                                <td><div class="z-cell">{{ $evaluation->subject?->name ?? '—' }}</div></td>
+                                <td><div class="z-cell"><x-z.status :value="$evaluation->understanding_level" /></div></td>
+                                <td class="is-num z-num"><div class="z-cell">{{ $evaluation->comprehension_percentage ? $evaluation->comprehension_percentage . '%' : '—' }}</div></td>
+                                <td class="z-num"><div class="z-cell">{{ $evaluation->evaluation_date->format('Y-m-d') }}</div></td>
+                                <td class="app-row-go"><div class="z-cell"><i class="pi pi-arrow-left"></i></div></td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($data['recent_evaluations'] as $evaluation)
-                                <tr>
-                                    <td><a class="app-row-link" href="{{ route('teacher.evaluations.index') }}">{{ $evaluation->child?->name }}</a></td>
-                                    <td>{{ $evaluation->subject?->name ?? '—' }}</td>
-                                    <td><x-z.status :value="$evaluation->understanding_level" /></td>
-                                    <td class="is-num z-num">{{ $evaluation->comprehension_percentage ? $evaluation->comprehension_percentage . '%' : '—' }}</td>
-                                    <td class="z-num">{{ $evaluation->evaluation_date->format('Y-m-d') }}</td>
-                                    <td class="app-row-go"><i class="pi pi-arrow-left"></i></td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                        @endforeach
+                    </tbody>
+                </table>
             @endif
         </div>
     </section>

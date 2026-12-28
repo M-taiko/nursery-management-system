@@ -35,11 +35,12 @@
         @disabled($disabled)
         {{ $attributes->only(['min', 'max', 'step', 'maxlength', 'inputmode', 'pattern', 'list', 'data-*']) }}
         {{ $attributes->class(['z-input' => true, 'z-input-fluid' => true, 'is-invalid' => $message !== null]) }}
+        aria-invalid="{{ $message !== null ? 'true' : 'false' }}"
     >
     @if ($icon)</div>@endif
     @if ($message)
-        <p class="app-field-error"><i class="pi pi-times-circle"></i>{{ $message }}</p>
+        <p class="z-field-error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ $message }}</p>
     @elseif ($hint)
-        <p class="app-field-hint">{{ $hint }}</p>
+        <p class="z-field-hint">{{ $hint }}</p>
     @endif
 </div>

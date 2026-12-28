@@ -21,6 +21,8 @@
   function money(n, cur) {
     return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (cur ? ' ' + cur : '');
   }
+  /* A figure written in full, grouped, for the one place it is read closely: a tooltip. */
+  function plain(n) { return n.toLocaleString('en-US', { maximumFractionDigits: 2 }); }
 
   /* ---------- SVG helpers ---------- */
   var NS = 'http://www.w3.org/2000/svg';
@@ -42,6 +44,36 @@
     var v = getComputedStyle(document.querySelector('.zad') || document.documentElement).getPropertyValue(name).trim();
     return v || fallback;
   }
+
+  /* ---------- chart tooltip ---------- */
+  /* The one box every chart shows what is under the pointer in: a heading naming the item, then a
+     line per series. Placed above the pointer, centred on it, and kept inside the window. */
+  var chartTip = null;
+  function chartTooltip() {
+    if (!chartTip) {
+      chartTip = el('div', 'z-chart-tooltip', null, document.querySelector('.zad') || document.body);
+      chartTip.setAttribute('role', 'tooltip');
+    }
+    return chartTip;
+  }
+  function showChartTip(title, lines, x, y) {
+    var tip = chartTooltip();
+    tip.replaceChildren();
+    if (title) el('b', null, title, tip);
+    lines.forEach(function (line) {
+      var row = el('span', 'z-chart-tooltip-row', null, tip);
+      if (line.color) el('i', 'z-chart-tooltip-dot', null, row).style.background = line.color;
+      el('span', 'z-chart-tooltip-label', line.label, row);
+      el('span', 'z-chart-tooltip-value z-num', line.value, row);
+    });
+    tip.classList.add('is-open');
+    var EDGE = 8, GAP = 14, vw = document.documentElement.clientWidth;
+    var left = Math.max(EDGE, Math.min(x - tip.offsetWidth / 2, vw - tip.offsetWidth - EDGE));
+    var above = y - tip.offsetHeight - GAP;
+    tip.style.left = Math.round(left) + 'px';
+    tip.style.top = Math.round(above >= EDGE ? above : y + GAP) + 'px';
+  }
+  function hideChartTip() { if (chartTip) chartTip.classList.remove('is-open'); }
 
   var Charts = {
     compact: compact,
@@ -70,7 +102,8 @@
       return root;
     },
 
-    /* Doughnut. cutout 74%, spacing 3, hover offset 8. items: [{label,value,color}] */
+    /* Doughnut. cutout 74%, spacing 3, hover offset 8. items: [{label,value,color}]. Hovering a
+       slice names it and gives its figure and share. */
     donut: function (host, items, opts) {
       opts = opts || {};
       host.innerHTML = '';
@@ -87,8 +120,14 @@
         var path = svg('path', { d: d, fill: it.color, class: 'z-bar-in', tabindex: '0', role: 'button' }, root);
         path.style.transformOrigin = c + 'px ' + c + 'px';
         var mid = (a0 + a1) / 2;
-        path.addEventListener('mouseenter', function () { path.style.transform = 'translate(' + (8 * Math.cos(mid)).toFixed(2) + 'px,' + (8 * Math.sin(mid)).toFixed(2) + 'px)'; });
-        path.addEventListener('mouseleave', function () { path.style.transform = ''; });
+        path.addEventListener('mouseenter', function () {
+          path.style.transform = 'translate(' + (8 * Math.cos(mid)).toFixed(2) + 'px,' + (8 * Math.sin(mid)).toFixed(2) + 'px)';
+          var b = path.getBoundingClientRect();
+          showChartTip(it.label, [{ label: plain(it.value), value: Math.round(it.value / total * 100) + '%', color: it.color }], b.left + b.width / 2, b.top + b.height / 2);
+        });
+        path.addEventListener('mouseleave', function () { path.style.transform = ''; hideChartTip(); });
+        path.addEventListener('focus', function () { path.dispatchEvent(new Event('mouseenter')); });
+        path.addEventListener('blur', function () { path.dispatchEvent(new Event('mouseleave')); });
         segs.push(path);
       });
       if (opts.center) {
@@ -100,7 +139,8 @@
       return root;
     },
 
-    /* Multi-line chart with gradient fills. series: [{label,color,values,dashed?,fill}] */
+    /* Multi-line chart with gradient fills. series: [{label,color,values,dashed?,fill}].
+       Resting the pointer on it names the period and every series' figure there. */
     lines: function (host, series, labels, opts) {
       opts = opts || {};
       host.innerHTML = '';
@@ -136,10 +176,28 @@
         var line = svg('path', attrs, root);
         line.style.setProperty('--len', line.getTotalLength ? Math.ceil(line.getTotalLength()) : 2000);
       });
+      /* The pointer's period: a guide down the chart, a dot on every line, and the tooltip. */
+      var guide = svg('line', { y1: pad.t, y2: H - pad.b, stroke: 'var(--z-chart-muted)', 'stroke-opacity': .45, 'stroke-dasharray': '3 3', visibility: 'hidden', 'pointer-events': 'none' }, root);
+      var dots = series.map(function (s) { return svg('circle', { r: 4, fill: s.color, stroke: 'var(--z-card)', 'stroke-width': 2, visibility: 'hidden', 'pointer-events': 'none' }, root); });
+      root.addEventListener('mousemove', function (e) {
+        var rect = root.getBoundingClientRect();
+        if (!rect.width || n < 2) return;
+        var i = Math.round(((e.clientX - rect.left) / rect.width * W - pad.l) / ((W - pad.l - pad.r) / (n - 1)));
+        i = Math.max(0, Math.min(n - 1, i));
+        guide.setAttribute('x1', X(i)); guide.setAttribute('x2', X(i)); guide.setAttribute('visibility', 'visible');
+        series.forEach(function (s, k) { dots[k].setAttribute('cx', X(i)); dots[k].setAttribute('cy', Y(s.values[i])); dots[k].setAttribute('visibility', 'visible'); });
+        showChartTip(labels[i] || '', series.map(function (s) { return { label: s.label || '', value: plain(s.values[i]), color: s.color }; }), e.clientX, e.clientY);
+      });
+      root.addEventListener('mouseleave', function () {
+        guide.setAttribute('visibility', 'hidden');
+        dots.forEach(function (d) { d.setAttribute('visibility', 'hidden'); });
+        hideChartTip();
+      });
       return root;
     },
 
-    /* Bars. data: {labels, values, previous?, color, previousColor?}; radius 6, max thickness 22. */
+    /* Bars. data: {labels, values, previous?, color, previousColor?}; radius 6, max thickness 22.
+       One see-through column a bar catches the pointer and names the period. */
     bars: function (host, data, opts) {
       opts = opts || {};
       host.innerHTML = '';
@@ -155,6 +213,7 @@
         svg('text', { x: pad.l - 8, y: y + 4, 'text-anchor': 'end', class: 'z-tick' }, root).textContent = compact(max * t / 4);
       }
       var slot = (W - pad.l - pad.r) / n, bw = Math.min(22 * 800 / (host.clientWidth || 800), slot * .8), groupW = data.previous ? bw * 2 * .9 : bw;
+      var hits = svg('g', { class: 'z-chart-hit-area' }, root);
       data.values.forEach(function (v, i) {
         var x0 = pad.l + i * slot + (slot - groupW) / 2, last = i === n - 1, y = pad.t + (H - pad.t - pad.b) * (1 - v / max), hh = pad.t + (H - pad.t - pad.b) - y;
         if (data.previous) {
@@ -166,6 +225,14 @@
         r.style.setProperty('--i', i);
         var lab = svg('text', { x: pad.l + i * slot + slot / 2, y: H - 8, 'text-anchor': 'middle', class: 'z-tick' }, root);
         lab.textContent = data.labels[i];
+        var column = svg('rect', { x: pad.l + i * slot, y: pad.t, width: slot, height: H - pad.t - pad.b, fill: 'transparent', class: 'z-chart-hit-column' }, hits);
+        column.addEventListener('mouseenter', function () {
+          var lines = [{ label: opts.seriesLabel || '', value: plain(v), color: data.color || 'var(--z-chart-positive)' }];
+          if (data.previous) lines.push({ label: opts.previousLabel || '', value: plain(data.previous[i]), color: 'var(--z-chart-muted)' });
+          var b = column.getBoundingClientRect();
+          showChartTip(data.labels[i], lines, b.left + b.width / 2, b.top);
+        });
+        column.addEventListener('mouseleave', hideChartTip);
       });
       return root;
     }
@@ -207,8 +274,8 @@
       qa('.z-dock-arrow').forEach(function (a) { a.classList.toggle('is-flipped', collapsed); a.setAttribute('aria-pressed', String(collapsed)); });
       qa('.z-dock-option').forEach(function (o) { o.classList.toggle('is-current', (o.getAttribute('data-zad-mode') || 'static') === m); });
       qa('.z-dock-thumb').forEach(function (t) { if (t.getAttribute('data-zad-mode') !== m) t.setAttribute('data-zad-mode', m); });
+      hideFlyout();
       if (collapsed) closeSheet(); else closeDrawer();
-      hideFlyout(true);
       try { if (persist !== false) localStorage.setItem('zad-nav', m); } catch (e) {}
       root.dispatchEvent(new CustomEvent('zad:navmode', { bubbles: true, detail: { mode: m } }));
     }
@@ -230,44 +297,65 @@
     }
     try { if (localStorage.getItem('zad-nav-theme') === 'neutral') setNavTheme(false); } catch (e) {}
 
-    /* ---- accordion (sections + modules) ---- */
+    /* ---- accordion ----
+       A section opened by hand pushes out the one opened before it, so at most two are unfolded:
+       that one and the section holding the open page, which its own header cannot fold. Navigating
+       gives the page back its place: only its section stays open. Quick access and the headings
+       inside a section fold on their own. */
+    var handOpened = new WeakMap();
+    function moduleHoldsPage(mod) { return !!q('.z-nav-row.is-active, a[aria-current="page"]', mod); }
+    function setModule(mod, open, animate) {
+      mod.classList.toggle('is-open', open);
+      var head = q(':scope > .z-nav-header', mod);
+      if (head) head.setAttribute('aria-expanded', String(open));
+      var box = q(':scope > .z-nav-header-body > .z-nav-collapsible', mod);
+      if (!box) return;
+      box.classList.remove('is-unfolding');
+      /* Drawn open or just opened, an unfolding plays from closed to open. */
+      if (open && animate) { void box.offsetWidth; box.classList.add('is-unfolding'); }
+    }
+    function syncAccordion(acc) {
+      qa(':scope > .z-nav-module', acc).forEach(function (mod) {
+        var open = moduleHoldsPage(mod) || handOpened.get(acc) === mod;
+        setModule(mod, open, open && !mod.classList.contains('is-open'));
+      });
+    }
+    function toggleModule(mod) {
+      var acc = mod.parentElement;
+      if (!acc || moduleHoldsPage(mod)) return;
+      handOpened.set(acc, handOpened.get(acc) === mod ? null : mod);
+      syncAccordion(acc);
+    }
     function setOpen(box, open) {
       box.classList.toggle('is-open', open);
+      box.classList.remove('is-unfolding');
+      if (open) { void box.offsetWidth; box.classList.add('is-unfolding'); }
       qa('[aria-expanded]').forEach(function (t) { if (t.nextElementSibling === box) t.setAttribute('aria-expanded', String(open)); });
-    }
-    function closeNode(node) {
-      var box = q('.z-nav-collapsible.is-open', node);
-      if (box) setOpen(box, false);
-      node.classList.remove('is-open');
-    }
-    /* Accordion: opening a module or a section closes its open siblings. */
-    function keepSolo(node) {
-      Array.prototype.forEach.call(node.parentNode.children, function (s) {
-        if (s !== node && (s.classList.contains('z-nav-module') || s.classList.contains('z-nav-section'))) closeNode(s);
-      });
     }
     function toggleNear(btn) {
       var box = btn.nextElementSibling && btn.nextElementSibling.classList.contains('z-nav-collapsible')
         ? btn.nextElementSibling : (btn.parentNode.nextElementSibling && btn.parentNode.nextElementSibling.classList.contains('z-nav-collapsible') ? btn.parentNode.nextElementSibling : null);
-      if (box) { var open = !box.classList.contains('is-open'); setOpen(box, open); if (open) keepSolo(box.parentNode); return true; }
+      if (box) { setOpen(box, !box.classList.contains('is-open')); return true; }
       var mod = btn.closest('.z-nav-module');
-      if (mod && btn.closest('.z-nav-header')) { mod.classList.toggle('is-open'); btn.setAttribute('aria-expanded', String(mod.classList.contains('is-open'))); if (mod.classList.contains('is-open')) keepSolo(mod); return true; }
+      if (mod && btn.closest('.z-nav-header')) { toggleModule(mod); return true; }
       return false;
     }
 
     /* ---- active item ---- */
+    /* Every copy of the menu (sidebar, overlay drawer, mobile sheet) shows the same page as the
+       open one, and in each the section holding it is the one left unfolded. */
     function activate(link) {
-      qa('.z-nav-row.is-active', root).forEach(function (r) { r.classList.remove('is-active'); });
-      qa('.z-nav-root-link.is-active, .z-nav-module-link.is-active, .z-nav-module-title.is-active', root).forEach(function (r) { r.classList.remove('is-active'); r.removeAttribute('aria-current'); });
-      var row = link.closest('.z-nav-row');
-      if (row) row.classList.add('is-active');
-      link.classList.add('is-active'); link.setAttribute('aria-current', 'page');
-      var mod = link.closest('.z-nav-module');
-      if (!mod) return;
-      if (!mod.classList.contains('is-open')) { mod.classList.add('is-open'); var h = q('.z-nav-header', mod); if (h) h.setAttribute('aria-expanded', 'true'); }
-      keepSolo(mod);
-      var sec = link.closest('.z-nav-section');
-      if (sec) { var box = q('.z-nav-collapsible', sec); if (box) setOpen(box, true); keepSolo(sec); }
+      var href = link.getAttribute('href');
+      qa('.z-nav-row.is-active, .z-nav-root-link.is-active, .z-nav-module-title.is-active', root).forEach(function (r) { r.classList.remove('is-active'); });
+      qa('a.z-nav-link[aria-current], a.z-nav-root-link[aria-current]', root).forEach(function (a) { a.removeAttribute('aria-current'); });
+      qa('a.z-nav-link, a.z-nav-root-link', root).forEach(function (a) {
+        if (!href || a.getAttribute('href') !== href) return;
+        a.classList.add('is-active'); a.setAttribute('aria-current', 'page');
+        var row = a.closest('.z-nav-row'); if (row) row.classList.add('is-active');
+        var mod = a.closest('.z-nav-module');
+        var title = mod ? q('.z-nav-module-title', mod) : null; if (title) title.classList.add('is-active');
+      });
+      qa('.z-nav-accordion', root).forEach(function (acc) { handOpened.set(acc, null); syncAccordion(acc); });
     }
 
     /* ---- mobile sheet + overlay drawer ---- */
@@ -288,6 +376,25 @@
         if (t !== except) b.setAttribute('aria-expanded', 'false');
       });
     }
+    /* A menu the bar opens stands directly under its button, their end edges lined up and the menu
+       kept inside the window. The kit's own rule pins every bar menu to the window's top corner. */
+    function anchorBarPopover(btn, target) {
+      if (!target.classList.contains('z-popover--bar')) return;
+      var isRtl = (root.getAttribute('dir') || doc.documentElement.dir) === 'rtl';
+      var r = btn.getBoundingClientRect(), vw = doc.documentElement.clientWidth, margin = 4;
+      target.style.top = Math.round(r.bottom + 8) + 'px';
+      target.style.insetInlineStart = 'auto';
+      target.style.insetInlineEnd = 'auto';
+      var start = isRtl ? r.left : r.right - target.offsetWidth;
+      target.style.left = Math.round(Math.max(margin, Math.min(start, vw - target.offsetWidth - margin))) + 'px';
+      target.style.right = 'auto';
+    }
+    function reanchorOpenBarPopovers() {
+      qa('[data-zad-popover][aria-expanded="true"]', root).forEach(function (b) {
+        var t = document.getElementById(b.getAttribute('data-zad-popover'));
+        if (t) anchorBarPopover(b, t);
+      });
+    }
     function togglePopover(btn) {
       var target = document.getElementById(btn.getAttribute('data-zad-popover'));
       if (!target) return;
@@ -295,7 +402,9 @@
       closePopovers(open ? target : null);
       target.classList.toggle('is-open', open);
       btn.setAttribute('aria-expanded', String(open));
-      if (open && !target.classList.contains('z-popover--bar')) {
+      if (open && target.classList.contains('z-popover--bar')) {
+        anchorBarPopover(btn, target);
+      } else if (open) {
         target.style.position = 'fixed'; target.style.margin = '0'; target.style.top = '0px';
         var r = btn.getBoundingClientRect(), w = target.offsetWidth, h = target.offsetHeight;
         var top = r.bottom + h + 8 > innerHeight ? r.top - h - 8 : r.bottom + 8;
@@ -310,40 +419,173 @@
       }
       if (open) { var f = q('input, button, [tabindex]', target); if (f && btn.getAttribute('data-zad-autofocus') !== 'false') setTimeout(function () { f.focus(); }, 30); }
     }
+    on(global, 'resize', reanchorOpenBarPopovers);
+    new MutationObserver(function () { inheritDirection(); reanchorOpenBarPopovers(); }).observe(doc.documentElement, { attributes: true, attributeFilter: ['dir'] });
+    new MutationObserver(reanchorOpenBarPopovers).observe(root, { attributes: true, attributeFilter: ['dir'] });
 
+    /* ---- reading direction ---- */
+    /* The kit's right-to-left rules read the direction off the root. An app that sets it on <html>
+       alone (as language libraries do) gets it mirrored here, at mount and on every change. A
+       direction written on the root itself is the app's own and is never touched. */
+    var dirMirrored = null;
+    function inheritDirection() {
+      var above = root.parentElement ? root.parentElement.closest('[dir]') : null;
+      var wanted = above ? above.getAttribute('dir') : null;
+      if (root.hasAttribute('dir') && root.getAttribute('dir') !== dirMirrored) return;
+      dirMirrored = wanted;
+      if (wanted) root.setAttribute('dir', wanted); else root.removeAttribute('dir');
+    }
+    inheritDirection();
+
+    /* ---- multi-select ---- */
+    /* One field open at a time. Its list is in the markup, hidden; opening only shows it. */
+    function closeMultis(except) {
+      qa('.z-multi.is-open', root).forEach(function (m) {
+        if (m === except) return;
+        m.classList.remove('is-open');
+        var t = q('.z-multi-trigger', m), l = q('.z-multi-list', m);
+        if (t) { t.classList.remove('is-open'); t.setAttribute('aria-expanded', 'false'); }
+        if (l) l.hidden = true;
+      });
+    }
     /* ---- tooltip ---- */
     var tip = null;
+    /* The kit's tooltip shows a control's `data-zad-tooltip`, and the whole text of a table cell
+       that was cut short by its width, so nothing shown with an ellipsis is lost. */
+    function tipTarget(node) {
+      if (!node || !node.closest) return null;
+      var named = node.closest('[data-zad-tooltip]');
+      if (named) return named;
+      var cell = node.closest('.z-table .z-cell');
+      return cell && cell.scrollWidth > cell.clientWidth ? cell : null;
+    }
     function showTip(target) {
       if (!tip) tip = el('div', 'z-tooltip', null, root);
-      tip.textContent = target.getAttribute('data-zad-tooltip');
+      tip.textContent = target.getAttribute('data-zad-tooltip') || target.textContent;
       tip.classList.add('is-open'); tip.classList.remove('is-below');
-      var r = target.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+      var r = target.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight, vw = doc.documentElement.clientWidth;
       var top = r.top - th - 8;
       if (top < 4) { top = r.bottom + 8; tip.classList.add('is-below'); }
-      tip.style.left = Math.max(4, r.left + r.width / 2 - tw / 2) + 'px';
+      tip.style.left = Math.max(4, Math.min(r.left + r.width / 2 - tw / 2, vw - tw - 4)) + 'px';
       tip.style.top = top + 'px';
     }
     function hideTip() { if (tip) tip.classList.remove('is-open'); }
 
+    /* ---- open-page tabs ---- */
+    /* The bar's tabs are the pages a person kept there with Ctrl+click (Cmd+click on a Mac) in the
+       sidebar, not a history of visits: visiting a page records nothing. Clicking a tab opens its
+       page; closing one only takes it out of the bar. A record page lights the tab of the page it
+       belongs to (`/contracts/42` is under `/contracts`). Kept across reloads. */
+    var tabsKey = 'zad-tabs', tabs = [];
+    try { var savedTabs = JSON.parse(localStorage.getItem(tabsKey) || '[]'); if (Array.isArray(savedTabs)) tabs = savedTabs.filter(function (t) { return t && typeof t.href === 'string' && typeof t.label === 'string'; }); } catch (e) {}
+    function tabsList() { return q('.z-topbar .z-tabs'); }
+    function pageLocation(href) {
+      var u;
+      try { u = new URL(href, location.href); } catch (e) { return null; }
+      return u.origin === location.origin ? { path: u.pathname.replace(/\/+$/, '') || '/', hash: u.hash } : null;
+    }
+    function tabIsCurrent(tab) {
+      var base = pageLocation(tab.href), here = pageLocation(location.href);
+      if (!base || !here) return false;
+      if (base.hash) return here.hash === base.hash || here.hash.indexOf(base.hash + '/') === 0;
+      return here.path === base.path || here.path.indexOf(base.path + '/') === 0;
+    }
+    function renderTabs() {
+      var list = tabsList();
+      if (!list) return;
+      while (list.firstChild) list.removeChild(list.firstChild);
+      tabs.forEach(function (tab) {
+        var li = el('li', null, null, list);
+        var a = el('a', null, tab.label, li);
+        a.href = tab.href;
+        if (tabIsCurrent(tab)) a.setAttribute('aria-current', 'page');
+        var x = el('button', 'z-tab-close', null, li);
+        x.type = 'button';
+        x.setAttribute('data-zad-tab-close', '');
+        x.setAttribute('aria-label', 'Close ' + tab.label);
+        el('i', 'pi pi-times', null, x).setAttribute('aria-hidden', 'true');
+      });
+    }
+    function markCurrentTab() {
+      qa('a', tabsList()).forEach(function (a) {
+        var tab = tabs.filter(function (t) { return t.href === a.getAttribute('href'); })[0];
+        if (tab && tabIsCurrent(tab)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      });
+    }
+    function keepTab(href, label) {
+      if (!href || href === '#') return false;
+      if (tabs.some(function (t) { return t.href === href; })) return false;
+      tabs.push({ href: href, label: label });
+      try { localStorage.setItem(tabsKey, JSON.stringify(tabs)); } catch (e) {}
+      renderTabs();
+      return true;
+    }
+    function closeTab(href) {
+      var list = tabsList();
+      tabs = tabs.filter(function (t) { return t.href !== href; });
+      try { localStorage.setItem(tabsKey, JSON.stringify(tabs)); } catch (e) {}
+      renderTabs();
+      /* The keyboard goes on from where the closed tab stood: the next tab, or the bar itself. */
+      var rest = list ? qa('a', list) : [];
+      if (rest.length) rest[0].focus(); else if (list) { list.setAttribute('tabindex', '-1'); list.focus(); }
+    }
+    /* Heard before anything else in the page: a component framework that routes the click itself
+       has already said so (`defaultPrevented`) and only needs the tab kept. */
+    on(root, 'click', function (e) {
+      if (!(e.ctrlKey || e.metaKey) || e.button !== 0 || e.shiftKey || e.altKey) return;
+      var link = e.target.closest('a.z-nav-link, a.z-nav-root-link, a.z-nav-rail-item:not([data-zad-flyout])');
+      if (!link) return;
+      var href = link.getAttribute('href');
+      if (!href || href === '#') return;
+      keepTab(href, (q('.z-nav-label, .z-nav-rail-label', link) || link).textContent.trim());
+      if (!e.defaultPrevented) { e.preventDefault(); location.href = href; }
+    }, true);
+    renderTabs();
+    on(global, 'hashchange', markCurrentTab);
+    on(global, 'popstate', markCurrentTab);
+
+    /* ---- topbar height below the nav breakpoint ---- */
+    /* Everything below the bar is placed with `--z-topbar-h`. Below the nav breakpoint the bar
+       wraps its open-page tabs onto a second row and is as tall as its content, so its measured
+       height is published there, and removed once the window is wide again (an inline value would
+       out-rank the kit's own desktop rule for good). */
+    var bar = q('.z-topbar');
+    if (bar && global.matchMedia) {
+      var wrapped = global.matchMedia('(max-width: 959.98px)');
+      var publish = function () {
+        if (wrapped.matches) root.style.setProperty('--z-topbar-h', bar.offsetHeight + 'px');
+        else root.style.removeProperty('--z-topbar-h');
+      };
+      if (global.ResizeObserver) new ResizeObserver(publish).observe(bar);
+      on(global, 'resize', publish);
+      on(wrapped, 'change', publish);
+      publish();
+    }
+
     /* ---- breadcrumb "stuck" state ---- */
-    var ws = q('.z-workspace'), crumbs = q('.z-crumbs');
+    /* The workspace and the breadcrumb bar are looked up when they are used, not when the pattern
+       mounts: a page that renders its own markup after this script loads has neither of them yet. */
     function syncStuck() {
+      var ws = q('.z-workspace'), crumbs = q('.z-crumbs');
       if (!ws || !crumbs) return;
       var w = ws.getBoundingClientRect(), c = crumbs.getBoundingClientRect();
       crumbs.classList.toggle('is-stuck', ws.scrollTop > 4 && c.top <= w.top + 1);
     }
-    on(ws, 'scroll', syncStuck, { passive: true });
+    /* Capture, so a workspace rendered later is heard without binding to it. */
+    on(root, 'scroll', syncStuck, { passive: true, capture: true });
+    on(root, 'zad:navigate', syncStuck);
 
     /* ---- rail flyout: hover intent (open 120ms, close grace 250ms) ---- */
-    var flyout = q('.z-nav-flyout'), flyTimer = null, closeTimer = null, flyItem = null, pointer = { x: -1, y: -1 };
+    var flyTimer = null, closeTimer = null, flyItem = null;
     function placeFlyout(item) {
-      if (!flyout) return;
+      var flyout = q('.z-nav-flyout');
       var src = document.getElementById(item.getAttribute('data-zad-flyout') || '');
+      if (!flyout || !src) return;
       var panel = q('.z-nav-panel', flyout);
       flyout.style.setProperty('--z-nav-columns', item.getAttribute('data-zad-cols') || '1');
-      /* Copy, never move: the panel is shared by every module, and a module whose
-         pages were moved out of it opens empty the next time. */
-      if (src && panel) { while (panel.firstChild) panel.removeChild(panel.firstChild); Array.prototype.forEach.call(src.childNodes, function (n) { panel.appendChild(n.cloneNode(true)); }); }
+      /* Copied, not moved: a list that was shown once must still be in its source the next time
+         the same module is hovered, or the flyout opens empty. */
+      if (panel) panel.replaceChildren.apply(panel, Array.prototype.map.call(src.childNodes, function (node) { return node.cloneNode(true); }));
       var head = q('.z-nav-flyout-header', flyout);
       if (head) { var ic = q('.pi', head), lb = q('span', head); if (ic && q('.z-nav-rail-icon', item)) ic.className = q('.z-nav-rail-icon', item).className; if (lb) lb.textContent = (q('.z-nav-rail-label', item) || item).textContent.trim(); }
       flyout.classList.add('is-open');
@@ -352,44 +594,62 @@
       var barH = parseFloat(getComputedStyle(root).getPropertyValue('--z-topbar-h')) || 80;
       var top = Math.max(barH, Math.min(r.top - 8, innerHeight - fr.height - 8));
       flyout.style.top = top + 'px';
-      /* Physical left: the flyout sits beside the rail on the content side
-         (right of it in LTR, left of it in RTL) and stays on screen. The old
-         insetInlineStart write used r.right for both directions, which in RTL
-         pushed the flyout past the right edge of the window. */
-      var fw = flyout.getBoundingClientRect().width, vw = document.documentElement.clientWidth;
-      var beside = root.getAttribute('dir') === 'rtl' ? r.left - fw - 8 : r.right + 8;
-      flyout.style.insetInlineStart = '';
-      flyout.style.left = Math.max(4, Math.min(beside, vw - fw - 4)) + 'px';
+      /* Beside the rail, on the side it is on: after it in the reading direction. A physical
+         `right + 8` is the far side of the screen on a right-to-left page. */
+      var rtl = (root.getAttribute('dir') || doc.documentElement.dir) === 'rtl';
+      flyout.style.insetInlineStart = Math.round(rtl ? innerWidth - r.left + 8 : r.right + 8) + 'px';
       flyout.style.setProperty('--z-arrow-top', Math.round(r.top + r.height / 2 - top) + 'px');
       flyItem = item;
       qa('.z-nav-rail-item.is-open', root).forEach(function (i) { if (i !== item) i.classList.remove('is-open'); });
       item.classList.add('is-open'); item.setAttribute('aria-expanded', 'true');
     }
-    function hideFlyout(force) {
+    function hideFlyout() {
+      var flyout = q('.z-nav-flyout');
       if (!flyout) return;
-      /* The grace timer may fire while the pointer has already reached the
-         flyout (the 8px gap raises mouseover on the page behind it): keep it
-         open as long as the pointer is over the flyout or the open rail item. */
-      if (!force && flyout.classList.contains('is-open')) {
-        var under = document.elementFromPoint(pointer.x, pointer.y);
-        if (under && (under.closest('.z-nav-flyout') || (flyItem && under.closest('.z-nav-rail-item') === flyItem))) return;
-      }
+      clearTimeout(flyTimer); clearTimeout(closeTimer);
       flyout.classList.remove('is-open');
       if (flyItem) { flyItem.classList.remove('is-open'); flyItem.setAttribute('aria-expanded', 'false'); flyItem = null; }
     }
     function flyoutActive() { return mode() === 'slim' || mode() === 'slim-plus'; }
-    on(root, 'mousemove', function (e) { pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
     on(root, 'mouseover', function (e) {
+      if (!flyoutActive()) return;
+      /* Only an item with a flyout of its own opens one: the root links (Dashboard, a one-page
+         section) go straight to a page, and must not show the previous module's pages under their name. */
       var item = e.target.closest('.z-nav-rail-item[data-zad-flyout]');
-      if (!item || !flyoutActive()) {
-        if (e.target.closest('.z-nav-flyout')) clearTimeout(closeTimer);
-        else if (flyout && flyout.classList.contains('is-open')) { clearTimeout(flyTimer); clearTimeout(closeTimer); closeTimer = setTimeout(hideFlyout, 250); }
+      var inFlyout = !!e.target.closest('.z-nav-flyout');
+      /* The rail item and its flyout are one zone. Arriving anywhere in it cancels the closing that
+         was started while the pointer crossed the space between the two: before, the flyout shut
+         a moment after it opened, or while it was being read. */
+      if (item || inFlyout) clearTimeout(closeTimer);
+      if (inFlyout) { clearTimeout(flyTimer); return; }
+      if (item) {
+        clearTimeout(flyTimer);
+        if (item !== flyItem) flyTimer = setTimeout(function () { placeFlyout(item); }, 120);
         return;
       }
-      clearTimeout(closeTimer); clearTimeout(flyTimer);
-      if (item === flyItem) return;
-      flyTimer = setTimeout(function () { placeFlyout(item); }, 120);
+      /* Anywhere else, the open flyout is given a moment of grace, so a pointer that slips off
+         and comes back does not make it flicker. */
+      if (q('.z-nav-flyout.is-open')) { clearTimeout(flyTimer); if (!withinReach(e)) closeTimer = setTimeout(hideFlyout, 250); }
     });
+
+    /* ---- the way from an item to its flyout ----
+       The item and its flyout are one zone, but the flyout is not always beside its item: a tall one is
+       clamped to stay inside the window and can sit lower or higher than the row that opened it. A pointer
+       walking straight from the item to the flyout then crosses the page, never the flyout, and the old
+       rule (close once the pointer is anywhere else) shut it before the pointer arrived. The zone is the
+       whole span between the two; it closes only once the pointer has left that span for a moment. */
+    function withinReach(e) {
+      var f = q('.z-nav-flyout.is-open');
+      if (!f) return false;
+      var pad = 16, fr = f.getBoundingClientRect(), it = flyItem ? flyItem.getBoundingClientRect() : fr;
+      return e.clientX >= Math.min(fr.left, it.left) - pad && e.clientX <= Math.max(fr.right, it.right) + pad
+        && e.clientY >= Math.min(fr.top, it.top) - pad && e.clientY <= Math.max(fr.bottom, it.bottom) + pad;
+    }
+    on(root, 'mousemove', function (e) {
+      if (!flyoutActive() || !q('.z-nav-flyout.is-open')) return;
+      clearTimeout(closeTimer);
+      if (!withinReach(e)) closeTimer = setTimeout(hideFlyout, 250);
+    }, { passive: true });
 
     /* ---- overlay edge strip: resting on it opens the drawer (hover intent,
        like the rail flyout). The strip is styled but was never wired. ---- */
@@ -414,10 +674,14 @@
       if ((t = e.target.closest('.z-nav-heading-toggle'))) { e.preventDefault(); toggleNear(t); return; }
       if ((t = e.target.closest('.z-nav-module > .z-nav-header'))) { if (!e.target.closest('a')) { e.preventDefault(); toggleNear(t); } return; }
       if ((t = e.target.closest('.z-nav-star'))) { e.preventDefault(); e.stopPropagation(); t.classList.toggle('is-on'); t.setAttribute('aria-pressed', String(t.classList.contains('is-on'))); return; }
-      /* Rail items: a module (has a flyout panel) opens its panel; a root link is a plain anchor and must navigate. */
-      if ((t = e.target.closest('.z-nav-rail-item[data-zad-flyout]')) && flyoutActive()) { e.preventDefault(); placeFlyout(t); return; }
-      if ((t = e.target.closest('.z-nav-rail-item'))) { if (mode() === 'overlay' && t.hasAttribute('data-zad-flyout')) { e.preventDefault(); openDrawer(t); } qa('.z-nav-rail-item.is-selected', root).forEach(function (i) { i.classList.remove('is-selected'); }); t.classList.add('is-selected'); return; }
-      if ((t = e.target.closest('.z-nav-link, .z-nav-root-link, .z-nav-module-link'))) {
+      if ((t = e.target.closest('.z-nav-rail-item')) && flyoutActive()) {
+        /* An item with a flyout opens it; a root link (Dashboard, a one-page section) is sent on its way. */
+        if (t.hasAttribute('data-zad-flyout')) { e.preventDefault(); clearTimeout(flyTimer); placeFlyout(t); return; }
+        if ((t.getAttribute('href') || '#') === '#') e.preventDefault();
+        activate(t); return;
+      }
+      if ((t = e.target.closest('.z-nav-rail-item'))) { var a = q('a', t); if (mode() === 'overlay') { e.preventDefault(); openDrawer(t); } else if (a && (a.getAttribute('href') || '#') === '#') { e.preventDefault(); } if (a) activate(a); else if (t.hasAttribute('href') && (t.getAttribute('href') || '#') !== '#') activate(t); qa('.z-nav-rail-item.is-selected', root).forEach(function (i) { i.classList.remove('is-selected'); }); t.classList.add('is-selected'); return; }
+      if ((t = e.target.closest('.z-nav-link, .z-nav-root-link'))) {
         if ((t.getAttribute('href') || '#') === '#') e.preventDefault();
         activate(t); closeSheet(); closeDrawer(); closePopovers();
         root.dispatchEvent(new CustomEvent('zad:navigate', { bubbles: true, detail: { href: t.getAttribute('href'), label: (q('.z-nav-label', t) || t).textContent.trim() } }));
@@ -437,22 +701,42 @@
       if ((t = e.target.closest('[data-zad-toggle="fullscreen"]'))) { e.preventDefault(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); return; }
       if ((t = e.target.closest('[data-zad-popover]'))) { e.preventDefault(); e.stopPropagation(); togglePopover(t); return; }
       if ((t = e.target.closest('[data-zad-popover-close]'))) { e.preventDefault(); closePopovers(); return; }
-      if ((t = e.target.closest('[data-zad-tab-close]'))) { e.preventDefault(); var li = t.closest('li'); if (li) li.parentNode.removeChild(li); return; }
+      /* Closing a tab only takes it out of the bar: the page stays as it is. */
+      if ((t = e.target.closest('[data-zad-tab-close]'))) { e.preventDefault(); e.stopPropagation(); var closedTab = q('a', t.closest('li')); if (closedTab) closeTab(closedTab.getAttribute('href')); return; }
+      /* A tab is a real link to its page; a framework that routes links hears it through the event. */
+      if ((t = e.target.closest('.z-topbar .z-tabs > li > a'))) {
+        root.dispatchEvent(new CustomEvent('zad:navigate', { bubbles: true, detail: { href: t.getAttribute('href'), label: t.textContent.trim() } }));
+        return;
+      }
       if ((t = e.target.closest('.z-search'))) { e.preventDefault(); var sb = q('[data-zad-popover="search"]'); if (sb) togglePopover(sb); else if (t.tagName !== 'INPUT') { var inp = q('input', t); if (inp) inp.focus(); } return; }
       if ((t = e.target.closest('[data-zad-tab]'))) { e.preventDefault(); qa('.z-tab', root).forEach(function (x) { x.classList.remove('is-active'); x.removeAttribute('aria-selected'); }); t.classList.add('is-active'); t.setAttribute('aria-selected', 'true');
         qa('.z-panel', root).forEach(function (p) { p.hidden = p.id !== t.getAttribute('data-zad-tab'); }); return; }
       if ((t = e.target.closest('[data-zad-seg]'))) { var grp = t.closest('.z-seg'); qa('.z-seg-item', grp).forEach(function (x) { x.classList.remove('is-checked'); x.setAttribute('aria-pressed', 'false'); }); t.classList.add('is-checked'); t.setAttribute('aria-pressed', 'true');
         grp.dispatchEvent(new CustomEvent('zad:segment', { bubbles: true, detail: { value: t.getAttribute('data-zad-seg') } })); return; }
+      if ((t = e.target.closest('.z-multi-trigger'))) {
+        e.preventDefault(); e.stopPropagation();
+        var multi = t.closest('.z-multi'), willOpen = !multi.classList.contains('is-open');
+        closeMultis(willOpen ? multi : null); closePopovers();
+        multi.classList.toggle('is-open', willOpen); t.classList.toggle('is-open', willOpen); t.setAttribute('aria-expanded', String(willOpen));
+        var multiList = q('.z-multi-list', multi); if (multiList) multiList.hidden = !willOpen;
+        return;
+      }
+      /* Choosing inside the field is not a click outside it. */
+      if (e.target.closest('.z-multi')) return;
+      if ((t = e.target.closest('[data-zad-dialog-open]'))) { e.preventDefault(); var toOpen = doc.getElementById(t.getAttribute('data-zad-dialog-open')); if (toOpen) openDialog(toOpen); return; }
+      if ((t = e.target.closest('[data-zad-dialog-close]'))) { e.preventDefault(); closeDialog(t.closest('.z-dialog-mask')); t.dispatchEvent(new CustomEvent('zad:dialogclose', { bubbles: true })); return; }
+      if ((t = e.target.closest('.z-dialog-mask.is-open')) && e.target === t && !t.hasAttribute('data-zad-static')) { closeDialog(t); t.dispatchEvent(new CustomEvent('zad:dialogclose', { bubbles: true })); return; }
       if (!e.target.closest('.z-popover')) closePopovers();
+      closeMultis();
     });
 
     on(root, 'keydown', function (e) {
-      if (e.key === 'Escape') { closePopovers(); closeSheet(); closeDrawer(); hideTip(); }
+      if (e.key === 'Escape') { closePopovers(); closeMultis(); closeSheet(); closeDrawer(); hideTip(); hideFlyout(); }
     });
     on(document, 'click', function (e) { if (!root.contains(e.target)) { closePopovers(); hideTip(); } });
-    on(root, 'mouseover', function (e) { var t = e.target.closest('[data-zad-tooltip]'); if (t) showTip(t); });
-    on(root, 'mouseout', function (e) { if (e.target.closest('[data-zad-tooltip]')) hideTip(); });
-    on(root, 'focusin', function (e) { var t = e.target.closest('[data-zad-tooltip]'); if (t) showTip(t); });
+    on(root, 'mouseover', function (e) { var t = tipTarget(e.target); if (t) showTip(t); });
+    on(root, 'mouseout', function (e) { if (tipTarget(e.target)) hideTip(); });
+    on(root, 'focusin', function (e) { var t = tipTarget(e.target); if (t) showTip(t); });
     on(root, 'focusout', hideTip);
 
     on(document, 'keydown', function (e) {
@@ -474,7 +758,7 @@
     }
     qa('[data-zad-count]').forEach(countUp);
 
-    /* ---- auto-render charts declared in markup ----
+    /* ---- auto-render charts declared in markup -------
        <div class="z-kpi-spark" data-zad-spark="1,2,3" data-zad-color="#00d492"></div>
        <div data-zad-donut='[{"label":"A","value":5,"color":"#00a6f4"}]' data-zad-center="7.3K" data-zad-center-label="Total"></div>
        <div class="z-chart" data-zad-lines='<series json>' data-zad-labels='["Jan",…]' data-zad-height="320"></div>
@@ -482,13 +766,91 @@
     qa('[data-zad-spark]').forEach(function (h) { Charts.spark(h, h.getAttribute('data-zad-spark').split(',').map(Number), h.getAttribute('data-zad-color') || css('--z-primary', '#0ea5e9')); });
     qa('[data-zad-donut]').forEach(function (h) { Charts.donut(h, JSON.parse(h.getAttribute('data-zad-donut')), { center: { value: h.getAttribute('data-zad-center'), label: h.getAttribute('data-zad-center-label') } }); });
     qa('[data-zad-lines]').forEach(function (h) { Charts.lines(h, JSON.parse(h.getAttribute('data-zad-lines')), JSON.parse(h.getAttribute('data-zad-labels') || '[]'), { height: +h.getAttribute('data-zad-height') || 320 }); });
-    qa('[data-zad-bars]').forEach(function (h) { Charts.bars(h, JSON.parse(h.getAttribute('data-zad-bars')), { height: +h.getAttribute('data-zad-height') || 256 }); });
+    qa('[data-zad-bars]').forEach(function (h) { Charts.bars(h, JSON.parse(h.getAttribute('data-zad-bars')), { height: +h.getAttribute('data-zad-height') || 256, seriesLabel: h.getAttribute('data-zad-series-label') || '', previousLabel: h.getAttribute('data-zad-previous-label') || '' }); });
+
+    /* ---- dialogs ---- */
+    /* The dimmed layer a dialog stands on is a direct child of the root. Rendered inside a sticky,
+       animated or scrolling part of a page, it is held under the menu and the top bar instead.
+       The keyboard side: focus goes to the first field on open and back where it was on close, Tab
+       stays inside, and Escape closes the front dialog only; one opened from another leaves it be.
+       Opened with `[data-zad-dialog-open="id"]`, closed with `[data-zad-dialog-close]`, Escape or
+       the mask itself (`data-zad-static` on the mask keeps that from closing it). */
+    var openDialogs = [];
+    function stopsOf(dialog) {
+      return qa('input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled):not([tabindex="-1"]), a[href], [tabindex="0"]', dialog)
+        .filter(function (node) { return node.checkVisibility ? node.checkVisibility() : true; });
+    }
+    function openDialog(mask) {
+      var dialog = q('.z-dialog', mask);
+      if (!dialog) return;
+      mask._zadReturnFocus = doc.activeElement;
+      mask.classList.add('is-open');
+      root.setAttribute('data-zad-dialog', 'open');
+      if (!dialog.hasAttribute('tabindex')) dialog.setAttribute('tabindex', '-1');
+      qa('.z-dialog-mask.is-open', root).forEach(function (other) { if (other !== mask && openDialogs.indexOf(other) === -1) openDialogs.push(other); });
+      if (openDialogs.indexOf(mask) === -1) openDialogs.push(mask); else { openDialogs.splice(openDialogs.indexOf(mask), 1); openDialogs.push(mask); }
+      if (q(':scope > form', dialog) || dialog.classList.contains('z-dialog-form')) fitForm(dialog);
+      closePopovers(); hideFlyout();
+      setTimeout(function () {
+        if (openDialogs[openDialogs.length - 1] !== mask || dialog.contains(doc.activeElement)) return;
+        var body = q('.z-dialog-body', dialog), stops = body ? stopsOf(body) : [];
+        (stops[0] || dialog).focus();
+      }, 30);
+    }
+    function closeDialog(mask) {
+      mask.classList.remove('is-open');
+      var at = openDialogs.indexOf(mask);
+      if (at > -1) openDialogs.splice(at, 1);
+      if (!openDialogs.length) root.removeAttribute('data-zad-dialog');
+      root.classList.remove('zad-blocked');
+      var back = mask._zadReturnFocus;
+      if (back && back.focus) back.focus();
+    }
+    function keepFocusInside(event, dialog) {
+      var stops = stopsOf(dialog), first = stops[0], last = stops[stops.length - 1], active = doc.activeElement;
+      if (!first || !last) { event.preventDefault(); return; }
+      var outside = !dialog.contains(active) || active === dialog;
+      if (event.shiftKey ? outside || active === first : !dialog.contains(active) || active === last) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    }
+    on(doc, 'keydown', function (e) {
+      var mask = openDialogs[openDialogs.length - 1];
+      var dialog = mask ? q('.z-dialog', mask) : null;
+      if (!dialog || e.defaultPrevented) return;
+      if (e.key === 'Tab') keepFocusInside(e, dialog);
+      else if (e.key === 'Escape' && !mask.hasAttribute('data-zad-busy')) { e.preventDefault(); closeDialog(mask); mask.dispatchEvent(new CustomEvent('zad:dialogclose', { bubbles: true })); }
+    });
+
+    /* ---- a form's dialog: the size follows the number of fields ---- */
+    /* Up to five fields: the kit's own dialog. Six to nine get twice the width, ten or more the
+       whole screen, with the page behind it held still. Counted from what is rendered, so call it
+       after the form is in the dialog and again when it reveals or hides fields. */
+    var FULLSCREEN_FROM_FIELDS = 10, DOUBLE_FROM_FIELDS = 6;
+    function fitForm(dialog) {
+      if (!dialog) return 'regular';
+      var body = q('.z-dialog-body', dialog) || dialog;
+      var count = qa('input:not([type="hidden"]):not([type="submit"]), select, textarea, [data-zad-field-placeholder]', body).length;
+      var size = count >= FULLSCREEN_FROM_FIELDS ? 'fullscreen' : count >= DOUBLE_FROM_FIELDS ? 'double' : 'regular';
+      dialog.classList.toggle('z-dialog--double', size === 'double');
+      dialog.classList.toggle('z-dialog--fullscreen', size === 'fullscreen');
+      root.classList.toggle('zad-blocked', size === 'fullscreen');
+      return size;
+    }
 
     /* ---- public API ---- */
     root.ZadUI = {
       setTheme: setTheme, setMode: setMode, setNavTheme: setNavTheme,
       activate: activate, closePopovers: closePopovers,
-      popover: function (id, open) { var p = document.getElementById(id), b = q('[data-zad-popover="' + id + '"]'); if (p) { closePopovers(open ? p : null); p.classList.toggle('is-open', open !== false); if (b) b.setAttribute('aria-expanded', String(open !== false)); } },
+      popover: function (id, open) { var p = document.getElementById(id), b = q('[data-zad-popover="' + id + '"]'); if (p) { closePopovers(open ? p : null); p.classList.toggle('is-open', open !== false); if (b) { b.setAttribute('aria-expanded', String(open !== false)); if (open !== false) anchorBarPopover(b, p); } } },
+      /* The open-page tabs: `keep(href, label)` adds one (a plain Ctrl+click on a sidebar link does this by itself), `close(href)` removes one, `list()` reads them. */
+      tabs: { list: function () { return tabs.slice(); }, keep: keepTab, close: closeTab },
+      /* The tooltip the kit's charts use, for a chart drawn by another library. `lines`: [{label, value, color?}]. */
+      chartTip: { show: showChartTip, hide: hideChartTip },
+      fitForm: fitForm,
+      /* `dialog.open(mask)` / `dialog.close(mask)` for a dialog a framework opens itself; `zad:dialogclose` fires on the mask when one is closed from the page. */
+      dialog: { open: openDialog, close: closeDialog },
       toast: function (msg, opts) {
         opts = opts || {};
         var host = q('.z-toasts') || el('div', 'z-toasts', null, root);
@@ -507,7 +869,7 @@
   }
 
   global.ZadCharts = Charts;
-  global.ZadUI = { mount: mount, compact: compact, money: money, version: '1.0.0' };
+  global.ZadUI = { mount: mount, compact: compact, money: money, version: '1.1.0' };
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { mount(document.querySelector('.zad')); });
     else mount(document.querySelector('.zad'));

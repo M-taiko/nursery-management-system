@@ -24,22 +24,22 @@
                     </x-slot:action>
                 </x-z.empty>
             @else
-                <div class="z-table-scroll">
-                    <table class="z-table">
-                        <thead>
+                                <table class="z-table">
+                    <thead>
+                        <tr>
+                            <th>{{ __('الروضة') }}</th>
+                            <th>{{ __('المدير') }}</th>
+                            <th class="is-num">{{ __('الفروع') }}</th>
+                            <th class="is-num">{{ __('المستخدمون') }}</th>
+                            <th>{{ __('الحالة') }}</th>
+                            <th class="is-actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($nurseries as $nursery)
                             <tr>
-                                <th>{{ __('الروضة') }}</th>
-                                <th>{{ __('المدير') }}</th>
-                                <th class="is-num">{{ __('الفروع') }}</th>
-                                <th class="is-num">{{ __('المستخدمون') }}</th>
-                                <th>{{ __('الحالة') }}</th>
-                                <th class="is-actions"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($nurseries as $nursery)
-                                <tr>
-                                    <td>
+                                <td>
+                                    <div class="z-cell">
                                         <div class="app-person-cell">
                                             <x-nursery-logo class="app-avatar app-avatar-sm" :nursery="$nursery" :size="32" alt="" />
                                             <div>
@@ -49,18 +49,22 @@
                                                 @endif
                                             </div>
                                         </div>
-                                    </td>
-                                    <td>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="z-cell">
                                         @if ($nursery->admin)
                                             {{ $nursery->admin->name }}
                                             <small class="app-muted z-num">{{ $nursery->admin->email }}</small>
                                         @else
                                             <small class="app-muted">بدون مدير</small>
                                         @endif
-                                    </td>
-                                    <td class="is-num z-num">{{ $nursery->branches_count }}</td>
-                                    <td class="is-num z-num">{{ $nursery->members_count }}</td>
-                                    <td>
+                                    </div>
+                                </td>
+                                <td class="is-num z-num"><div class="z-cell">{{ $nursery->branches_count }}</div></td>
+                                <td class="is-num z-num"><div class="z-cell">{{ $nursery->members_count }}</div></td>
+                                <td>
+                                    <div class="z-cell">
                                         @if (! $nursery->is_active)
                                             <span class="z-tag z-tag-bad"><i class="pi pi-pause-circle"></i>موقوفة</span>
                                         @elseif ($nursery->id === $enteredId)
@@ -68,8 +72,10 @@
                                         @else
                                             <span class="z-tag z-tag-good"><i class="pi pi-check-circle"></i>نشطة</span>
                                         @endif
-                                    </td>
-                                    <td class="is-actions">
+                                    </div>
+                                </td>
+                                <td class="is-actions">
+                                    <div class="z-cell">
                                         @unless ($nursery->id === $enteredId)
                                             <form method="POST" action="{{ route('platform.nurseries.enter', $nursery) }}" class="app-inline-form">
                                                 @csrf
@@ -103,12 +109,12 @@
                                                 </div>
                                             </div>
                                         </div>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             @endif
         </div>
     </section>

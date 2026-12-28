@@ -19,8 +19,8 @@
                             <x-z.file label="الصور والفيديوهات" name="photos" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple required hint="صور حتى 5 ميجابايت تُضغط تلقائياً · فيديو MP4 أو WebM حتى 50 ميجابايت" />
                         </div>
                         @if (isset($errors) && $errors->any())
-                            @error('photos')<small class="app-field-error">{{ $message }}</small>@enderror
-                            @error('photos.*')<small class="app-field-error">{{ $message }}</small>@enderror
+                            @error('photos')<small class="z-field-error">{{ $message }}</small>@enderror
+                            @error('photos.*')<small class="z-field-error">{{ $message }}</small>@enderror
                         @endif
                     </div>
                     <x-z.field label="النشاط" name="activity" :value="old('activity')" placeholder="مثال: وقت اللعب" />
@@ -36,14 +36,21 @@
             </x-z.card>
 
             <x-z.card title="أطفال الفصل" hint="يتحدث تلقائياً عند تغيير الفصل في النموذج">
-                <form method="GET" class="z-toolbar" style="margin:0 0 12px" data-children-filter>
-                    <select class="z-input z-input-sm" name="classroom_id" aria-label="الفصل">
-                        <option value="">{{ __('اختر فصلاً…') }}</option>
-                        @foreach ($classrooms as $classroom)
-                            <option value="{{ $classroom->id }}" @selected((string) $classroom->id === request('classroom_id'))>{{ $classroom->name }}</option>
-                        @endforeach
-                    </select>
-                    <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-users"></i><span>عرض الأطفال</span></button>
+                <form method="GET" class="z-list-toolbar" data-children-filter>
+                    <div class="z-list-toolbar-filters">
+                        <label class="z-list-toolbar-field">
+                            <span class="z-list-toolbar-label">الفصل</span>
+                                <select class="z-input z-input-sm z-list-toolbar-control" name="classroom_id" aria-label="الفصل">
+                                    <option value="">{{ __('اختر فصلاً…') }}</option>
+                                    @foreach ($classrooms as $classroom)
+                                        <option value="{{ $classroom->id }}" @selected((string) $classroom->id === request('classroom_id'))>{{ $classroom->name }}</option>
+                                    @endforeach
+                                </select>
+                        </label>
+                    </div>
+                    <div class="z-list-toolbar-end">
+                        <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-users"></i><span>عرض الأطفال</span></button>
+                    </div>
                 </form>
 
                 @if ($children->isEmpty())

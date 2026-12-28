@@ -18,40 +18,44 @@
             @if ($branches->isEmpty())
                 <x-z.empty icon="pi-building" title="لا فروع" />
             @else
-                <div class="z-table-scroll">
-                    <table class="z-table">
-                        <thead>
+                                <table class="z-table">
+                    <thead>
+                        <tr>
+                            <th>{{ __('الفرع') }}</th>
+                            <th>{{ __('الكود') }}</th>
+                            <th>{{ __('الهاتف') }}</th>
+                            <th class="is-num">{{ __('الفصول') }}</th>
+                            <th class="is-num">{{ __('الأطفال') }}</th>
+                            <th>{{ __('الحالة') }}</th>
+                            <th class="is-actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($branches as $branch)
                             <tr>
-                                <th>{{ __('الفرع') }}</th>
-                                <th>{{ __('الكود') }}</th>
-                                <th>{{ __('الهاتف') }}</th>
-                                <th class="is-num">{{ __('الفصول') }}</th>
-                                <th class="is-num">{{ __('الأطفال') }}</th>
-                                <th>{{ __('الحالة') }}</th>
-                                <th class="is-actions"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($branches as $branch)
-                                <tr>
-                                    <td>
+                                <td>
+                                    <div class="z-cell">
                                         {{ $branch->name }}
                                         @if ($branch->address)
                                             <small class="app-muted">{{ Str::limit($branch->address, 40) }}</small>
                                         @endif
-                                    </td>
-                                    <td class="z-num">{{ $branch->code }}</td>
-                                    <td class="z-num">{{ $branch->phone ?? '—' }}</td>
-                                    <td class="is-num z-num">{{ $branch->classrooms_count }}</td>
-                                    <td class="is-num z-num">{{ $branch->active_children_count }}</td>
-                                    <td>
+                                    </div>
+                                </td>
+                                <td class="z-num"><div class="z-cell">{{ $branch->code }}</div></td>
+                                <td class="z-num"><div class="z-cell">{{ $branch->phone ?? '—' }}</div></td>
+                                <td class="is-num z-num"><div class="z-cell">{{ $branch->classrooms_count }}</div></td>
+                                <td class="is-num z-num"><div class="z-cell">{{ $branch->active_children_count }}</div></td>
+                                <td>
+                                    <div class="z-cell">
                                         @if ($branch->is_active)
                                             <span class="z-tag z-tag-good"><i class="pi pi-check-circle"></i>نشط</span>
                                         @else
                                             <span class="z-tag"><i class="pi pi-minus-circle"></i>موقوف</span>
                                         @endif
-                                    </td>
-                                    <td class="is-actions">
+                                    </div>
+                                </td>
+                                <td class="is-actions">
+                                    <div class="z-cell">
                                         @can('manage settings')
                                             <form method="POST" action="{{ route('admin.branches.update', $branch) }}" class="app-inline-form">
                                                 @csrf
@@ -67,12 +71,12 @@
                                             </form>
                                             <x-z.delete :action="route('admin.branches.destroy', $branch)" :name="'فرع ' . $branch->name" />
                                         @endcan
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             @endif
         </div>
     </section>

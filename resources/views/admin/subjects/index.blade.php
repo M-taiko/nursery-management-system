@@ -18,39 +18,41 @@
                     </x-slot:action>
                 </x-z.empty>
             @else
-                <div class="z-table-scroll">
-                    <table class="z-table">
-                        <thead>
+                                <table class="z-table">
+                    <thead>
+                        <tr>
+                            <th>{{ __('المادة') }}</th>
+                            <th class="is-wrap">{{ __('الوصف') }}</th>
+                            <th class="is-num">{{ __('المراحل') }}</th>
+                            <th>{{ __('الحالة') }}</th>
+                            <th class="is-actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($subjects as $subject)
                             <tr>
-                                <th>{{ __('المادة') }}</th>
-                                <th>{{ __('الوصف') }}</th>
-                                <th class="is-num">{{ __('المراحل') }}</th>
-                                <th>{{ __('الحالة') }}</th>
-                                <th class="is-actions"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($subjects as $subject)
-                                <tr>
-                                    <td><strong>{{ $subject->name }}</strong></td>
-                                    <td class="app-muted">{{ Str::limit($subject->description ?? '—', 60) }}</td>
-                                    <td class="is-num z-num">{{ $subject->stages_count }}</td>
-                                    <td>
+                                <td><div class="z-cell"><strong>{{ $subject->name }}</strong></div></td>
+                                <td class="app-muted is-wrap"><div class="z-cell">{{ Str::limit($subject->description ?? '—', 60) }}</div></td>
+                                <td class="is-num z-num"><div class="z-cell">{{ $subject->stages_count }}</div></td>
+                                <td>
+                                    <div class="z-cell">
                                         @if ($subject->is_active)
                                             <span class="z-tag z-tag-good"><i class="pi pi-check-circle"></i>نشط</span>
                                         @else
                                             <span class="z-tag"><i class="pi pi-minus-circle"></i>غير نشط</span>
                                         @endif
-                                    </td>
-                                    <td class="is-actions">
+                                    </div>
+                                </td>
+                                <td class="is-actions">
+                                    <div class="z-cell">
                                         <a class="z-btn z-btn-sm z-btn-outlined" href="{{ route('admin.subjects.edit', $subject) }}" data-zad-tooltip="{{ __('تعديل') }}"><i class="pi pi-pen-to-square"></i></a>
                                         <x-z.delete :action="route('admin.subjects.destroy', $subject)" :name="'مادة ' . $subject->name" />
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
                 {{ $subjects->links() }}
             @endif
         </div>
