@@ -9,7 +9,12 @@
     text-decoration: none;
 }
 
-/* Drawer/sheet brand: the kit sizes its SVG wordmark only; this logo is raster. */
+/* Platform mark: an ink tile, so it needs an edge to separate from the darkened primary nav. */
+.brand-mark {
+    border: 1px solid rgb(255 255 255 / 18%);
+}
+
+/* Drawer/sheet brand: the kit sizes its SVG wordmark only, not a raster mark. */
 .z-nav-drawer-brand .z-logo img {
     width: 2.5rem;
     height: 2.5rem;

@@ -4,17 +4,29 @@
   "description": "نظام متكامل لإدارة الحضانة",
   "start_url": "/dashboard",
   "display": "standalone",
-  "background_color": "#1e2a5a",
-  "theme_color": "#4e73df",
+  "background_color": "#0f172a",
+  "theme_color": "#0ea5e9",
   "orientation": "portrait",
   "dir": "rtl",
   "lang": "ar",
   "scope": "/",
   "icons": [
     {
-      "src": "/images/icons/icon.svg",
+      "src": "/images/brand/nursery-mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/images/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ],

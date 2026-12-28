@@ -8,7 +8,9 @@
     <title>@hasSection('title')@yield('title')@else{{ $attributes->get('title', 'تسجيل الدخول') }}@endif — {{ config('app.name') }}</title>
 
     <link rel="manifest" href="/manifest.json">
-    <link rel="apple-touch-icon" href="{{ asset('images/logo.jpg') }}">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/brand/nursery-mark.svg') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/brand/apple-touch-icon.png') }}">
 
     {{-- Zad pattern: frozen assets, original load order --}}
     <link rel="stylesheet" href="{{ zad_asset('icons/primeicons.css') }}">
@@ -35,7 +37,7 @@
     <aside class="app-auth-showcase">
         <div class="app-auth-showcase-inner">
             <div class="app-auth-showcase-brand">
-                <img src="{{ asset('images/logo.jpg') }}" alt="{{ config('app.name') }}" width="64" height="64">
+                <x-brand-mark :size="64" :alt="config('app.name')" />
                 <div>
                     <h1>{{ config('app.name') }}</h1>
                     <p>كل ما تحتاجه روضتك في مكان واحد — من الحضور إلى التحصيل</p>
