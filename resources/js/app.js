@@ -7,6 +7,7 @@ import '../css/app.css';
 import Alpine from 'alpinejs';
 import persist from '@alpinejs/persist';
 import { mountNavStars, mountQuickAccess } from './nav-stars';
+import { stackTables } from './responsive-tables';
 import './invoice-share';
 import './guardian-credentials';
 
@@ -33,6 +34,7 @@ const nameTooltipControls = (scope) => {
     });
 };
 
+stackTables(document);
 nameTooltipControls(document);
 
 document.addEventListener('DOMContentLoaded', () => nameTooltipControls(document));
