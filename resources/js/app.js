@@ -6,7 +6,7 @@ import '../css/app.css';
 
 import Alpine from 'alpinejs';
 import persist from '@alpinejs/persist';
-import { mountNavStars } from './nav-stars';
+import { mountNavStars, mountQuickAccess } from './nav-stars';
 import './invoice-share';
 import './guardian-credentials';
 
@@ -21,7 +21,9 @@ window.mountAppShell = (root, { navModel, starUrl }) => {
         ZadRender.nav(root, model);
     };
 
-    mountNavStars(root, starUrl, () => model, redraw);};
+    mountNavStars(root, starUrl, () => model, redraw);
+    mountQuickAccess(root);
+};
 
 // Icon-only controls carry a Zad tooltip; screen readers need the same text
 // as the accessible name, and newly rendered rows get it too.

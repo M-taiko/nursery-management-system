@@ -66,6 +66,25 @@ export const withStarredPage = (model, href, on, handOpened) => {
     };
 };
 
+// The kit draws the Quick access row as a folding header but never wires its click. Every copy of
+// the menu (sidebar, drawer, sheet) folds together, so a redraw finds the same state in each.
+export const mountQuickAccess = (root) => {
+    root.addEventListener('click', (event) => {
+        const clicked = event.target.closest('.z-nav-quick-header');
+
+        if (!clicked) {
+            return;
+        }
+
+        const open = clicked.getAttribute('aria-expanded') !== 'true';
+
+        root.querySelectorAll('.z-nav-quick-header').forEach((header) => {
+            header.setAttribute('aria-expanded', String(open));
+            header.nextElementSibling?.classList.toggle('is-open', open);
+        });
+    });
+};
+
 export const mountNavStars = (root, starUrl, currentModel, redraw) => {
     // Runs after the kit's own click handler on the same root, which has already toggled the star.
     root.addEventListener('click', (event) => {
