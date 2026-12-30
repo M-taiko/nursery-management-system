@@ -5,9 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Expense;
 use App\Models\FeeInvoice;
-use App\Models\Payment;
 use App\Models\PayrollPayment;
+use App\Services\Collections;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class ReportsController extends Controller
 {
@@ -22,10 +23,10 @@ class ReportsController extends Controller
         $from = $validated['from'] ?? now()->startOfYear()->toDateString();
         $to = $validated['to'] ?? now()->toDateString();
 
-        $periodMonths = collect(\Illuminate\Support\Carbon::parse($from)->startOfMonth()->range(\Illuminate\Support\Carbon::parse($to)->startOfMonth(), '1 month'))
+        $periodMonths = collect(Carbon::parse($from)->startOfMonth()->range(\Illuminate\Support\Carbon::parse($to)->startOfMonth(), '1 month'))
             ->map(fn ($date) => $date->format('Y-m'));
 
-        $revenue = (float) Payment::whereBetween('payment_date', [$from, $to])->sum('amount');
+        $revenue = Collections::receivedBetween($from, $to);
         $salaries = (float) PayrollPayment::whereIn('period', $periodMonths->all())->where('status', 'paid')->sum('net_salary');
         $expenses = Expense::whereBetween('expense_date', [$from, $to])->get();
 
@@ -37,8 +38,8 @@ class ReportsController extends Controller
 
         // 12-month money flow for the chart
         $months = collect(range(11, 0))->map(fn ($i) => now()->subMonths($i)->format('Y-m'));
-        $moneyIn = $months->map(fn ($m) => (float) Payment::whereLike('payment_date', $m . '%')->sum('amount'));
-        $moneyOut = $months->map(fn ($m) => (float) Expense::whereLike('expense_date', $m . '%')->sum('amount'));
+        $moneyIn = $months->map(fn ($m) => Collections::receivedBetween($m.'-01', Carbon::parse($m.'-01')->endOfMonth()->toDateString()));
+        $moneyOut = $months->map(fn ($m) => (float) Expense::whereLike('expense_date', $m.'%')->sum('amount'));
 
         return view('admin.reports.finance', [
             'from' => $from,
@@ -50,7 +51,7 @@ class ReportsController extends Controller
             'byCategory' => $byCategory,
             'dueAmount' => $this->dueAmount(),
             'overdueAmount' => $this->overdueAmount(),
-            'labels' => $months->map(fn ($m) => \Illuminate\Support\Carbon::parse($m . '-01')->translatedFormat('M'))->all(),
+            'labels' => $months->map(fn ($m) => \Illuminate\Support\Carbon::parse($m.'-01')->translatedFormat('M'))->all(),
             'moneyIn' => $moneyIn->all(),
             'moneyOut' => $moneyOut->all(),
         ]);

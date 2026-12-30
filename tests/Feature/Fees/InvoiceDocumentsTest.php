@@ -39,6 +39,37 @@ class InvoiceDocumentsTest extends TestCase
         });
     }
 
+    public function test_the_period_shows_the_months_a_multi_month_plan_covers(): void
+    {
+        $this->assertSame('ديسمبر 2026', $this->invoice->period_label);
+
+        $this->invoice->feePlan->update(['frequency' => 'quarterly']);
+        $this->assertSame('01/12/2026 — 28/02/2027', $this->invoice->fresh()->period_label);
+
+        $this->invoice->feePlan->update(['frequency' => 'semi_annual']);
+        $this->assertSame('01/12/2026 — 31/05/2027', $this->invoice->fresh()->period_label);
+    }
+
+    public function test_a_manual_invoice_keeps_the_period_typed_on_the_form(): void
+    {
+        $this->withoutExceptionHandling();
+        $this->actingAs($this->admin)->post(route('admin.fees.store'), [
+            'child_id' => $this->invoice->child_id, 'fee_plan_id' => '', 'amount' => '500', 'discount' => '0',
+            'period' => '2026-12', 'due_date' => '2026-12-31', 'notes' => '',
+        ]);
+        $this->assertSame('2026-12', FeeInvoice::withoutGlobalScopes()->where('period', '2026-12')->where('amount', 500)->value('period'));
+    }
+
+    public function test_a_receipt_recorded_by_hand_counts_as_collected_in_the_finance_report(): void
+    {
+        app(TenantContext::class)->runFor($this->tenant, null, fn () => Voucher::create([
+            'number' => Voucher::generateNumber(), 'type' => 'receipt', 'amount' => 900, 'voucher_date' => now()->toDateString(),
+            'party_name' => 'Hoda Adel', 'payment_method' => 'cash', 'description' => 'Sponsorship', 'recorded_by' => $this->admin->id,
+        ]));
+
+        $this->actingAs($this->admin)->get(route('admin.reports.finance'))->assertOk()->assertSee('900.00');
+    }
+
     public function test_an_invoice_downloads_as_a_pdf(): void
     {
         $response = $this->actingAs($this->admin)->get(route('admin.fees.pdf', $this->invoice));

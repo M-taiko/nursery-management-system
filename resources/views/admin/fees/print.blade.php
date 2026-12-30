@@ -5,7 +5,9 @@
 @section('content')
     <div class="z-page" style="padding:0">
         <div class="app-print-header">
-            <x-nursery-logo :nursery="tenant()" :alt="tenant()?->name" :size="56" style="width:3.5rem;height:3.5rem;border-radius:var(--z-radius-md);object-fit:cover" />
+            @if (tenant()?->logo_url)
+                <img src="{{ tenant()->logo_url }}" alt="{{ tenant()->name }}" width="56" height="56" style="width:3.5rem;height:3.5rem;border-radius:var(--z-radius-md);object-fit:cover">
+            @endif
             <div>
                 <h2 style="margin:0">{{ tenant()?->name ?? 'الحضانة' }}</h2>
                 <p class="app-muted" style="margin:.25rem 0 0">
@@ -29,9 +31,9 @@
                 </thead>
                 <tbody>
                     <tr><td><div class="z-cell">{{ __('الطفل') }}</div></td><td><div class="z-cell">{{ $invoice->child->name }} — {{ $invoice->child->stage->name }}</div></td></tr>
-                    <tr><td><div class="z-cell">{{ __('ولي الأمر') }}</div></td><td><div class="z-cell">{{ $invoice->child->parent->name }}</div></td></tr>
+                    <tr><td><div class="z-cell">{{ __('ولي الأمر') }}</div></td><td><div class="z-cell">{{ $invoice->child->parent?->name ?? '—' }}</div></td></tr>
                     <tr><td><div class="z-cell">{{ __('تاريخ الاستحقاق') }}</div></td><td class="z-num"><div class="z-cell">{{ $invoice->due_date->format('Y-m-d') }}</div></td></tr>
-                    @if ($invoice->period)<tr><td><div class="z-cell">{{ __('الفترة') }}</div></td><td class="z-num"><div class="z-cell">{{ $invoice->period }}</div></td></tr>@endif
+                    @if ($invoice->period)<tr><td><div class="z-cell">{{ __('الفترة') }}</div></td><td class="z-num"><div class="z-cell">{{ $invoice->period_label }}</div></td></tr>@endif
                     <tr><td><div class="z-cell">{{ __('الحالة') }}</div></td><td><div class="z-cell">{{ label($invoice->status) }}</div></td></tr>
                 </tbody>
             </table>

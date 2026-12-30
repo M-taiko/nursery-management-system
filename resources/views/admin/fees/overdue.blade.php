@@ -45,8 +45,8 @@
                             <tr>
                                 <td><div class="z-cell"><a class="z-link z-num" href="{{ route('admin.fees.show', $invoice) }}">{{ $invoice->invoice_number }}</a></div></td>
                                 <td><div class="z-cell">{{ $invoice->child->name }}</div></td>
-                                <td><div class="z-cell">{{ $invoice->child->parent->name }}</div></td>
-                                <td class="z-num" class="z-ltr-text" dir="ltr"><div class="z-cell">{{ $invoice->child->parent->phone ?? '—' }}</div></td>
+                                <td><div class="z-cell">{{ $invoice->child->parent?->name ?? '—' }}</div></td>
+                                <td class="z-num" class="z-ltr-text" dir="ltr"><div class="z-cell">{{ $invoice->child->parent?->phone ?? '—' }}</div></td>
                                 <td class="is-num z-num"><div class="z-cell">{{ money($invoice->remaining_amount) }}</div></td>
                                 <td><div class="z-cell"><span class="z-tag z-tag-warn"><i class="pi pi-clock"></i>{{ $invoice->due_date->diffForHumans() }}</span></div></td>
                                 <td class="is-actions">

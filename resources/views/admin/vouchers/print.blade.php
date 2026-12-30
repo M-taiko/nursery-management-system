@@ -8,7 +8,9 @@
 @section('content')
     <div class="z-page app-voucher {{ $isReceipt ? 'app-voucher--receipt' : 'app-voucher--payment' }}" style="padding:0">
         <header class="app-print-header">
-            <x-nursery-logo :nursery="$nursery" :alt="$nursery?->name" :size="56" style="width:3.5rem;height:3.5rem;border-radius:var(--z-radius-md);object-fit:cover" />
+            @if ($nursery?->logo_url)
+                <img src="{{ $nursery->logo_url }}" alt="{{ $nursery->name }}" width="56" height="56" style="width:3.5rem;height:3.5rem;border-radius:var(--z-radius-md);object-fit:cover">
+            @endif
             <div>
                 <h2 style="margin:0">{{ $nursery?->name ?? 'الحضانة' }}</h2>
                 <p class="app-muted" style="margin:.25rem 0 0">

@@ -94,11 +94,11 @@
                     </div>
                 </div>
                 <dl class="z-fact-list">
-                    <div class="z-fact"><dt class="z-fact-term">ولي الأمر</dt><dd class="z-fact-value z-bidi-text" dir="auto">{{ $invoice->child->parent->name }}</dd></div>
-                    <div class="z-fact"><dt class="z-fact-term">الهاتف</dt><dd class="z-fact-value z-num z-ltr-text">{{ $invoice->child->parent->phone ?? '—' }}</dd></div>
+                    <div class="z-fact"><dt class="z-fact-term">ولي الأمر</dt><dd class="z-fact-value z-bidi-text" dir="auto">{{ $invoice->child->parent?->name ?? '—' }}</dd></div>
+                    <div class="z-fact"><dt class="z-fact-term">الهاتف</dt><dd class="z-fact-value z-num z-ltr-text">{{ $invoice->child->parent?->phone ?? '—' }}</dd></div>
                     <div class="z-fact"><dt class="z-fact-term">الباقة</dt><dd class="z-fact-value z-bidi-text" dir="auto">{{ $invoice->feePlan?->name ?? '—' }}</dd></div>
                     @if ($invoice->period)
-                        <div class="z-fact"><dt class="z-fact-term">الفترة</dt><dd class="z-fact-value z-num">{{ $invoice->period }}</dd></div>
+                        <div class="z-fact"><dt class="z-fact-term">الفترة</dt><dd class="z-fact-value z-num">{{ $invoice->period_label }}</dd></div>
                     @endif
                     @if ($invoice->notes)
                         <div class="z-fact"><dt class="z-fact-term">ملاحظات</dt><dd class="z-fact-value z-bidi-text" dir="auto">{{ $invoice->notes }}</dd></div>

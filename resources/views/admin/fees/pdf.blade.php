@@ -78,7 +78,7 @@
             <th>ولي الأمر</th>
         </tr>
         <tr>
-            <td class="num">{{ $invoice->period ?? '—' }}</td>
+            <td class="num">{{ $invoice->period_label ?? '—' }}</td>
             <th>الفترة</th>
             <td>{{ $invoice->feePlan?->name ?? '—' }}</td>
             <th>الباقة</th>

@@ -24,7 +24,7 @@ class DashboardService
     {
         $today = ChildAttendance::whereDate('attendance_date', today())->get();
 
-        $revenue = (float) Payment::sum('amount');
+        $revenue = Collections::receivedBetween('1970-01-01', '2999-12-31');
         $expenses = (float) Expense::sum('amount');
 
         [$seriesIn, $seriesOut] = $this->moneyFlowSeries();
@@ -40,7 +40,7 @@ class DashboardService
             'revenue_total' => $revenue,
             'expenses_total' => $expenses,
             'net_result' => $revenue - $expenses,
-            'collected_this_month' => (float) Payment::whereMonth('payment_date', now()->month)->whereYear('payment_date', now()->year)->sum('amount'),
+            'collected_this_month' => Collections::receivedBetween(now()->startOfMonth()->toDateString(), now()->toDateString()),
             'due_amount' => $this->dueAmount(),
             'due_invoices' => FeeInvoice::whereIn('status', ['pending', 'partial', 'overdue'])->count(),
             'overdue_invoices' => FeeInvoice::overdue()->count(),
@@ -82,8 +82,9 @@ class DashboardService
     {
         $from = now()->subMonths(11)->startOfMonth();
 
-        $in = Payment::where('payment_date', '>=', $from)->get(['payment_date', 'amount'])
-            ->groupBy(fn ($p) => $p->payment_date->format('Y-m'))
+        $in = Collections::received()
+            ->filter(fn ($row) => $row['date'] >= $from->toDateString())
+            ->groupBy(fn ($row) => substr($row['date'], 0, 7))
             ->map(fn ($rows) => round((float) $rows->sum('amount'), 2));
 
         $out = Expense::where('expense_date', '>=', $from)->get(['expense_date', 'amount'])

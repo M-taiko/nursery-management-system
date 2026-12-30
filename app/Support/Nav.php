@@ -487,6 +487,21 @@ class Nav
                 ],
             ],
             [
+                'label' => 'التعليم', 'icon' => 'pi-book',
+                'sections' => [
+                    ['label' => 'الإعدادات', 'items' => [
+                        ['label' => 'المراحل', 'icon' => 'pi-objects-column', 'route' => 'admin.stages.index'],
+                        ['label' => 'الفصول', 'icon' => 'pi-building', 'route' => 'admin.classrooms.index'],
+                        ['label' => 'المواد', 'icon' => 'pi-book', 'route' => 'admin.subjects.index'],
+                        ['label' => 'المهارات', 'icon' => 'pi-star', 'route' => 'admin.skills.index'],
+                    ]],
+                    ['label' => 'المتابعة', 'items' => [
+                        ['label' => 'الأنشطة', 'icon' => 'pi-bolt', 'route' => 'admin.activities.index'],
+                        ['label' => 'تقارير التطور', 'icon' => 'pi-chart-bar', 'route' => 'admin.reports.assessments'],
+                    ]],
+                ],
+            ],
+            [
                 'label' => 'الرعاية', 'icon' => 'pi-heart',
                 'sections' => [
                     ['label' => 'المتابعة', 'items' => [
@@ -502,21 +517,6 @@ class Nav
                     ['label' => 'الخطوط', 'items' => [
                         ['label' => 'خطوط الباصات', 'icon' => 'pi-truck', 'route' => 'admin.routes.index'],
                         ['label' => 'رحلات اليوم', 'icon' => 'pi-map-marker', 'route' => 'admin.trips.index'],
-                    ]],
-                ],
-            ],
-            [
-                'label' => 'التعليم', 'icon' => 'pi-book',
-                'sections' => [
-                    ['label' => 'الإعدادات', 'items' => [
-                        ['label' => 'المراحل', 'icon' => 'pi-objects-column', 'route' => 'admin.stages.index'],
-                        ['label' => 'الفصول', 'icon' => 'pi-building', 'route' => 'admin.classrooms.index'],
-                        ['label' => 'المواد', 'icon' => 'pi-book', 'route' => 'admin.subjects.index'],
-                        ['label' => 'المهارات', 'icon' => 'pi-star', 'route' => 'admin.skills.index'],
-                    ]],
-                    ['label' => 'المتابعة', 'items' => [
-                        ['label' => 'الأنشطة', 'icon' => 'pi-bolt', 'route' => 'admin.activities.index'],
-                        ['label' => 'تقارير التطور', 'icon' => 'pi-chart-bar', 'route' => 'admin.reports.assessments'],
                     ]],
                 ],
             ],

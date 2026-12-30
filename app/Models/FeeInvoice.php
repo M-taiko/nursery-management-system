@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class FeeInvoice extends Model
 {
-    use HasFactory, SoftDeletes, TenantScoped, Auditable;
+    use Auditable, HasFactory, SoftDeletes, TenantScoped;
 
     protected $fillable = [
         'invoice_number',
@@ -80,7 +80,45 @@ class FeeInvoice extends Model
         $latest = static::allTenants()->withTrashed()->latest('id')->first();
         $number = $latest ? intval(substr($latest->invoice_number, 4)) + 1 : 1;
 
-        return 'INV-' . str_pad((string) $number, 6, '0', STR_PAD_LEFT);
+        return 'INV-'.str_pad((string) $number, 6, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * The months the invoice covers: its billing month, widened by the plan's
+     * frequency (a quarterly plan bills three months at once). Monthly when the plan is unknown.
+     *
+     * @return array{0: \Illuminate\Support\Carbon, 1: \Illuminate\Support\Carbon}|null
+     */
+    public function periodRange(): ?array
+    {
+        if ($this->period === null) {
+            return null;
+        }
+
+        $months = match ($this->feePlan?->frequency) {
+            'quarterly' => 3,
+            'semi_annual' => 6,
+            'annual' => 12,
+            default => 1,
+        };
+
+        $from = \Illuminate\Support\Carbon::createFromFormat('!Y-m', $this->period)->startOfMonth();
+
+        return [$from, $from->copy()->addMonths($months)->subDay()];
+    }
+
+    /** The month's name for a monthly invoice, else the first and last day it covers. */
+    public function getPeriodLabelAttribute(): ?string
+    {
+        if ($this->periodRange() === null) {
+            return null;
+        }
+
+        [$from, $to] = $this->periodRange();
+
+        return $from->isSameMonth($to)
+            ? $from->translatedFormat('F Y')
+            : $from->translatedFormat('d/m/Y').' — '.$to->translatedFormat('d/m/Y');
     }
 
     public function scopeOverdue($query)
