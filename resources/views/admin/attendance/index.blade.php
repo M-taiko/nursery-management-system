@@ -24,14 +24,19 @@
 
     <section class="z-section">
         <div class="z-table-wrap">
-            <div class="z-list-toolbar">
-                <div class="z-list-toolbar-filters">
-                    <span class="z-tag"><i class="pi pi-verified"></i>{{ __('الأطفال') }}</span>
-                </div>
-                <div class="z-list-toolbar-end">
-                    <span class="z-muted">{{ $children->count() }} طفل</span>
-                </div>
-            </div>
+            <x-z.toolbar-search :placeholder="__('attendance.search')">
+                <x-slot:actions>
+                    <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-search"></i><span>{{ __('attendance.search_button') }}</span></button>
+                    @if (request('search'))
+                        <a class="z-btn z-btn-sm z-btn-text" href="{{ route('admin.attendance.index') }}"><i class="pi pi-times"></i><span>{{ __('attendance.clear') }}</span></a>
+                    @endif
+                    <span class="z-muted">{{ __('attendance.children_count', ['count' => $rows->count()]) }}</span>
+                </x-slot:actions>
+            </x-z.toolbar-search>
+
+            @if ($rows->isEmpty())
+                <x-z.empty icon="pi-users" />
+            @else
 
             <table class="z-table">
                 <thead>
@@ -46,7 +51,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($children as $child)
+                    @foreach ($rows as $child)
                         @php($attendance = $child->todayAttendance)
                         <tr>
                             <td>
@@ -116,6 +121,7 @@
                     @endforeach
                 </tbody>
             </table>
+            @endif
         </div>
     </section>
 @endsection

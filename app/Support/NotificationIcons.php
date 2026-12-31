@@ -16,6 +16,8 @@ class NotificationIcons
         'incident' => 'pi-exclamation-circle',
         'trip_picked' => 'pi-truck',
         'trip_dropped' => 'pi-home',
+        'chat_message' => 'pi-comments',
+        'nursery_post' => 'pi-megaphone',
     ];
 
     private const TONES = [
@@ -30,6 +32,8 @@ class NotificationIcons
         'incident' => 'rose',
         'trip_picked' => 'blue',
         'trip_dropped' => 'emerald',
+        'chat_message' => 'teal',
+        'nursery_post' => 'violet',
     ];
 
     public static function for(string $kind): string

@@ -80,6 +80,11 @@ class User extends Authenticatable
         return $this->hasMany(Child::class, 'parent_id');
     }
 
+    public function chatMessages(): HasMany
+    {
+        return $this->hasMany(ChatMessage::class, 'guardian_id');
+    }
+
     // Teacher: evaluations
     public function evaluations(): HasMany
     {

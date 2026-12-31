@@ -73,6 +73,14 @@ class NotificationText
                 'route' => $data['bus_route'] ?? '',
                 'stop' => $data['stop'] ?? '—',
             ]),
+            'chat_message' => __('notifications.chat_message', [
+                'sender' => $data['sender'] ?? __('chat.office'),
+                'excerpt' => $data['excerpt'] ?? '',
+            ]),
+            'nursery_post' => __('notifications.nursery_post', [
+                'type' => label($data['type'] ?? ''),
+                'title' => $data['title'] ?? '',
+            ]),
             default => __('إشعار جديد'),
         };
     }

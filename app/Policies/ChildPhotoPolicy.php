@@ -30,6 +30,10 @@ class ChildPhotoPolicy
 
     public function delete(User $user, ChildPhoto $childPhoto): bool
     {
+        if ($user->can('manage child photos')) {
+            return true;
+        }
+
         return $user->can('delete child photos')
             && ($user->hasRole('Admin') || $childPhoto->uploaded_by === $user->id);
     }

@@ -27,6 +27,9 @@ class TeacherAttendanceController extends Controller
 
         return view('teacher.attendance.index', [
             'children' => $children,
+            'rows' => $request->filled('search')
+                ? $children->whereIn('id', Child::active()->byNameOrCode($request->string('search')->toString())->pluck('id'))
+                : $children,
             'present' => $attendances->whereIn('status', ['present', 'late'])->count(),
             'absent' => $attendances->where('status', 'absent')->count(),
             'inside' => $attendances->filter(fn ($a) => $a->is_currently_in)->count(),

@@ -459,6 +459,14 @@ class Nav
                 ],
             ],
             [
+                'label' => __('navigation.communication'), 'icon' => 'pi-comments',
+                'loose' => [
+                    ['label' => __('navigation.chats'), 'icon' => 'pi-comments', 'route' => 'admin.chat.index'],
+                    ['label' => __('navigation.nursery_news'), 'icon' => 'pi-megaphone', 'route' => 'admin.posts.index'],
+                    ['label' => __('navigation.activity_photos'), 'icon' => 'pi-camera', 'route' => 'admin.photos.index'],
+                ],
+            ],
+            [
                 'label' => 'المالية', 'icon' => 'pi-calculator',
                 'sections' => [
                     ['label' => 'الفواتير', 'items' => [
@@ -581,6 +589,14 @@ class Nav
                         ['label' => 'تقارير التطور', 'icon' => 'pi-chart-bar', 'route' => 'parent.assessments.index'],
                     ]],
                 ],
+            ],
+            [
+                'label' => __('navigation.news'), 'icon' => 'pi-megaphone',
+                'loose' => [['label' => __('navigation.nursery_news'), 'icon' => 'pi-megaphone', 'route' => 'parent.feed.index']],
+            ],
+            [
+                'label' => __('navigation.chat'), 'icon' => 'pi-comments',
+                'loose' => [['label' => __('navigation.chat_with_office'), 'icon' => 'pi-comments', 'route' => 'parent.chat.index']],
             ],
             [
                 'label' => 'الحساب', 'icon' => 'pi-wallet',

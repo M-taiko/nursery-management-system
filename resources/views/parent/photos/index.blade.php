@@ -1,44 +1,26 @@
 @extends('layouts.app')
 
-@section('title', 'صور أبنائي')
+@section('title', __('children.my_photos'))
 
 @section('content')
-    <x-z.page-head title="صور أبنائي" desc="لحظاتهم اليومية داخل الروضة">
-        <x-slot:actions>
-            <form method="GET" class="z-list-toolbar">
-                <div class="z-list-toolbar-filters">
-                    <label class="z-list-toolbar-field">
-                        <span class="z-list-toolbar-label">الطفل</span>
-                            <select class="z-input z-input-sm z-list-toolbar-control" name="child" aria-label="الطفل">
-                                <option value="">{{ __('كل الأبناء') }}</option>
-                                @foreach ($children as $child)
-                                    <option value="{{ $child->id }}" @selected((string) $child->id === request('child'))>{{ $child->name }}</option>
-                                @endforeach
-                            </select>
-                    </label>
-                </div>
-                <div class="z-list-toolbar-end">
-                    <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-filter"></i><span>عرض</span></button>
-                </div>
-            </form>
-        </x-slot:actions>
-    </x-z.page-head>
+    <x-z.page-head :title="__('children.my_photos')" :desc="__('children.my_photos_description')" />
 
     <section class="z-section">
-        <div class="z-table-wrap">
-            @if ($photos->isEmpty())
-                <x-z.empty icon="pi-image" title="لا صور بعد" hint="يرفع المعلمون صوراً من داخل الروضة" />
-            @else
-                <div class="app-photo-grid">
-                    @foreach ($photos as $photo)
-                        <div class="app-photo-item">
-                            <x-z.media :photo="$photo" />
-                            <small>{{ $photo->child?->name }} · {{ $photo->photo_date->format('Y-m-d') }}</small>
-                        </div>
-                    @endforeach
-                </div>
-                {{ $photos->links() }}
-            @endif
-        </div>
+        @if ($siblings->count() > 1)
+            <nav class="app-filter" aria-label="{{ __('children.child') }}">
+                <a @class(['app-filter-item', 'is-current' => ! request('child')]) href="{{ route('parent.photos.index') }}"><i class="pi pi-users"></i><span>{{ __('children.all_children') }}</span></a>
+                @foreach ($siblings as $child)
+                    <a @class(['app-filter-item', 'is-current' => request('child') === (string) $child->id]) href="{{ route('parent.photos.index', ['child' => $child->id]) }}"><span>{{ $child->name }}</span></a>
+                @endforeach
+            </nav>
+        @endif
+
+        @forelse ($photos->groupBy(fn ($photo) => $photo->photo_date->toDateString()) as $dayPhotos)
+            @include('photos._day')
+        @empty
+            <x-z.empty class="app-panel" icon="pi-images" :title="__('children.no_photos')" :hint="__('children.no_photos_hint')" />
+        @endforelse
+        {{ $photos->links() }}
     </section>
+    <x-photo-viewer />
 @endsection

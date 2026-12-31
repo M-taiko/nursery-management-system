@@ -120,10 +120,11 @@ class ParentDashboardController extends Controller
         $photos = ChildPhoto::whereIn('child_id', $children->pluck('id'))
             ->with('child')
             ->latest('photo_date')
+            ->latest('id')
             ->paginate(24)
             ->withQueryString();
 
-        return view('parent.photos.index', ['photos' => $photos, 'children' => $children]);
+        return view('parent.photos.index', ['photos' => $photos, 'siblings' => $this->myChildren($request)]);
     }
 
     public function incidents(Request $request)

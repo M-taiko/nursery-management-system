@@ -11,14 +11,28 @@
 
     <section class="z-section">
         <div class="z-grid-main">
-            <x-z.card title="بيانات الطفل">
-                <div class="app-kv"><span>{{ __('المرحلة') }}</span><span>{{ $child->stage?->name ?? '—' }}</span></div>
-                <div class="app-kv"><span>{{ __('الفصل') }}</span><span>{{ $child->classroom?->name ?? '—' }}</span></div>
-                <div class="app-kv"><span>{{ __('تاريخ الميلاد') }}</span><span class="z-num">{{ $child->birth_date?->format('Y-m-d') }}</span></div>
-                <div class="app-kv"><span>{{ __('الجنس') }}</span><span>{{ label($child->gender) }}</span></div>
-                @if ($child->notes)
-                    <div class="app-kv"><span>{{ __('ملاحظات') }}</span><small class="app-muted">{{ $child->notes }}</small></div>
-                @endif
+            <x-z.card :title="__('children.details')">
+                <div class="app-profile">
+                    <x-person-avatar class="app-face-xl" :name="$child->name" :photo="$child->photo ? $child->photo_url : null" />
+                    <div>
+                        <b>{{ $child->name }}</b>
+                        <small class="app-muted">{{ $child->classroom?->name }}</small>
+                        <span><x-z.status :value="$child->status" /></span>
+                    </div>
+                </div>
+                <dl class="app-facts">
+                    <div><dt>{{ __('children.stage') }}</dt><dd>{{ $child->stage?->name ?? '—' }}</dd></div>
+                    <div><dt>{{ __('children.birth_date') }}</dt><dd class="z-num">{{ $child->birth_date?->format('Y-m-d') ?? '—' }}</dd></div>
+                    <div><dt>{{ __('children.gender') }}</dt><dd>{{ label($child->gender) }}</dd></div>
+                    <div><dt>{{ __('children.enrolled_on') }}</dt><dd class="z-num">{{ $child->enrollment_date?->format('Y-m-d') ?? '—' }}</dd></div>
+                    <div><dt>{{ __('children.blood_type') }}</dt><dd><span dir="ltr">{{ $child->blood_type ?? '—' }}</span></dd></div>
+                    <div><dt>{{ __('children.allergies') }}</dt><dd>{{ $child->allergies ?? __('children.none') }}</dd></div>
+                    <div><dt>{{ __('children.medical_notes') }}</dt><dd>{{ $child->medical_notes ?? '—' }}</dd></div>
+                    <div><dt>{{ __('children.emergency') }}</dt><dd>{{ $child->emergency_contact ?? '—' }} @if ($child->emergency_phone)<span class="z-num" dir="ltr">{{ $child->emergency_phone }}</span>@endif</dd></div>
+                    <div><dt>{{ __('children.photo_consent') }}</dt><dd>{{ $child->photo_consent ? __('children.agreed') : __('children.not_agreed') }}</dd></div>
+                    <div><dt>{{ __('children.pickups') }}</dt><dd>{{ $child->authorizedPickups()->active()->get()->map(fn ($pickup) => $pickup->name . ' (' . $pickup->relation . ')')->implode(' · ') ?: '—' }}</dd></div>
+                </dl>
+                <p class="app-note"><i class="pi pi-lock"></i>{{ __('children.read_only') }}</p>
             </x-z.card>
 
             <x-z.card title="آخر تقييمات المعلمين">

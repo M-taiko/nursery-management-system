@@ -10,59 +10,54 @@ use App\Models\Classroom;
 use App\Notifications\NewPhotoUploadedNotification;
 use App\Services\PhotoService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class PhotoController extends Controller
 {
+    protected const AREA = 'teacher';
+
     public function __construct(private PhotoService $photoService) {}
 
     public function index(Request $request)
     {
-        $teacher = $request->user();
-        $classrooms = $teacher->teacherClassrooms()->distinct()->get();
+        $classrooms = $this->classrooms($request);
 
-        // A teacher only ever sees photos of their own classrooms.
-        $photos = $this->photoService->getPhotos(array_merge($request->all(), [
+        $photos = $this->photoService->getPhotos(array_merge($request->only(['classroom_id', 'date', 'search']), [
             'classroom_ids' => $classrooms->pluck('id')->all(),
         ]));
 
-        return view('teacher.photos.index', compact('photos', 'classrooms'));
+        return view('photos.index', ['photos' => $photos, 'classrooms' => $classrooms, 'area' => static::AREA]);
     }
 
     public function create(Request $request)
     {
-        $teacher = $request->user();
-        $classrooms = $teacher->teacherClassrooms()->distinct()->get();
+        $classrooms = $this->classrooms($request);
 
-        $children = collect();
-        if ($request->filled('classroom_id')) {
-            $children = Child::whereIn('classroom_id', $teacher->teacherClassrooms()->pluck('classrooms.id'))
-                ->where('classroom_id', $request->classroom_id)
-                ->where('status', 'active')
-                ->where('photo_consent', true)
-                ->get();
-        }
+        $children = Child::active()
+            ->whereIn('classroom_id', $classrooms->pluck('id'))
+            ->where('classroom_id', $request->input('classroom_id') ?? $classrooms->first()?->id)
+            ->where('photo_consent', true)
+            ->orderBy('name')
+            ->get();
 
-        return view('teacher.photos.create', compact('classrooms', 'children'));
+        return view('photos.create', ['classrooms' => $classrooms, 'children' => $children, 'area' => static::AREA]);
     }
 
     public function store(StoreChildPhotoRequest $request)
     {
-        $child = Child::findOrFail($request->child_id);
+        $child = Child::whereIn('classroom_id', $this->classrooms($request)->pluck('id'))->findOrFail($request->child_id);
 
         if (!$child->photo_consent) {
             return redirect()->back()
-                ->with('error', 'ولي الأمر لم يوافق على التصوير لهذا الطفل');
+                ->with('error', __('photos.no_consent'));
         }
 
         $photos = $this->photoService->uploadPhotos($request->validated(), $request->user()->id);
 
-        foreach ($photos as $photo) {
-            $photo->load('child.parent');
-            $photo->child->parent->notify(new NewPhotoUploadedNotification($photo));
-        }
+        $child->parent?->notify(new NewPhotoUploadedNotification($photos[0]));
 
-        return redirect()->route('teacher.photos.index')
-            ->with('success', 'تم رفع الصور بنجاح');
+        return redirect()->route(static::AREA . '.photos.index')
+            ->with('success', __('photos.uploaded'));
     }
 
     public function destroy(ChildPhoto $photo)
@@ -70,7 +65,12 @@ class PhotoController extends Controller
         $this->authorize('delete', $photo);
         $this->photoService->deletePhoto($photo);
 
-        return redirect()->route('teacher.photos.index')
-            ->with('success', 'تم حذف الصورة بنجاح');
+        return redirect()->route(static::AREA . '.photos.index')
+            ->with('success', __('photos.deleted'));
+    }
+
+    protected function classrooms(Request $request): Collection
+    {
+        return $request->user()->teacherClassrooms()->distinct()->get();
     }
 }

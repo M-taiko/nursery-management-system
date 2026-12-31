@@ -5,8 +5,10 @@ use App\Http\Controllers\Admin\AttendanceController;
 use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\CareController;
+use App\Http\Controllers\Admin\ChatController;
 use App\Http\Controllers\Admin\ChildController;
 use App\Http\Controllers\Admin\ChildImportController;
+use App\Http\Controllers\Admin\ChildPhotoController;
 use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\FeeController;
 use App\Http\Controllers\Admin\FeeItemController;
@@ -17,6 +19,7 @@ use App\Http\Controllers\Admin\MedicationController;
 use App\Http\Controllers\Admin\PayrollController;
 use App\Http\Controllers\Admin\PenaltyController;
 use App\Http\Controllers\Admin\PickupController;
+use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\ReportsController;
 use App\Http\Controllers\Admin\RouteController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -33,7 +36,9 @@ use App\Http\Controllers\Platform\OverviewController;
 use App\Http\Controllers\Platform\UserController as PlatformUserController;
 use App\Http\Controllers\Platform\NurseryUserController;
 use App\Http\Controllers\Platform\NotificationController as PlatformNotificationController;
+use App\Http\Controllers\ParentPortal\ParentChatController;
 use App\Http\Controllers\ParentPortal\ParentDashboardController;
+use App\Http\Controllers\ParentPortal\ParentFeedController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Shared\SharedInvoiceController;
 use App\Http\Controllers\Teacher\TeacherActivityController;
@@ -111,6 +116,7 @@ Route::middleware(['auth', 'verified', 'route-permission'])->group(function () {
 
     // Notifications
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/{id}/open', [NotificationController::class, 'open'])->name('notifications.open');
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.readAll');
 
@@ -247,6 +253,15 @@ Route::middleware(['auth', 'verified', 'route-permission'])->group(function () {
         Route::get('audit', [AuditController::class, 'index'])->name('audit.index');
     });
 
+    Route::prefix('admin')->name('admin.')->group(function () {
+
+        Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
+        Route::get('chat/{guardian}', [ChatController::class, 'show'])->whereNumber('guardian')->name('chat.show');
+        Route::post('chat/{guardian}', [ChatController::class, 'store'])->whereNumber('guardian')->middleware('throttle:30,1')->name('chat.store');
+        Route::resource('posts', PostController::class)->except('show');
+        Route::resource('photos', ChildPhotoController::class)->only(['index', 'create', 'store', 'destroy']);
+    });
+
     // ========================================
     // Teacher area
     // ========================================
@@ -301,6 +316,11 @@ Route::middleware(['auth', 'verified', 'route-permission'])->group(function () {
         Route::get('photos', [ParentDashboardController::class, 'photos'])->name('photos.index');
         Route::get('incidents', [ParentDashboardController::class, 'incidents'])->name('incidents.index');
         Route::get('assessments', [ParentDashboardController::class, 'assessments'])->name('assessments.index');
+
+        Route::get('feed', [ParentFeedController::class, 'index'])->name('feed.index');
+        Route::post('feed/{post}/like', [ParentFeedController::class, 'like'])->middleware('throttle:60,1')->name('feed.like');
+        Route::get('chat', [ParentChatController::class, 'index'])->name('chat.index');
+        Route::post('chat', [ParentChatController::class, 'store'])->middleware('throttle:30,1')->name('chat.store');
 
         Route::get('invoices', [ParentDashboardController::class, 'invoices'])->name('invoices.index');
         Route::get('invoices/{invoice}', [ParentDashboardController::class, 'invoiceDetail'])->name('invoices.show');

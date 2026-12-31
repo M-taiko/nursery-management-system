@@ -19,7 +19,15 @@
             @if ($children->isEmpty())
                 <x-z.empty icon="pi-users" title="لا أطفال في فصولك" />
             @else
-                                <table class="z-table">
+                <x-z.toolbar-search :placeholder="__('attendance.search')">
+                    <x-slot:actions>
+                        <button class="z-btn z-btn-sm" type="submit"><i class="pi pi-search"></i><span>{{ __('attendance.search_button') }}</span></button>
+                    </x-slot:actions>
+                </x-z.toolbar-search>
+                @if ($rows->isEmpty())
+                    <x-z.empty icon="pi-users" />
+                @else
+                <table class="z-table">
                     <thead>
                         <tr>
                             <th>{{ __('الطفل') }}</th>
@@ -29,7 +37,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach ($children as $child)
+                        @foreach ($rows as $child)
                             @php($attendance = $child->todayAttendance)
                             <tr>
                                 <td>
@@ -104,6 +112,7 @@
                         @endforeach
                     </tbody>
                 </table>
+                @endif
             @endif
         </div>
     </section>

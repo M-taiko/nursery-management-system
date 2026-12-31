@@ -12,6 +12,14 @@ class NotificationController extends Controller
         return view('notifications.index', compact('notifications'));
     }
 
+    public function open(Request $request, string $id)
+    {
+        $notification = $request->user()->notifications()->findOrFail($id);
+        $notification->markAsRead();
+
+        return redirect()->to($notification->data['route'] ?? route('notifications.index'));
+    }
+
     public function markAsRead(Request $request, $id)
     {
         $notification = $request->user()->notifications()->findOrFail($id);
