@@ -130,6 +130,26 @@ document.addEventListener('click', (event) => {
     }
 });
 
+// A second click while a form is being saved must not save it twice. Forms handled by their own
+// script (chat, likes) cancel the event first and are left alone.
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+
+    if (event.defaultPrevented || form.method === 'get') return;
+
+    if (form.dataset.saving) {
+        event.preventDefault();
+        return;
+    }
+
+    form.dataset.saving = '1';
+});
+
+// Coming back with the browser's Back button finds the form ready again.
+window.addEventListener('pageshow', () => {
+    document.querySelectorAll('form[data-saving]').forEach((form) => delete form.dataset.saving);
+});
+
 // Flash messages become Zad toasts instead of page-top banners.
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-flash]').forEach((element) => {

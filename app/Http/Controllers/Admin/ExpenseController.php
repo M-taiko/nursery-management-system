@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\DocumentNumbers;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreExpenseRequest;
 use App\Models\Expense;
@@ -42,26 +43,30 @@ class ExpenseController extends Controller
 
     public function store(StoreExpenseRequest $request)
     {
-        $expense = Expense::create([
-            ...$request->validated(),
-            'number' => Expense::generateNumber(),
-            'recorded_by' => $request->user()->id,
-        ]);
+        $expense = DocumentNumbers::inTurn(function () use ($request) {
+            $expense = Expense::create([
+                ...$request->validated(),
+                'number' => Expense::generateNumber(),
+                'recorded_by' => $request->user()->id,
+            ]);
 
-        // Matching payment voucher (سند صرف)
-        \App\Models\Voucher::create([
-            'number' => \App\Models\Voucher::generateNumber(),
-            'type' => 'payment',
-            'amount' => $expense->amount,
-            'voucher_date' => $expense->expense_date,
-            'party_name' => $expense->paid_to ?? '—',
-            'payment_method' => $expense->payment_method,
-            'reference' => $expense->number,
-            'description' => 'سند صرف مقابل ' . label($expense->category),
-            'recorded_by' => $request->user()->id,
-            'tenant_id' => $expense->tenant_id,
-            'branch_id' => $expense->branch_id,
-        ]);
+            // Matching payment voucher (سند صرف)
+            \App\Models\Voucher::create([
+                'number' => \App\Models\Voucher::generateNumber(),
+                'type' => 'payment',
+                'amount' => $expense->amount,
+                'voucher_date' => $expense->expense_date,
+                'party_name' => $expense->paid_to ?? '—',
+                'payment_method' => $expense->payment_method,
+                'reference' => $expense->number,
+                'description' => 'سند صرف مقابل ' . label($expense->category),
+                'recorded_by' => $request->user()->id,
+                'tenant_id' => $expense->tenant_id,
+                'branch_id' => $expense->branch_id,
+            ]);
+
+            return $expense;
+        });
 
         return redirect()->route('admin.expenses.index')->with('success', 'تم تسجيل المصروف ' . $expense->number);
     }

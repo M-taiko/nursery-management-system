@@ -1,6 +1,6 @@
 {
   "name": "nursery",
-"short_name": "nursery",
+  "short_name": "nursery",
   "description": "نظام متكامل لإدارة الحضانة",
   "start_url": "/dashboard",
   "display": "standalone",
@@ -30,12 +30,6 @@
       "purpose": "any maskable"
     }
   ],
-  "categories": ["education", "productivity"],
-  "screenshots": [
-    {
-      "src": "/images/screenshots/dashboard.png",
-      "sizes": "540x720",
-      "type": "image/png"
-    }
-  ]
+  "categories": ["education", "productivity"]
 }
+

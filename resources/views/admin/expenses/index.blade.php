@@ -72,8 +72,8 @@
                                 <td><div class="z-cell">{{ label($expense->payment_method) }}</div></td>
                                 <td class="is-actions">
                                     <div class="z-cell">
-                                        <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="{{ route('admin.expenses.edit', $expense) }}" data-zad-tooltip="تعديل"><i class="pi pi-pencil"></i></a>
                                         @can('manage expenses')
+                                            <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="{{ route('admin.expenses.edit', $expense) }}" data-zad-tooltip="تعديل"><i class="pi pi-pencil"></i></a>
                                             <x-z.delete :action="route('admin.expenses.destroy', $expense)" :name="'المصروف ' . $expense->number" />
                                         @endcan
                                     </div>

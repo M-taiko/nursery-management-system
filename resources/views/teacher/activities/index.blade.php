@@ -42,6 +42,7 @@
                 @endif
             </div>
 
+            @can('record activities')
             <x-z.card title="تسجيل نشاط" hint="يمارسه الأطفال اليوم">
                 <form method="POST" action="{{ route('teacher.activities.store') }}" class="app-form-grid">
                     @csrf
@@ -58,6 +59,7 @@
                     </div>
                 </form>
             </x-z.card>
+            @endcan
         </div>
     </section>
 @endsection

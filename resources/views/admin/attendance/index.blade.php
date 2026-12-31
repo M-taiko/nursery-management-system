@@ -77,6 +77,7 @@
                             <td><div class="z-cell">{{ $attendance?->released_to ?? '—' }}</div></td>
                             <td class="is-actions">
                                 <div class="z-cell">
+                                    @can('record attendance')
                                     @if ($attendance === null || $attendance->check_in_at === null)
                                         <form method="POST" action="{{ route('admin.attendance.check-in') }}" class="app-inline-form">
                                             @csrf
@@ -115,6 +116,7 @@
                                             <button type="submit" class="z-btn z-btn-sm z-btn-text" data-zad-tooltip="تصحيح إلى حضور" aria-label="تصحيح إلى حضور"><i class="pi pi-check-circle"></i></button>
                                         </form>
                                     @endif
+                                    @endcan
                                 </div>
                             </td>
                         </tr>

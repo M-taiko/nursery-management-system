@@ -70,8 +70,10 @@
                                 <td class="is-actions">
                                     <div class="z-cell">
                                         <a class="z-btn z-btn-sm z-btn-outlined" href="{{ route('admin.routes.show', $route) }}" data-zad-tooltip="{{ __('المحطات') }}"><i class="pi pi-map-marker"></i></a>
+                                        @can('manage transport')
                                         <a class="z-btn z-btn-sm z-btn-outlined" href="{{ route('admin.routes.edit', $route) }}" data-zad-tooltip="{{ __('تعديل') }}"><i class="pi pi-pen-to-square"></i></a>
                                         <x-z.delete :action="route('admin.routes.destroy', $route)" :name="'خط ' . $route->name" />
+                                        @endcan
                                     </div>
                                 </td>
                             </tr>

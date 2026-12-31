@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\DocumentNumbers;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreVoucherRequest;
 use App\Models\FeeInvoice;
@@ -34,11 +35,11 @@ class VoucherController extends Controller
 
     public function store(StoreVoucherRequest $request)
     {
-        $voucher = Voucher::create([
+        $voucher = DocumentNumbers::inTurn(fn () => Voucher::create([
             ...$request->validated(),
             'number' => Voucher::generateNumber(),
             'recorded_by' => $request->user()->id,
-        ]);
+        ]));
 
         return redirect()->route('admin.vouchers.index')->with('success', 'تم تسجيل السند ' . $voucher->number);
     }

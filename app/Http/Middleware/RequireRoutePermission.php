@@ -33,6 +33,12 @@ class RequireRoutePermission
 
         $permissions = RoutePermissions::for($routeName);
 
+        // A staff page nobody gave a rule is closed, not open to everyone.
+        if ($permissions === null && $user !== null && ! $user->is_super_admin
+            && (str_starts_with($routeName, 'admin.') || str_starts_with($routeName, 'teacher.'))) {
+            abort(403);
+        }
+
         if ($permissions === null || $user?->canAny($permissions)) {
             return $next($request);
         }

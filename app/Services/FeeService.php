@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\DocumentNumbers;
 use App\Models\Child;
 use App\Models\ChildSubscription;
 use App\Models\ChildSubscriptionItem;
@@ -44,7 +45,7 @@ class FeeService
         $amount = (float) $data['amount'];
         $discount = (float) ($data['discount'] ?? 0);
 
-        return DB::transaction(function () use ($data, $lines, $amount, $discount) {
+        return DocumentNumbers::inTurn(function () use ($data, $lines, $amount, $discount) {
             $invoice = FeeInvoice::create([
                 ...collect($data)->except(['lines'])->all(),
                 'invoice_number' => FeeInvoice::generateInvoiceNumber(),
@@ -122,7 +123,7 @@ class FeeService
                     return;
                 }
 
-                DB::transaction(function () use ($subscription, $items, $chargesPlan, $period, $dueDate, $tenant, &$created) {
+                DocumentNumbers::inTurn(function () use ($subscription, $items, $chargesPlan, $period, $dueDate, $tenant, &$created) {
                     $child = $subscription->child;
 
                     $lines = collect($chargesPlan ? [
@@ -193,7 +194,7 @@ class FeeService
 
     public function recordPayment(array $data, int $receiverId): Payment
     {
-        return DB::transaction(function () use ($data, $receiverId) {
+        return DocumentNumbers::inTurn(function () use ($data, $receiverId) {
             $invoice = FeeInvoice::lockForUpdate()->findOrFail($data['fee_invoice_id']);
 
             if ($invoice->status === 'cancelled') {

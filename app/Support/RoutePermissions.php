@@ -20,6 +20,7 @@ class RoutePermissions
     private const AREAS = [
         'admin.children' => [['view children'], ['manage children']],
         'admin.parents' => [['view children'], ['manage children']],
+        'admin.pickups' => [['manage children'], ['manage children']],
         'admin.attendance' => [['view attendance'], ['record attendance']],
         'admin.subscriptions' => [['manage subscriptions'], ['manage subscriptions']],
         'admin.fee-plans' => [['manage plans'], ['manage plans']],

@@ -5,7 +5,9 @@
 @section('content')
     <x-z.page-head title="خط {{ $route->name }}" desc="{{ $route->vehicle_plate }} · سعة {{ $route->capacity }} مقعد">
         <x-slot:actions>
+            @can('manage transport')
             <a class="z-btn z-btn-outlined" href="{{ route('admin.routes.edit', $route) }}"><i class="pi pi-pen-to-square"></i><span>تعديل الخط</span></a>
+            @endcan
             <a class="z-btn z-btn-outlined" href="{{ route('admin.trips.index') }}"><i class="pi pi-calendar"></i><span>رحلات اليوم</span></a>
         </x-slot:actions>
     </x-z.page-head>
@@ -52,7 +54,9 @@
                                     <td class="is-num z-num"><div class="z-cell">{{ $stop->assignments_count }}</div></td>
                                     <td class="is-actions">
                                         <div class="z-cell">
+                                            @can('manage transport')
                                             <x-z.delete :action="route('admin.routes.stops.destroy', $stop)" :name="'محطة ' . $stop->name" />
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>
@@ -62,6 +66,7 @@
                 @endif
             </div>
 
+            @can('manage transport')
             <x-z.card title="إضافة محطة" hint="الترتيب يُحسب تلقائياً إن تُرك فارغاً">
                 <form method="POST" action="{{ route('admin.routes.stops.store', $route) }}" class="app-form-grid">
                     @csrf
@@ -75,6 +80,7 @@
                     </div>
                 </form>
             </x-z.card>
+            @endcan
         </div>
     </section>
 

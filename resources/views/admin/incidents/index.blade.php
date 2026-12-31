@@ -99,7 +99,9 @@
                                 </td>
                                 <td class="is-actions">
                                     <div class="z-cell">
+                                        @can('manage settings')
                                         <x-z.delete :action="route('admin.incidents.destroy', $incident)" :name="'حادث ' . $incident->child?->name" />
+                                        @endcan
                                     </div>
                                 </td>
                             </tr>

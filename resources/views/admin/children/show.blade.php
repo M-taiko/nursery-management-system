@@ -164,6 +164,7 @@
         </x-z.card>
     </div>
 
+    @can('manage children')
     {{-- New pickup dialog --}}
     <div class="z-dialog-mask" id="dlg-pickup">
         <div class="z-dialog" role="dialog" aria-modal="true">
@@ -186,4 +187,5 @@
             </form>
         </div>
     </div>
+    @endcan
 @endsection

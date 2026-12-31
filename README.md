@@ -33,7 +33,7 @@ php artisan serve
 ## البنية المختصرة
 
 - **تعدد المستأجرين:** كل بيانات على `tenant_id` + `branch_id` عبر سكوبات عامة (`app/Tenancy/TenantScoped.php`)؛ الأدوار من spatie/laravel-permission بوضع TEAMS (دور لكل مستأجر). الـ super admin يتجاوز السكوبات والصلاحيات.
-- **التسجيل الجديد = onboarding:** إنشاء حساب جديد من `/register` ينشئ روضة (مستأجر) + فرعاً + دور Admin.
+- **إنشاء الروضات:** لا يوجد تسجيل عام؛ مالك المنصة (super admin) وحده ينشئ الروضة (مستأجر + فرع + مدير) من شاشة الروضات في المنصة.
 - **الواجهة:** نمط Zad مجمد في `public/assets/zad/` — قشرة، أيقونات PrimeIcons، خط Rubik، مخططات ZadCharts. مكوّنات Blade مجهولة في `resources/views/components/z/`.
 - **التحقق:** `php artisan test` (PHPUnit)، و108 شاشة تُفحص offline عبر render-check (انظر `docs/` في محادثة التطوير) — حالياً 105 شاشة ترندر بنجاح.
 
@@ -68,6 +68,6 @@ A missed month can be caught up by hand with `php artisan fees:generate-monthly 
 ## الاختبارات
 
 ```bash
-php artisan test     # 25 اختبار: التسجيل/onboarding، المصادقة، الملف الشخصي
+php artisan test     # الاختبارات كلها
 npm run build        # تحقق بناء الواجهة
 ```

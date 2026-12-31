@@ -112,6 +112,7 @@
         </div>
     </div>
 
+    @can('record payments')
     {{-- Payment dialog --}}
     <div class="z-dialog-mask" id="dlg-payment">
         <div class="z-dialog" role="dialog" aria-modal="true">
@@ -136,4 +137,5 @@
             </form>
         </div>
     </div>
+    @endcan
 @endsection

@@ -76,8 +76,10 @@
                                 <td><div class="z-cell">{{ $activity->recorder?->name ?? '—' }}</div></td>
                                 <td class="is-actions">
                                     <div class="z-cell">
+                                        @can('record activities')
                                         <a class="z-btn z-btn-sm z-btn-outlined" href="{{ route('admin.activities.edit', $activity) }}" data-zad-tooltip="{{ __('تعديل') }}"><i class="pi pi-pen-to-square"></i></a>
                                         <x-z.delete :action="route('admin.activities.destroy', $activity)" :name="'نشاط ' . $activity->title" />
+                                        @endcan
                                     </div>
                                 </td>
                             </tr>

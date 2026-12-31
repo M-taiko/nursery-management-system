@@ -52,8 +52,4 @@
             </button>
         </form>
     </div>
-
-    @if (Route::has('register'))
-        <p class="app-auth-alt">تملك روضة وتريد تجربة النظام؟ <a class="z-link" href="{{ route('register') }}">أنشئ حساباً جديداً</a></p>
-    @endif
 </x-guest-layout>

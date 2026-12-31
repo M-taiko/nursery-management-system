@@ -2,7 +2,7 @@
     $invoice->loadMissing(['child.parent', 'child.stage', 'child.branch', 'feePlan', 'lines', 'payments.receiver']);
     $currency = $nursery?->currency ?? 'EGP';
     $branch = $invoice->child->branch;
-    // Only an uploaded logo in a format dompdf draws; without one the nursery's name stands alone.
+    // Only an uploaded logo in a format the PDF draws; without one the nursery's name stands alone.
     $logo = $nursery?->logo_path ? App\Support\LocalFile::imageDataUrl(Storage::disk('public')->path($nursery->logo_path)) : '';
 @endphp
 <!DOCTYPE html>
@@ -11,12 +11,11 @@
     <meta charset="utf-8">
     <title>{{ $invoice->invoice_number }}</title>
     <style>
-        @page { margin: 14mm 14mm 18mm; }
         body { font-family: Rubik, sans-serif; font-size: 10.5pt; color: #0f172a; direction: rtl; text-align: right; line-height: 1.5; }
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 5px 8px; vertical-align: top; }
         .muted { color: #526075; font-size: 9pt; }
-        .num { text-align: left; direction: ltr; unicode-bidi: embed; white-space: nowrap; }
+        .num { text-align: left; direction: ltr; white-space: nowrap; }
         .head { border-bottom: 2px solid #0f172a; padding-bottom: 8px; }
         .head td { vertical-align: middle; }
         .logo { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; }
@@ -27,33 +26,32 @@
         .facts th { width: 22%; color: #526075; font-weight: normal; font-size: 9pt; background: #f6f8fb; text-align: right; }
         .facts td { width: 28%; }
         h3 { font-size: 11pt; margin: 16px 0 6px; }
-        .lines thead th { background: #0f172a; color: #ffffff; font-size: 9.5pt; font-weight: normal; }
+        .lines thead th { background: #0f172a; color: #ffffff; font-size: 9.5pt; font-weight: normal; text-align: right; }
+        .lines thead th.num { text-align: left; }
         .lines tbody td { border-bottom: 1px solid #d8dfea; }
         .lines tbody tr.total td { border-top: 2px solid #0f172a; border-bottom: none; font-weight: bold; font-size: 12pt; padding-top: 8px; }
         .lines .discount { color: #15803d; }
-        .totals { margin-top: 14px; width: 60%; margin-left: auto; }
+        .totals { margin-top: 14px; width: 60%; }
         .totals th { color: #526075; font-weight: normal; text-align: right; border-bottom: 1px solid #d8dfea; }
         .totals td { text-align: left; border-bottom: 1px solid #d8dfea; }
         .totals tr.due th, .totals tr.due td { font-weight: bold; font-size: 12.5pt; border-top: 2px solid #0f172a; border-bottom: none; }
         .totals tr.due.is-outstanding th, .totals tr.due.is-outstanding td { color: #b91c1c; }
         .words { margin-top: 14px; padding: 8px 10px; border: 1px dashed #d8dfea; border-radius: 6px; background: #f6f8fb; }
         .payments thead th { background: #f6f8fb; color: #526075; font-weight: normal; font-size: 9pt; text-align: right; }
-        .payments thead th:first-child { text-align: left; }
+        .payments thead th.num { text-align: left; }
         .payments tbody td { border-bottom: 1px solid #d8dfea; }
         .signs { margin-top: 36px; }
         .signs td { width: 33%; text-align: center; color: #526075; font-size: 9pt; }
-        .signs .line { border-top: 1px solid #94a3b8; padding-top: 4px; margin: 0 18px; }
         .foot { margin-top: 22px; padding-top: 6px; border-top: 1px solid #d8dfea; text-align: center; }
     </style>
 </head>
 <body>
-    {{-- Columns are written in their visual left-to-right order: dompdf does not mirror a table for RTL. --}}
     <table class="head">
         <tr>
-            <td style="text-align:left">
-                <div class="title">فاتورة</div>
-                <div class="title-num">{{ $invoice->invoice_number }}</div>
-                <div class="muted">تاريخ الإصدار: {{ $invoice->created_at->format('Y-m-d') }}</div>
+            <td width="64" style="text-align:left">
+                @if ($logo !== '')
+                    <img class="logo" src="{{ $logo }}">
+                @endif
             </td>
             <td style="text-align:right">
                 <div class="nursery">{{ $nursery?->name ?? 'الحضانة' }}</div>
@@ -62,32 +60,32 @@
                     <div class="muted">{{ $nursery?->address }}@if ($nursery?->phone) · <span dir="ltr">{{ $nursery->phone }}</span>@endif</div>
                 @endif
             </td>
-            <td width="64" style="text-align:left">
-                @if ($logo !== '')
-                    <img class="logo" src="{{ $logo }}">
-                @endif
+            <td style="text-align:left">
+                <div class="title">فاتورة</div>
+                <div class="title-num">{{ $invoice->invoice_number }}</div>
+                <div class="muted">تاريخ الإصدار: {{ $invoice->created_at->format('Y-m-d') }}</div>
             </td>
         </tr>
     </table>
 
     <table class="facts">
         <tr>
-            <td>{{ $invoice->child->name }}@if ($invoice->child->stage) · {{ $invoice->child->stage->name }}@endif</td>
-            <th>الطفل</th>
-            <td>{{ $invoice->child->parent?->name ?? '—' }}@if ($invoice->child->parent?->phone) · <span dir="ltr">{{ $invoice->child->parent->phone }}</span>@endif</td>
             <th>ولي الأمر</th>
+            <td>{{ $invoice->child->parent?->name ?? '—' }}@if ($invoice->child->parent?->phone) · <span dir="ltr">{{ $invoice->child->parent->phone }}</span>@endif</td>
+            <th>الطفل</th>
+            <td>{{ $invoice->child->name }}@if ($invoice->child->stage) · {{ $invoice->child->stage->name }}@endif</td>
         </tr>
         <tr>
-            <td class="num">{{ $invoice->period_label ?? '—' }}</td>
-            <th>الفترة</th>
-            <td>{{ $invoice->feePlan?->name ?? '—' }}</td>
             <th>الباقة</th>
+            <td>{{ $invoice->feePlan?->name ?? '—' }}</td>
+            <th>الفترة</th>
+            <td class="num">{{ $invoice->period_label ?? '—' }}</td>
         </tr>
         <tr>
-            <td>{{ label($invoice->isOverdue() ? 'overdue' : $invoice->status) }}</td>
-            <th>الحالة</th>
-            <td class="num">{{ $invoice->due_date->format('Y-m-d') }}</td>
             <th>تاريخ الاستحقاق</th>
+            <td class="num">{{ $invoice->due_date->format('Y-m-d') }}</td>
+            <th>الحالة</th>
+            <td>{{ label($invoice->isOverdue() ? 'overdue' : $invoice->status) }}</td>
         </tr>
     </table>
 
@@ -95,31 +93,31 @@
     <table class="lines">
         <thead>
             <tr>
-                <th width="22%">المبلغ</th>
-                <th width="10%">الكمية</th>
+                <th class="num" width="6%">#</th>
                 <th>البند</th>
-                <th width="6%">#</th>
+                <th class="num" width="10%">الكمية</th>
+                <th class="num" width="22%">المبلغ</th>
             </tr>
         </thead>
         <tbody>
             @forelse ($invoice->lines as $index => $line)
                 <tr>
-                    <td class="num @if ($line->kind === 'discount') discount @endif">{{ money($line->amount, $currency) }}</td>
-                    <td class="num">{{ $line->quantity }}</td>
-                    <td>{{ $line->label }} @if ($line->kind === 'addon' || $line->kind === 'adjustment')<span class="muted">({{ label($line->kind) }})</span>@endif</td>
                     <td class="num">{{ $index + 1 }}</td>
+                    <td>{{ $line->label }} @if ($line->kind === 'addon' || $line->kind === 'adjustment')<span class="muted">({{ label($line->kind) }})</span>@endif</td>
+                    <td class="num">{{ $line->quantity }}</td>
+                    <td class="num @if ($line->kind === 'discount') discount @endif">{{ money($line->amount, $currency) }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td class="num">{{ money($invoice->amount, $currency) }}</td>
                     <td class="num">1</td>
                     <td>{{ $invoice->feePlan?->name ?? 'اشتراك' }}</td>
                     <td class="num">1</td>
+                    <td class="num">{{ money($invoice->amount, $currency) }}</td>
                 </tr>
             @endforelse
             <tr class="total">
-                <td class="num">{{ money($invoice->total, $currency) }}</td>
                 <td colspan="3">الإجمالي المستحق</td>
+                <td class="num">{{ money($invoice->total, $currency) }}</td>
             </tr>
         </tbody>
     </table>
@@ -139,19 +137,19 @@
         <table class="payments">
             <thead>
                 <tr>
-                    <th>المبلغ</th>
+                    <th class="num">رقم السند</th>
+                    <th class="num">التاريخ</th>
                     <th>طريقة الدفع</th>
-                    <th>التاريخ</th>
-                    <th>رقم السند</th>
+                    <th class="num">المبلغ</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($invoice->payments as $payment)
                     <tr>
-                        <td class="num">{{ money($payment->amount, $currency) }}</td>
-                        <td>{{ label($payment->payment_method) }}</td>
-                        <td class="num">{{ $payment->payment_date->format('Y-m-d') }}</td>
                         <td class="num">{{ $payment->receipt_number }}</td>
+                        <td class="num">{{ $payment->payment_date->format('Y-m-d') }}</td>
+                        <td>{{ label($payment->payment_method) }}</td>
+                        <td class="num">{{ money($payment->amount, $currency) }}</td>
                     </tr>
                 @endforeach
             </tbody>
@@ -164,9 +162,9 @@
 
     <table class="signs">
         <tr>
-            <td><div class="line">توقيع ولي الأمر</div></td>
-            <td><div class="line">المحاسب</div></td>
-            <td><div class="line">ختم الحضانة</div></td>
+            <td>________________________<br>توقيع ولي الأمر</td>
+            <td>________________________<br>المحاسب</td>
+            <td>________________________<br>ختم الحضانة</td>
         </tr>
     </table>
 

@@ -12,8 +12,8 @@ use Illuminate\Support\Str;
 
 /**
  * Onboards a nursery: the tenant, its first branch, its role set and the
- * manager its email names. Shared by public registration and the platform's
- * nursery screen.
+ * manager its email names. Used by the platform's nursery screen: only a
+ * platform owner opens a nursery.
  */
 class CreateNursery
 {
