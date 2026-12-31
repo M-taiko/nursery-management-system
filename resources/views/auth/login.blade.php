@@ -51,32 +51,9 @@
                 <i class="pi pi-sign-in"></i><span>تسجيل الدخول</span>
             </button>
         </form>
-
-        <div class="app-auth-demo">
-            <small>حسابات تجريبية — كلمة المرور <code>password</code>:</small>
-            <div class="app-auth-demo-rows">
-                <button type="button" data-demo-fill="owner@rawda.test">المالك</button>
-                <button type="button" data-demo-fill="admin@rawda.test">المدير</button>
-                <button type="button" data-demo-fill="teacher@rawda.test">معلم</button>
-                <button type="button" data-demo-fill="accountant@rawda.test">محاسب</button>
-                <button type="button" data-demo-fill="parent@rawda.test">ولي أمر</button>
-            </div>
-        </div>
     </div>
 
     @if (Route::has('register'))
         <p class="app-auth-alt">تملك روضة وتريد تجربة النظام؟ <a class="z-link" href="{{ route('register') }}">أنشئ حساباً جديداً</a></p>
     @endif
-
-    @push('scripts')
-        <script>
-            document.querySelectorAll('[data-demo-fill]').forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    document.getElementById('email').value = btn.dataset.demoFill;
-                    document.getElementById('password').value = 'password';
-                    document.getElementById('password').focus();
-                });
-            });
-        </script>
-    @endpush
 </x-guest-layout>

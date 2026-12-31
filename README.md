@@ -28,20 +28,7 @@ php artisan serve
 
 ### بيانات الحمل الاختبارية (Bulk test data)
 
-`BulkTestDataSeeder` يضيف 8 روضات (كل واحدة 3 فروع) وبيانات تاريخية لكل جدول — حوالي 250 ألف صف — ويشتغل على `local` و`production` (مثل الروضة التجريبية) ويرفض التكرار إذا وُجدت روضاته. الحسابات كلها بكلمة مرور `password` وبالصيغة `teacher.n01.main.<id>@bulk.test`. إعادة زرعه بعد `migrate:fresh` أو بحذف الروضات التي slugها يبدأ بـ `bulk-nursery-`.
-
-### الحسابات التجريبية (كلمة المرور: `password`)
-
-| الدور | البريد |
-|---|---|
-| المالك (super admin) | `owner@rawda.test` |
-| مدير | `admin@rawda.test` |
-| معلم | `teacher@rawda.test` |
-| محاسب | `accountant@rawda.test` |
-| ولي أمر | `parent@rawda.test` |
-| مشرف/ممرضة/سائق (لكل فرع) | `supervisor.nasr@rawda.test` / `nurse.nasr@rawda.test` / `driver.nasr@rawda.test` |
-
-صفحة تسجيل الدخول فيها أزرار تملأ الحسابات التجريبية بضغطة.
+`BulkTestDataSeeder` يضيف 8 روضات (كل واحدة 3 فروع) وبيانات تاريخية لكل جدول — حوالي 250 ألف صف — ويشتغل على `local` و`production` (مثل الروضة التجريبية) ويرفض التكرار إذا وُجدت روضاته. إعادة زرعه بعد `migrate:fresh` أو بحذف الروضات التي slugها يبدأ بـ `bulk-nursery-`.
 
 ## البنية المختصرة
 
