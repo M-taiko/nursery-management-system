@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Teacher;
 
+use App\Http\Controllers\Concerns\FindsOwnChildren;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreDailyEvaluationRequest;
 use App\Models\Child;
@@ -14,6 +15,8 @@ use Illuminate\Http\Request;
 
 class EvaluationController extends Controller
 {
+    use FindsOwnChildren;
+
     public function __construct(private EvaluationService $evaluationService) {}
 
     public function index(Request $request)
@@ -47,13 +50,15 @@ class EvaluationController extends Controller
 
     public function store(StoreDailyEvaluationRequest $request)
     {
+        $this->ownChild($request, $request->validated('child_id'));
+
         $evaluation = $this->evaluationService->createEvaluation(
             $request->validated(),
             $request->user()->id
         );
 
         $evaluation->load('child.parent');
-        $evaluation->child->parent->notify(new NewEvaluationNotification($evaluation));
+        $evaluation->child->parent?->notify(new NewEvaluationNotification($evaluation));
 
         return redirect()->route('teacher.evaluations.index')
             ->with('success', 'تم حفظ التقييم بنجاح');
@@ -86,7 +91,7 @@ class EvaluationController extends Controller
         $classroomId = $request->get('classroom_id', $classrooms->first()?->id);
 
         $report = [];
-        if ($classroomId) {
+        if ($classroomId && $classrooms->contains('id', (int) $classroomId)) {
             $report = $this->evaluationService->getClassroomDailyReport($classroomId, $date);
         }
 

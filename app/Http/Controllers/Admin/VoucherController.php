@@ -18,6 +18,7 @@ class VoucherController extends Controller
                 ->where('party_name', 'like', "%{$term}%")
                 ->orWhere('number', 'like', "%{$term}%")))
             ->latest('voucher_date')
+            ->latest('id')
             ->paginate(15)
             ->withQueryString();
 

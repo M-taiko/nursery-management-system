@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Rules\UniquePhone;
+use App\Support\PhoneNumber;
 use App\Models\Classroom;
 use App\Models\Stage;
 use App\Models\User;
@@ -65,6 +67,7 @@ final class ChildImportValidator
 
         $errors = $this->fieldErrors($rows);
         $this->flagRepeatedNationalIds($rows, $errors);
+        $this->flagRepeatedPhones($rows, $errors);
 
         // A lookup that failed names what was typed, which says more than the field merely being unfilled.
         foreach ($resolutionErrors as $rowNumber => $rowErrors) {
@@ -174,7 +177,7 @@ final class ChildImportValidator
 
             if ($isNewGuardian) {
                 $rowRules['parent_name'] = ($describesGuardian ? 'required' : 'nullable') . '|string|max:255';
-                $rowRules['parent_phone'] = 'nullable|string|max:30';
+                $rowRules['parent_phone'] = ['nullable', 'string', 'max:20', new UniquePhone];
                 $rowRules['parent_password'] = 'nullable|string|min:8|max:72';
             }
 
@@ -213,6 +216,26 @@ final class ChildImportValidator
                 $errors[$rowNumber][$this->header('national_id')] = "الرقم القومي مكرر — مستخدم في الصف {$firstSeen[$id]}";
             } else {
                 $firstSeen[$id] = $rowNumber;
+            }
+        }
+    }
+
+    /** A guardian signs in with the phone: two new accounts sharing one number could neither of them use it. */
+    private function flagRepeatedPhones(array $rows, array &$errors): void
+    {
+        $firstSeen = [];
+
+        foreach ($rows as $rowNumber => $row) {
+            $phone = substr(PhoneNumber::digits($row['parent_phone'] ?? null), -10);
+
+            if ($phone === '' || $row['parent_id'] !== null) {
+                continue;
+            }
+
+            $firstSeen[$phone] ??= [$rowNumber, $this->email($row['parent_email'])];
+
+            if ($firstSeen[$phone][1] !== $this->email($row['parent_email'])) {
+                $errors[$rowNumber][$this->header('parent_phone')] = "رقم الهاتف مستخدم لولي أمر آخر في الصف {$firstSeen[$phone][0]}";
             }
         }
     }
@@ -290,6 +313,11 @@ final class ChildImportValidator
 
         foreach (ChildImportColumns::DATE_FIELDS as $field) {
             $row[$field] = $this->canonicalDate($row[$field]);
+        }
+
+        // Excel stores 01012345678 typed in a plain cell as a number and drops the zero.
+        foreach (['parent_phone', 'emergency_phone'] as $field) {
+            $row[$field] = preg_replace('/^(1[0125]\d{8})$/', '0$1', (string) $row[$field]) ?: null;
         }
 
         $row['gender'] = $this->canonical($row['gender'], self::GENDERS);

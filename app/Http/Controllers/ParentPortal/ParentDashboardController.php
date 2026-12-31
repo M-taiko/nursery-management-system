@@ -49,6 +49,7 @@ class ParentDashboardController extends Controller
             ->whereLike('attendance_date', $month . '%')
             ->with('child')
             ->orderByDesc('attendance_date')
+            ->latest('id')
             ->paginate(20)
             ->withQueryString();
 
@@ -66,6 +67,7 @@ class ParentDashboardController extends Controller
         $logs = DailyCareLog::whereIn('child_id', $children->pluck('id'))
             ->with('child')
             ->orderByDesc('care_date')
+            ->latest('id')
             ->paginate(20)
             ->withQueryString();
 
@@ -94,6 +96,7 @@ class ParentDashboardController extends Controller
         $evaluations = DailyEvaluation::whereIn('child_id', $children->pluck('id'))
             ->with(['child', 'subject', 'teacher'])
             ->orderByDesc('evaluation_date')
+            ->latest('id')
             ->paginate(15)
             ->withQueryString();
 
@@ -107,6 +110,7 @@ class ParentDashboardController extends Controller
         $records = BehaviorRecord::whereIn('child_id', $children->pluck('id'))
             ->with('child')
             ->orderByDesc('record_date')
+            ->latest('id')
             ->paginate(15)
             ->withQueryString();
 
@@ -134,6 +138,7 @@ class ParentDashboardController extends Controller
         $incidents = Incident::whereIn('child_id', $children->pluck('id'))
             ->with('child')
             ->orderByDesc('incident_date')
+            ->latest('id')
             ->paginate(15)
             ->withQueryString();
 
@@ -176,9 +181,10 @@ class ParentDashboardController extends Controller
         $children = $this->filterChild($request);
 
         $invoices = FeeInvoice::whereIn('child_id', $children->pluck('id'))
-            ->when($validated['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
+            ->when($validated['status'] ?? null, fn ($q, $status) => $q->withStatus($status))
             ->with(['child', 'payments'])
             ->orderByDesc('due_date')
+            ->latest('id')
             ->paginate(15)
             ->withQueryString();
 

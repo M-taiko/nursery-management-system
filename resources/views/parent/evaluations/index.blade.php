@@ -49,7 +49,7 @@
                                 <td><div class="z-cell">{{ $evaluation->subject?->name ?? '—' }}</div></td>
                                 <td><div class="z-cell"><x-z.status :value="$evaluation->understanding_level" /></div></td>
                                 <td class="is-num z-num"><div class="z-cell">{{ $evaluation->comprehension_percentage ? $evaluation->comprehension_percentage . '%' : '—' }}</div></td>
-                                <td><div class="z-cell">{{ $evaluation->homework ? label($evaluation->homework) : '—' }}</div></td>
+                                <td><div class="z-cell">{{ $evaluation->homework ? label($evaluation->homework === 'partial' ? 'homework_partial' : $evaluation->homework) : '—' }}</div></td>
                                 <td class="is-wrap"><div class="z-cell"><small class="app-muted">{{ $evaluation->teacher_notes ? Str::limit($evaluation->teacher_notes, 50) : '—' }}</small></div></td>
                             </tr>
                         @endforeach

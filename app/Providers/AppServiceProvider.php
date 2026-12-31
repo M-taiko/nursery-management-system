@@ -13,6 +13,7 @@ use App\Policies\ChildPolicy;
 use App\Policies\DailyEvaluationPolicy;
 use App\Policies\FeeInvoicePolicy;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -33,6 +34,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // One month before 31 December is 30 November, not 1 December: without this, month
+        // lists, charts and billing periods repeat one month and skip another at month ends.
+        Date::useMonthsOverflow(false);
+
         foreach ($this->policies as $model => $policy) {
             Gate::policy($model, $policy);
         }

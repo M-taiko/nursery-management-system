@@ -70,7 +70,7 @@ ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOcffYWnUI/MYc3Eb9aKfXe1RIePvGIMKC6CFelgdSTb
 
 - `.env` على الخادم: `APP_URL=https://rawda-alhak.masarsoft.io`، `STORAGE_URL=` فارغة (لا symlink على هذه الاستضافة — الصور المرفوعة يخدمها التطبيق من `/storage`)، `QUEUE_CONNECTION=sync`.
 
-**Monthly invoices (scheduler cron):** `fees:generate-monthly` is scheduled for 06:00 UTC on the 1st of every month and bills every active subscription of every nursery. Laravel's scheduler needs one cron entry on the host (hPanel → Cron Jobs), pointing at the deployed `artisan`:
+**Monthly invoices (scheduler cron):** `fees:generate-monthly` is scheduled for 06:00 (`APP_TIMEZONE`, Cairo by default) on the 1st of every month and bills every active subscription of every nursery. Laravel's scheduler needs one cron entry on the host (hPanel → Cron Jobs), pointing at the deployed `artisan`:
 
 ```
 * * * * * cd /home/u734216585/domains/nursery.masarsoft.io/public_html && php artisan schedule:run >> /dev/null 2>&1

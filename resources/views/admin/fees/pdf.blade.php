@@ -126,7 +126,7 @@
 
     <table class="totals">
         @if ((float) $invoice->discount != 0)
-            <tr><th>الخصم</th><td class="num discount">{{ money($invoice->discount, $currency) }}</td></tr>
+            <tr><th>الخصم</th><td class="num discount">{{ money(-abs((float) $invoice->discount), $currency) }}</td></tr>
         @endif
         <tr><th>المحصّل حتى الآن</th><td class="num">{{ money($invoice->paid_amount, $currency) }}</td></tr>
         <tr class="due @if ($invoice->remaining_amount > 0) is-outstanding @endif"><th>المتبقي</th><td class="num">{{ money($invoice->remaining_amount, $currency) }}</td></tr>

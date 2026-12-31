@@ -18,7 +18,9 @@ class LeaveController extends Controller
             ->with(['user.roles', 'decider'])
             ->when($status, fn ($q, $value) => $q->where('status', $value))
             ->orderByDesc('created_at')
-            ->paginate(15);
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
 
         return view('admin.leaves.index', [
             'leaves' => $leaves,

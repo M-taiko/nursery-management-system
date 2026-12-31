@@ -22,6 +22,7 @@ class RouteController extends Controller
                 ->where('name', 'like', "%{$term}%")
                 ->orWhere('vehicle_plate', 'like', "%{$term}%")))
             ->orderBy('name')
+            ->latest('id')
             ->paginate(15)
             ->withQueryString();
 
@@ -90,7 +91,8 @@ class RouteController extends Controller
 
     public function destroyStop(Request $request, RouteStop $stop)
     {
-        $route = $stop->route;
+        // Reached by id alone: the stop must be on a route of this nursery.
+        $route = $stop->route ?? abort(404);
         $name = $stop->name;
         $stop->delete();
 

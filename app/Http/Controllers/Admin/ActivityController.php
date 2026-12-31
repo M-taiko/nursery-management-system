@@ -21,6 +21,7 @@ class ActivityController extends Controller
             ->when($request->input('to'), fn ($q, $to) => $q->whereDate('activity_date', '<=', $to))
             ->when($request->input('search'), fn ($q, $term) => $q->where('title', 'like', "%{$term}%"))
             ->orderByDesc('activity_date')
+            ->latest('id')
             ->paginate(15)
             ->withQueryString();
 

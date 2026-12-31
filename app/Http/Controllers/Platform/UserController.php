@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Services\AccountHistory;
 use App\Auditing\AuditLogger;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePlatformUserRequest;
@@ -35,6 +36,7 @@ class UserController extends Controller
             ->when($role === 'superadmin', fn ($query) => $query->where('is_super_admin', true))
             ->when($role && $role !== 'superadmin', fn ($query) => $query->whereExists($this->withRole($role)))
             ->orderBy('name')
+            ->latest('id')
             ->paginate(15)
             ->withQueryString();
 
@@ -106,6 +108,10 @@ class UserController extends Controller
         if ($account->id === $request->user()->id) {
             return redirect()->route('platform.users.index')
                 ->with('error', 'لا يمكنك حذف حسابك الشخصي');
+        }
+
+        if (AccountHistory::exists($account)) {
+            return redirect()->route('platform.users.index')->with('error', AccountHistory::REFUSAL);
         }
 
         $account->delete();

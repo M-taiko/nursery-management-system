@@ -14,8 +14,9 @@ class LocaleController extends Controller
 
         $request->session()->put('locale', $validated['locale']);
 
-        if ($request->user()?->tenant) {
-            $request->user()->tenant->update(['locale' => $validated['locale']]);
+        // The nursery's default language is its management's to set; for everyone else the choice is their own session's.
+        if ($request->user()?->can('manage settings')) {
+            tenant()?->update(['locale' => $validated['locale']]);
         }
 
         return back();

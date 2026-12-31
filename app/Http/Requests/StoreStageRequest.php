@@ -2,10 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Stage;
 use App\Models\Subject;
 use App\Rules\InNursery;
+use App\Support\UniqueSlug;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
 
 class StoreStageRequest extends FormRequest
 {
@@ -34,8 +35,7 @@ class StoreStageRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if (empty($this->slug) && $this->name) {
-            // Arabic names transliterate to nothing, and the column is unique + not null.
-            $this->merge(['slug' => Str::slug($this->name) ?: 'stage-' . Str::lower(Str::random(8))]);
+            $this->merge(['slug' => UniqueSlug::for(Stage::class, (string) $this->name, $this->route('stage'))]);
         }
 
         $this->merge([

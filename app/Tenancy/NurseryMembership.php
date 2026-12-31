@@ -42,6 +42,15 @@ class NurseryMembership
             || ($user->tenant_id !== null && (int) $user->tenant_id === $nurseryId);
     }
 
+    /**
+     * A platform owner's account, or one that also sits in another nursery. Its sign-in
+     * details open more than one nursery's doors, so no single nursery may change them.
+     */
+    public function isManagedByPlatform(User $user): bool
+    {
+        return $user->is_super_admin || $this->nurseryIds($user)->count() > 1;
+    }
+
     public function roleIn(User $user, int $nurseryId): ?string
     {
         $roles = config('permission.table_names.roles');

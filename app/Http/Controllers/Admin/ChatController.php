@@ -38,6 +38,7 @@ class ChatController extends Controller
             ->with('children')
             ->orderByDesc('last_message_id')
             ->orderBy('name')
+            ->latest('id')
             ->paginate(20)
             ->withPath(route('admin.chat.index'))
             ->withQueryString();

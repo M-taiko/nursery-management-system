@@ -56,8 +56,8 @@
                     @empty
                         <tr><td><div class="z-cell">{{ $invoice->feePlan?->name ?? 'اشتراك' }}</div></td><td class="is-num z-num"><div class="z-cell">1</div></td><td class="is-num z-num"><div class="z-cell">{{ money($invoice->total) }}</div></td></tr>
                     @endforelse
-                    @if ((float) $invoice->discount != 0)
-                        <tr><td><div class="z-cell">{{ __('الخصم') }}</div></td><td class="is-num z-num"><div class="z-cell">1</div></td><td class="is-num z-num"><div class="z-cell">{{ money($invoice->discount) }}</div></td></tr>
+                    @if ((float) $invoice->discount != 0 && ! $invoice->lines->contains('kind', 'discount'))
+                        <tr><td><div class="z-cell">{{ __('الخصم') }}</div></td><td class="is-num z-num"><div class="z-cell">1</div></td><td class="is-num z-num"><div class="z-cell">{{ money(-abs((float) $invoice->discount)) }}</div></td></tr>
                     @endif
                     <tr><td colspan="2"><div class="z-cell"><b>{{ __('الإجمالي المستحق') }}</b></div></td><td class="is-num z-num"><div class="z-cell"><b>{{ money($invoice->total) }}</b></div></td></tr>
                     <tr><td colspan="2"><div class="z-cell">{{ __('المحصّل حتى الآن') }}</div></td><td class="is-num z-num"><div class="z-cell">{{ money($invoice->paid_amount) }}</div></td></tr>

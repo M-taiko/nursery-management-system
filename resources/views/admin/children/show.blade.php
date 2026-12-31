@@ -6,7 +6,9 @@
     <x-z.page-head title="{{ $child->name }}" desc="{{ $child->stage->name }} — {{ $child->classroom->name }} · {{ $child->age_label }}">
         <x-slot:actions>
             <a class="z-btn z-btn-text" href="{{ route('admin.children.qr-card', $child) }}"><i class="pi pi-qrcode"></i><span>بطاقة QR</span></a>
-            <a class="z-btn z-btn-secondary" href="{{ route('admin.children.edit', $child) }}"><i class="pi pi-pencil"></i><span>تعديل</span></a>
+            @if (! $child->trashed() && auth()->user()->can('manage children'))
+                <a class="z-btn z-btn-secondary" href="{{ route('admin.children.edit', $child) }}"><i class="pi pi-pencil"></i><span>تعديل</span></a>
+            @endif
         </x-slot:actions>
     </x-z.page-head>
 
@@ -34,7 +36,7 @@
                 <div class="z-fact"><dt class="z-fact-term">الفرع</dt><dd class="z-fact-value z-bidi-text" dir="auto">{{ $child->branch?->name ?? '—' }}</dd></div>
                 <div class="z-fact">
                     <dt class="z-fact-term">ولي الأمر</dt>
-                    <dd class="z-fact-value"><span class="z-bidi-text" dir="auto">{{ $child->parent->name }}</span> — <span class="z-num z-ltr-text">{{ $child->parent->phone ?? '—' }}</span></dd>
+                    <dd class="z-fact-value"><span class="z-bidi-text" dir="auto">{{ $child->parent?->name ?? '—' }}</span> — <span class="z-num z-ltr-text">{{ $child->parent?->phone ?? '—' }}</span></dd>
                 </div>
                 <div class="z-fact">
                     <dt class="z-fact-term">جهة الطوارئ</dt>
@@ -132,6 +134,7 @@
             @endforelse
         </x-z.card>
 
+        @can('view invoices')
         <x-z.card title="الفواتير">
             @forelse ($child->feeInvoices()->latest('due_date')->take(6)->get() as $invoice)
                 <div class="app-timeline-row">
@@ -143,6 +146,7 @@
                 <x-z.empty icon="pi-receipt" title="لا فواتير بعد" />
             @endforelse
         </x-z.card>
+        @endcan
 
         <x-z.card title="آخر الصور">
             @if ($child->photo_consent && auth()->user()->can('manage child photos'))

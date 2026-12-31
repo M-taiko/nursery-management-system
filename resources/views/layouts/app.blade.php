@@ -136,6 +136,10 @@
             @if (session('success'))
                 <div hidden data-flash="{{ session('success') }}" data-flash-severity="success" data-flash-summary="تم"></div>
             @endif
+            {{-- Many forms sit in dialogs that are closed again after a refused save: the reason is said here too. --}}
+            @if ($errors->any() && ! session('error'))
+                <div hidden data-flash="{{ $errors->first() }}" data-flash-severity="danger" data-flash-summary="خطأ"></div>
+            @endif
             @if (session('error'))
                 <div hidden data-flash="{{ session('error') }}" data-flash-severity="danger" data-flash-summary="خطأ"></div>
             @endif

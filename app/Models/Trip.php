@@ -36,7 +36,7 @@ class Trip extends Model
 
     public function busRoute(): BelongsTo
     {
-        return $this->belongsTo(BusRoute::class);
+        return $this->belongsTo(BusRoute::class)->withTrashed();
     }
 
     public function supervisor(): BelongsTo

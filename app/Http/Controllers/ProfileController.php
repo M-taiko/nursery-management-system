@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AccountHistory;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,6 +52,10 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+
+        if (AccountHistory::exists($user)) {
+            return Redirect::route('profile.edit')->with('error', AccountHistory::REFUSAL);
+        }
 
         Auth::logout();
 

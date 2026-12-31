@@ -3,7 +3,7 @@
 @section('title', 'الباقات')
 
 @section('content')
-    <x-z.page-head title="باقات الاشتراك" desc="اشتراكات شهرية وأسبوعية ويومية — يوم كامل أو نصف يوم">
+    <x-z.page-head title="باقات الاشتراك" desc="اشتراكات شهرية وربع سنوية وسنوية — يوم كامل أو نصف يوم">
         <x-slot:actions>
             <button type="button" class="z-link" data-zad-dialog-open="dlg-plan"><i class="pi pi-plus"></i>إضافة باقة</button>
         </x-slot:actions>
@@ -63,7 +63,7 @@
                     <x-z.field label="الاسم" name="name" required />
                     <x-z.select label="المرحلة (اختياري)" name="stage_id" :options="$stages->mapWithKeys(fn ($s) => [$s->id => $s->name])->all()" placeholder="كل المراحل" />
                     <x-z.field label="المبلغ" name="amount" type="number" step="0.01" min="0" required />
-                    <x-z.select label="الدورية" name="frequency" :options="['monthly' => 'شهري', 'weekly' => 'أسبوعي', 'daily' => 'يومي', 'quarterly' => 'ربع سنوي', 'semi_annual' => 'نصف سنوي', 'annual' => 'سنوي']" selected="monthly" required />
+                    <x-z.select label="الدورية" name="frequency" :options="['monthly' => 'شهري', 'quarterly' => 'ربع سنوي', 'semi_annual' => 'نصف سنوي', 'annual' => 'سنوي']" selected="monthly" required />
                     <x-z.select label="نوع اليوم" name="attendance_type" :options="['full_day' => 'يوم كامل', 'half_day' => 'نصف يوم']" selected="full_day" required />
                     <x-z.switch label="مفعّلة" name="is_active" checked />
                     <x-z.textarea label="الوصف" name="description" class="app-col-span-2" />
@@ -91,7 +91,7 @@
                         <x-z.field label="الاسم" name="name" :value="$plan->name" required />
                         <x-z.select label="المرحلة (اختياري)" name="stage_id" :options="$stages->mapWithKeys(fn ($s) => [$s->id => $s->name])->all()" :selected="$plan->stage_id" placeholder="كل المراحل" />
                         <x-z.field label="المبلغ" name="amount" type="number" step="0.01" min="0" :value="$plan->amount" required />
-                        <x-z.select label="الدورية" name="frequency" :options="['monthly' => 'شهري', 'weekly' => 'أسبوعي', 'daily' => 'يومي', 'quarterly' => 'ربع سنوي', 'semi_annual' => 'نصف سنوي', 'annual' => 'سنوي']" :selected="$plan->frequency" required />
+                        <x-z.select label="الدورية" name="frequency" :options="['monthly' => 'شهري', 'quarterly' => 'ربع سنوي', 'semi_annual' => 'نصف سنوي', 'annual' => 'سنوي']" :selected="$plan->frequency" required />
                         <x-z.select label="نوع اليوم" name="attendance_type" :options="['full_day' => 'يوم كامل', 'half_day' => 'نصف يوم']" :selected="$plan->attendance_type" required />
                         <x-z.switch label="مفعّلة" name="is_active" :checked="$plan->is_active" />
                         <x-z.textarea label="الوصف" name="description" :value="$plan->description" class="app-col-span-2" />

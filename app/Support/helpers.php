@@ -38,6 +38,19 @@ if (! function_exists('current_branch')) {
     }
 }
 
+if (! function_exists('initials_avatar')) {
+    /** A letter on a coloured square as an inline image: names of children and staff never leave the app for a picture. */
+    function initials_avatar(string $initials, string $background): string
+    {
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">'
+            . '<rect width="128" height="128" fill="' . $background . '"/>'
+            . '<text x="64" y="68" fill="#fff" font-family="Rubik, sans-serif" font-size="56" text-anchor="middle" dominant-baseline="middle">'
+            . e($initials) . '</text></svg>';
+
+        return 'data:image/svg+xml;base64,' . base64_encode($svg);
+    }
+}
+
 if (! function_exists('label')) {
     /** Translate an enum-ish value ("pending", "bank_transfer"…) through the statuses catalogue. */
     function label(?string $value): string

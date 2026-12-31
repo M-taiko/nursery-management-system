@@ -42,7 +42,7 @@ class Classroom extends Model
 
     public function stage(): BelongsTo
     {
-        return $this->belongsTo(Stage::class);
+        return $this->belongsTo(Stage::class)->withTrashed();
     }
 
     public function children(): HasMany

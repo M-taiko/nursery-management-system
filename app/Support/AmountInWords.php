@@ -28,6 +28,20 @@ final class AmountInWords
         'EUR' => 'يورو',
     ];
 
+    /** The small coin, its plural for 3–10, and how many of it make a hundredth of the currency (a dinar is a thousand fils). */
+    private const SUBUNITS = [
+        'EGP' => ['قرش', 'قروش', 1],
+        'SAR' => ['هللة', 'هللات', 1],
+        'AED' => ['فلس', 'فلوس', 1],
+        'QAR' => ['درهم', 'دراهم', 1],
+        'KWD' => ['فلس', 'فلوس', 10],
+        'BHD' => ['فلس', 'فلوس', 10],
+        'JOD' => ['فلس', 'فلوس', 10],
+        'OMR' => ['بيسة', 'بيسات', 10],
+        'USD' => ['سنت', 'سنتات', 1],
+        'EUR' => ['سنت', 'سنتات', 1],
+    ];
+
     /** The whole amount and its two decimals, read from a decimal string without floating-point math. */
     public static function money(string|float|int|null $amount, string $currency): string
     {
@@ -37,7 +51,9 @@ final class AmountInWords
         $text = 'فقط '.self::number($whole).' '.$unit;
 
         if ($fraction > 0) {
-            $text .= ' و'.self::number($fraction).($fraction > 2 && $fraction < 11 ? ' قروش' : ' قرش');
+            [$one, $many, $perHundredth] = self::SUBUNITS[$currency] ?? self::SUBUNITS['EGP'];
+            $count = $fraction * $perHundredth;
+            $text .= ' و'.self::number($count).' '.($count % 100 > 2 && $count % 100 < 11 ? $many : $one);
         }
 
         return $text.' لا غير';
@@ -64,11 +80,13 @@ final class AmountInWords
         while ($value > 0) {
             [$value, $chunk] = [intdiv($value, 1000), $value % 1000];
 
-            // One of a larger unit reads as the unit alone: "مليون", never "واحد مليون".
-            if ($chunk === 1 && $scale > 0) {
-                array_unshift($parts, self::scale(1, $scale));
+            // One or two of a larger unit read as the unit alone: "مليون", "ألفان", never "اثنان ألفان".
+            if ($chunk <= 2 && $chunk > 0 && $scale > 0) {
+                array_unshift($parts, self::scale($chunk, $scale));
             } elseif ($chunk > 0) {
-                array_unshift($parts, trim(self::group($chunk).' '.self::scale($chunk, $scale)));
+                // "مائتان" loses its nun before the thing it counts: "مائتا ألف".
+                $words = $scale > 0 && $chunk === 200 ? 'مائتا' : self::group($chunk);
+                array_unshift($parts, trim($words.' '.self::scale($chunk, $scale)));
             }
 
             $scale++;
@@ -98,7 +116,7 @@ final class AmountInWords
         return implode(' و', $parts);
     }
 
-    /** "ألف", "ألفان", "آلاف" (3–10), "ألفاً" (11 and up); nothing for the ones group. */
+    /** "ألف", "ألفان", "آلاف" (3–10), "ألفاً" (11–99), decided by the last two digits; "ألف" after a round hundred. */
     private static function scale(int $count, int $scale): string
     {
         if ($scale === 0) {
@@ -107,10 +125,12 @@ final class AmountInWords
 
         [$unit, $plural] = self::SCALES[$scale];
 
+        $last = $count % 100;
+
         return match (true) {
-            $count === 1 => $unit,
             $count === 2 => $unit.'ان',
-            $count <= 10 => $plural,
+            $last <= 2 => $unit,
+            $last <= 10 => $plural,
             default => $unit.'اً',
         };
     }

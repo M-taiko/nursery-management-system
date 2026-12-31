@@ -2,8 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Subject;
+use App\Support\UniqueSlug;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
 
 class StoreSubjectRequest extends FormRequest
 {
@@ -29,7 +30,7 @@ class StoreSubjectRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if (empty($this->slug) && $this->name) {
-            $this->merge(['slug' => Str::slug($this->name)]);
+            $this->merge(['slug' => UniqueSlug::for(Subject::class, (string) $this->name, $this->route('subject'))]);
         }
 
         $this->merge([

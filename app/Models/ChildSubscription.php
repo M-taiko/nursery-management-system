@@ -42,7 +42,7 @@ class ChildSubscription extends Model
 
     public function feePlan(): BelongsTo
     {
-        return $this->belongsTo(FeePlan::class);
+        return $this->belongsTo(FeePlan::class)->withTrashed();
     }
 
     public function items(): HasMany

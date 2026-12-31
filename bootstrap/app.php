@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->web(append: [
+            \App\Http\Middleware\FlatQuery::class,
             SetTenantContext::class,
             SetLocale::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,

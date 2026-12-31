@@ -25,7 +25,8 @@
                 <tbody>
                     @forelse ($feeItems as $item)
                         <tr>
-                            <td><div class="z-cell"><b>{{ $item->name }}</b>@if ($item->description)<small class="app-muted">{{ $item->description }}</small>@endif</div></td>
+                            <td><div class="z-cell"><b>{{ $item->name }}</b>
+                                @if ($item->description)<small class="app-muted">{{ $item->description }}</small>@endif</div></td>
                             <td><div class="z-cell"><span class="z-tag"><i class="pi pi-tag"></i>{{ label($item->kind) }}</span></div></td>
                             <td><div class="z-cell"><span class="z-tag">{{ label($item->frequency) }}</span></div></td>
                             <td class="is-num z-num"><div class="z-cell">{{ money($item->amount) }}</div></td>

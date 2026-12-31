@@ -54,9 +54,9 @@ return [
             'unix_socket' => env('DB_SOCKET', ''),
             'charset' => env('DB_CHARSET', 'utf8mb4'),
             'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
-            // The app speaks UTC (config/app.php). Without this MySQL reads and writes
-            // TIMESTAMP columns in the server's own zone — Egypt on dev machines —
-            // which shifts every stored instant and rejects the hour DST skips.
+            // MySQL stores the app's own clock (config/app.php) exactly as written. Left to
+            // the server's zone it would convert TIMESTAMP columns, shifting every stored
+            // instant between hosts and rejecting the hour DST skips.
             'timezone' => '+00:00',
             'prefix' => '',
             'prefix_indexes' => true,

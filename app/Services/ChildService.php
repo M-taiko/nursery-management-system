@@ -16,7 +16,7 @@ class ChildService
         $query = Child::with(['stage', 'classroom', 'parent']);
 
         if (!empty($filters['search'])) {
-            $query->where('name', 'like', '%' . $filters['search'] . '%');
+            $query->search($filters['search']);
         }
 
         if (!empty($filters['stage_id'])) {
@@ -31,12 +31,13 @@ class ChildService
             $query->where('status', $filters['status']);
         }
 
-        return $query->latest()->paginate(15);
+        return $query->latest()->latest('id')->paginate(15)->withQueryString();
     }
 
     public function getChildWithRelations($id)
     {
-        return Child::with([
+        // An archived child's file stays readable: old invoices still link to it.
+        return Child::withTrashed()->with([
             'stage',
             'classroom',
             'parent',

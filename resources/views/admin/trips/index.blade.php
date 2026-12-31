@@ -73,7 +73,7 @@
                                     <td><div class="z-cell"><x-z.status :value="$passenger->status" /></div></td>
                                     <td class="is-num z-num">
                                         <div class="z-cell">
-                                            {{ ($passenger->picked_at ?? $passenger->dropped_at)?->format('H:i') ?? '—' }}
+                                            {{ ($passenger->dropped_at ?? $passenger->picked_at)?->format('H:i') ?? '—' }}
                                         </div>
                                     </td>
                                     <td class="is-actions">

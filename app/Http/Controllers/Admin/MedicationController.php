@@ -19,6 +19,7 @@ class MedicationController extends Controller
             ->when($request->boolean('active_only'), fn ($q) => $q->active())
             ->orderByDesc('is_active')
             ->orderBy('name')
+            ->latest('id')
             ->paginate(15)
             ->withQueryString();
 

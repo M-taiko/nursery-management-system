@@ -32,6 +32,7 @@ class AuditController extends Controller
             ->when($request->input('from'), fn ($query, $from) => $query->whereDate('created_at', '>=', $from))
             ->when($request->input('to'), fn ($query, $to) => $query->whereDate('created_at', '<=', $to))
             ->orderByDesc('created_at')
+            ->latest('id')
             ->paginate(20)
             ->withQueryString();
 

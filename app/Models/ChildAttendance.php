@@ -37,7 +37,7 @@ class ChildAttendance extends Model
 
     public function child(): BelongsTo
     {
-        return $this->belongsTo(Child::class);
+        return $this->belongsTo(Child::class)->withTrashed()->withoutGlobalScope('branch');
     }
 
     public function authorizedPickup(): BelongsTo

@@ -12,17 +12,17 @@
         <div class="z-table-wrap">
             <form method="GET" class="z-list-toolbar">
                 <div class="z-list-toolbar-filters">
+                    @if ($acrossNurseries)
                     <div class="z-list-toolbar-field">
                         <span class="z-list-toolbar-label">الروضة</span>
-                            @if ($acrossNurseries)
                                 <select class="z-input z-input-sm z-list-toolbar-control" name="nursery" aria-label="الروضة">
                                     <option value="">{{ __('كل الحضانات') }}</option>
                                     @foreach ($nurseries as $nurseryItem)
                                         <option value="{{ $nurseryItem->id }}" @selected((string) $nurseryItem->id === request('nursery'))>{{ $nurseryItem->name }}</option>
                                     @endforeach
                                 </select>
-                            @endif
                     </div>
+                    @endif
                     <label class="z-list-toolbar-field">
                         <span class="z-list-toolbar-label">الإجراء</span>
                             <select class="z-input z-input-sm z-list-toolbar-control" name="action" aria-label="الإجراء">

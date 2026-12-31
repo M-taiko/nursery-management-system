@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Teacher;
 
+use App\Http\Controllers\Concerns\FindsOwnChildren;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreCareLogRequest;
 use App\Models\Child;
@@ -10,6 +11,8 @@ use Illuminate\Http\Request;
 
 class CareLogController extends Controller
 {
+    use FindsOwnChildren;
+
     /** Today's care sheet for my classrooms + the record form. */
     public function index(Request $request)
     {
@@ -30,6 +33,7 @@ class CareLogController extends Controller
     public function store(StoreCareLogRequest $request)
     {
         $validated = $request->validated();
+        $child = $this->ownChild($request, $validated['child_id']);
 
         // Matched by date: an equality on the Y-m-d string never hits SQLite's
         // "Y-m-d 00:00:00" value and would insert a duplicate for the same day.
@@ -53,8 +57,6 @@ class CareLogController extends Controller
             ]
         )->save();
 
-        $child = Child::find($validated['child_id']);
-
-        return back()->with('success', 'تم حفظ سجل رعاية ' . ($child?->name ?? ''));
+        return back()->with('success', 'تم حفظ سجل رعاية ' . $child->name);
     }
 }

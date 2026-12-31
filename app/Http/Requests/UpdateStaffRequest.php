@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\UniquePhone;
 use App\Tenancy\TenantContext;
 use App\Models\Branch;
 use App\Models\Classroom;
@@ -25,7 +26,7 @@ class UpdateStaffRequest extends FormRequest
         return [
             'name' => 'required|string|max:255',
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
-            'phone' => 'nullable|string|max:20',
+            'phone' => ['nullable', 'string', 'max:20', new UniquePhone($userId)],
             'password' => ['nullable', Password::defaults()],
             'role' => ['required', 'string', Rule::exists('roles', 'name')->where('tenant_id', app(TenantContext::class)->tenantId())],
             'branch_id' => ['nullable', new InNursery(Branch::class)],

@@ -53,6 +53,7 @@ class TripController extends Controller
 
         $trip->busRoute->assignments()
             ->where('is_active', true)
+            ->whereHas('child', fn ($q) => $q->where('status', 'active'))
             ->with('child')
             ->get()
             ->each(function ($assignment) use ($trip) {
@@ -72,6 +73,9 @@ class TripController extends Controller
     /** Marks a child picked (morning) / dropped (evening) and notifies the parent. */
     public function markPassenger(MarkPassengerRequest $request, TripPassenger $passenger)
     {
+        // Reached by id alone: the passenger must be on a trip of this nursery.
+        abort_if($passenger->trip === null, 404);
+
         $validated = $request->validated();
         $event = $validated['action'] === 'picked' ? 'picked' : 'dropped';
 
