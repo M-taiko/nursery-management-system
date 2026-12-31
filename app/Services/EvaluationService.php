@@ -32,7 +32,7 @@ class EvaluationService
             });
         }
 
-        return $query->latest('evaluation_date')->paginate(15);
+        return $query->latest('evaluation_date')->latest('id')->paginate(15)->withQueryString();
     }
 
     public function createEvaluation(array $data, $teacherId): DailyEvaluation

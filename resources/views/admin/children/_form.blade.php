@@ -38,9 +38,9 @@
                             <button type="button" class="z-seg-item" :class="typing ? 'is-checked' : ''" :aria-pressed="typing ? 'true' : 'false'" @click="typing = true"><span><i class="pi pi-user-plus"></i>إنشاء ولي أمر جديد</span></button>
                         </nav>
                         <select class="z-input z-input-fluid @error('parent_id') is-invalid @enderror" name="parent_id" x-show="!typing" :disabled="typing" aria-invalid="@error('parent_id') true @else false @enderror">
-                            <option value="" @if (blank($child?->parent_id ?? old('parent_id'))) selected @endif>اختر ولي الأمر</option>
+                            <option value="" @if (blank(old('parent_id', $child?->parent_id))) selected @endif>اختر ولي الأمر</option>
                             @foreach ($parents as $p)
-                                <option value="{{ $p->id }}" @selected((string) ($child?->parent_id ?? old('parent_id')) === (string) $p->id)>{{ $guardianLabel($p) }}</option>
+                                <option value="{{ $p->id }}" @selected((string) old('parent_id', $child?->parent_id) === (string) $p->id)>{{ $guardianLabel($p) }}</option>
                             @endforeach
                         </select>
                     </div>

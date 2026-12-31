@@ -11,6 +11,7 @@ use App\Models\Expense;
 use App\Models\FeeInvoice;
 use App\Models\Incident;
 use App\Models\Payment;
+use App\Models\PayrollPayment;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Carbon;
@@ -25,7 +26,7 @@ class DashboardService
         $today = ChildAttendance::whereDate('attendance_date', today())->get();
 
         $revenue = Collections::receivedBetween('1970-01-01', '2999-12-31');
-        $expenses = (float) Expense::sum('amount');
+        $expenses = (float) Expense::sum('amount') + (float) PayrollPayment::where('status', 'paid')->sum('net_salary');
 
         [$seriesIn, $seriesOut] = $this->moneyFlowSeries();
 
@@ -87,8 +88,11 @@ class DashboardService
             ->groupBy(fn ($row) => substr($row['date'], 0, 7))
             ->map(fn ($rows) => round((float) $rows->sum('amount'), 2));
 
-        $out = Expense::where('expense_date', '>=', $from)->get(['expense_date', 'amount'])
-            ->groupBy(fn ($e) => $e->expense_date->format('Y-m'))
+        $out = Expense::where('expense_date', '>=', $from)->get(['expense_date', 'amount'])->toBase()
+            ->map(fn ($e) => ['date' => $e->expense_date, 'amount' => $e->amount])
+            ->concat(PayrollPayment::where('status', 'paid')->where('paid_on', '>=', $from)->get(['paid_on', 'net_salary'])->toBase()
+                ->map(fn ($p) => ['date' => $p->paid_on, 'amount' => $p->net_salary]))
+            ->groupBy(fn ($row) => $row['date']->format('Y-m'))
             ->map(fn ($rows) => round((float) $rows->sum('amount'), 2));
 
         $months = collect(range(11, 0))->map(fn ($i) => now()->subMonths($i)->format('Y-m'));

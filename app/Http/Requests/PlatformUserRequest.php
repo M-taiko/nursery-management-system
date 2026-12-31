@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\UniquePhone;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -31,7 +32,7 @@ abstract class PlatformUserRequest extends FormRequest
             'name' => ['required_without:existing_user_id', 'nullable', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', $this->emailBelongsToNoOtherAccount()],
             'existing_user_id' => ['nullable', 'integer'],
-            'phone' => ['nullable', 'string', 'max:20'],
+            'phone' => ['nullable', 'string', 'max:20', new UniquePhone($this->integer('existing_user_id') ?: (int) $this->route('user') ?: null)],
             'is_super_admin' => ['nullable', 'boolean'],
             'is_active' => ['nullable', 'boolean'],
             'memberships' => ['present', 'array', 'max:20'],

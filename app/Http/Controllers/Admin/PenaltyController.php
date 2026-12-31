@@ -16,7 +16,9 @@ class PenaltyController extends Controller
             ->with(['user.roles', 'recorder'])
             ->when($request->input('user_id'), fn ($q, $userId) => $q->where('user_id', $userId))
             ->orderByDesc('penalty_date')
-            ->paginate(15);
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
 
         return view('admin.penalties.index', [
             'penalties' => $penalties,

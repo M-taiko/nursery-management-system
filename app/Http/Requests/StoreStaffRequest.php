@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\UniquePhone;
 use App\Tenancy\TenantContext;
 use App\Models\Branch;
 use App\Rules\InNursery;
@@ -21,7 +22,7 @@ class StoreStaffRequest extends FormRequest
         return [
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
-            'phone' => 'nullable|string|max:20',
+            'phone' => ['nullable', 'string', 'max:20', new UniquePhone],
             'password' => ['required', Password::defaults()],
             'role' => ['required', 'string', Rule::exists('roles', 'name')->where('tenant_id', app(TenantContext::class)->tenantId())],
             'branch_id' => ['nullable', new InNursery(Branch::class)],

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\UniquePhone;
 use App\Tenancy\NurseryMembership;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
@@ -28,7 +29,7 @@ class StoreNurseryUserRequest extends FormRequest
             'name' => ['required_without:existing_user_id', 'nullable', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', $this->notAlreadyAMember($tenant)],
             'existing_user_id' => ['nullable', 'integer'],
-            'phone' => ['nullable', 'string', 'max:20'],
+            'phone' => ['nullable', 'string', 'max:20', new UniquePhone($this->integer('existing_user_id') ?: null)],
             'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('tenant_id', $tenant->id)],
             'role' => ['required', 'string', Rule::exists('roles', 'name')->where('tenant_id', $tenant->id)],
             'password' => ['required_without:existing_user_id', 'nullable', 'confirmed', Password::defaults()],

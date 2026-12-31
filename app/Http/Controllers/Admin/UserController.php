@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Services\AccountHistory;
 use App\Auditing\AuditLogger;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreStaffRequest;
@@ -24,13 +25,15 @@ class UserController extends Controller
         $staff = User::query()
             ->where(fn ($q) => $q->whereNull('is_super_admin')->orWhere('is_super_admin', false))
             ->whereDoesntHave('roles', fn ($q) => $q->where('name', 'Parent'))
-            ->when($request->input('role'), fn ($q, $role) => $q->role($role))
+            ->when($request->input('role'), fn ($q, $role) => $q->whereHas('roles', fn ($r) => $r->where('name', $role)))
             ->when($request->input('search'), function ($q, $search) {
                 $q->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
             })
             ->with(['roles', 'branch'])
             ->orderBy('name')
-            ->paginate(15);
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
 
         return view('admin.users.index', [
             'staff' => $staff,
@@ -119,6 +122,10 @@ class UserController extends Controller
                 ->with('error', 'لا يمكنك حذف حسابك الشخصي');
         }
 
+        if (AccountHistory::exists($user)) {
+            return redirect()->route('admin.users.index')->with('error', AccountHistory::REFUSAL);
+        }
+
         $user->delete();
 
         return redirect()->route('admin.users.index')
@@ -172,7 +179,10 @@ class UserController extends Controller
 
         $user->teacherSubjects()->detach();
 
-        foreach ($validated['assignments'] as $assignment) {
+        $assignments = collect($validated['assignments'] ?? [])
+            ->unique(fn ($row) => ($row['subject_id'] ?? '').'-'.($row['classroom_id'] ?? ''));
+
+        foreach ($assignments as $assignment) {
             if (! empty($assignment['subject_id']) && ! empty($assignment['classroom_id'])) {
                 $user->teacherSubjects()->attach($assignment['subject_id'], [
                     'classroom_id' => $assignment['classroom_id'],

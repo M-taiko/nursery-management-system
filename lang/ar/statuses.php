@@ -116,7 +116,7 @@ return [
 
     // homework
     'done' => 'أدى الواجب',
-    'partial' => 'أدى جزءاً',
+    'homework_partial' => 'أدى جزءاً',
     'not_done' => 'لم يؤده',
 
     // payroll

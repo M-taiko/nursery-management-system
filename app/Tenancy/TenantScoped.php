@@ -2,7 +2,10 @@
 
 namespace App\Tenancy;
 
+use App\Models\BusRoute;
 use App\Models\Child;
+use App\Models\Classroom;
+use App\Models\FeeInvoice;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -98,14 +101,13 @@ trait TenantScoped
                 }
 
                 if (in_array('branch_id', static::tenantScopedColumns(), strict: true) && $model->branch_id === null) {
-                    // A child's record (attendance, care log, subscription…) belongs
-                    // to the child's branch, whoever files it and from which view.
-                    $childBranch = $model->child_id !== null
-                        ? Child::query()->withoutGlobalScopes()->whereKey($model->child_id)->value('branch_id')
-                        : null;
+                    // A record about something (a child's attendance, a classroom's activity, a
+                    // route's trip, an employee's salary) belongs to that thing's branch,
+                    // whoever files it and from which view.
+                    $ownerBranch = static::branchOfOwner($model);
 
-                    if ($childBranch !== null) {
-                        $model->branch_id = $childBranch;
+                    if ($ownerBranch !== null) {
+                        $model->branch_id = $ownerBranch;
                     } elseif (static::branchIsRequired()) {
                         // In the "all branches" view there is no active branch;
                         // a row that must belong to one is filed under the user's
@@ -133,6 +135,30 @@ trait TenantScoped
             ->whereColumn("{$pivot}.model_id", "{$table}.id")
             ->where("{$pivot}.model_type", (new static())->getMorphClass())
             ->where("{$pivot}.tenant_id", $nurseryId);
+    }
+
+    /** The branch of what the record is about, taken from the first owner it names. */
+    protected static function branchOfOwner(Model $model): ?int
+    {
+        $owners = [
+            'child_id' => Child::class,
+            'classroom_id' => Classroom::class,
+            'bus_route_id' => BusRoute::class,
+            'fee_invoice_id' => FeeInvoice::class,
+            'user_id' => User::class,
+        ];
+
+        foreach ($owners as $column => $owner) {
+            if ($model->getAttribute($column) !== null) {
+                $branch = $owner::query()->withoutGlobalScopes()->whereKey($model->getAttribute($column))->value('branch_id');
+
+                if ($branch !== null) {
+                    return (int) $branch;
+                }
+            }
+        }
+
+        return null;
     }
 
     /** Whether the table's branch_id column rejects NULL (rows that must sit in one branch). */

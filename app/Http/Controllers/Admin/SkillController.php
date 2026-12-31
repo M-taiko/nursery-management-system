@@ -21,6 +21,7 @@ class SkillController extends Controller
             ->when($request->input('search'), fn ($q, $term) => $q->where('name', 'like', "%{$term}%"))
             ->orderBy('area')
             ->orderBy('name')
+            ->latest('id')
             ->paginate(15)
             ->withQueryString();
 

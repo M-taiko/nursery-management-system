@@ -20,6 +20,7 @@ class IncidentController extends Controller
             ->when($request->input('from'), fn ($q, $from) => $q->whereDate('incident_date', '>=', $from))
             ->when($request->input('to'), fn ($q, $to) => $q->whereDate('incident_date', '<=', $to))
             ->orderByDesc('incident_date')
+            ->latest('id')
             ->paginate(15)
             ->withQueryString();
 

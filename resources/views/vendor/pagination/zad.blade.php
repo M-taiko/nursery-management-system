@@ -1,6 +1,6 @@
 @if ($paginator->hasPages())
     @php
-        $window = $paginator->getUrlRange($paginator->currentPage() - 1, $paginator->currentPage() + 1);
+        $window = $paginator->getUrlRange(max(1, $paginator->currentPage() - 1), min($paginator->lastPage(), $paginator->currentPage() + 1));
     @endphp
     <div class="z-paginator">
         <span>{{ __('عرض :from–:to من :total', [

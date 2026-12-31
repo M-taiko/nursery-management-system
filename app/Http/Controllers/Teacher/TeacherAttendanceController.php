@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Teacher;
 
+use App\Http\Controllers\Concerns\FindsOwnChildren;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AttendanceActionRequest;
 use App\Models\Child;
@@ -10,6 +11,8 @@ use Illuminate\Http\Request;
 
 class TeacherAttendanceController extends Controller
 {
+    use FindsOwnChildren;
+
     public function __construct(private AttendanceService $attendanceService) {}
 
     /** Today's attendance board for my classrooms. */
@@ -40,7 +43,7 @@ class TeacherAttendanceController extends Controller
     public function checkIn(AttendanceActionRequest $request)
     {
         $validated = $request->validated();
-        $child = Child::findOrFail($validated['child_id'] ?? abort(422));
+        $child = $this->ownChild($request, $validated['child_id'] ?? abort(422));
 
         $this->attendanceService->checkIn($child, 'manual', $request->user()->id);
 
@@ -50,7 +53,7 @@ class TeacherAttendanceController extends Controller
     public function checkOut(AttendanceActionRequest $request)
     {
         $validated = $request->validated();
-        $child = Child::findOrFail($validated['child_id'] ?? abort(422));
+        $child = $this->ownChild($request, $validated['child_id'] ?? abort(422));
 
         try {
             $this->attendanceService->checkOut($child, $validated['released_to'] ?? null, null, $request->user()->id);
@@ -66,7 +69,7 @@ class TeacherAttendanceController extends Controller
     public function mark(AttendanceActionRequest $request)
     {
         $validated = $request->validated();
-        $child = Child::findOrFail($validated['child_id'] ?? abort(422));
+        $child = $this->ownChild($request, $validated['child_id'] ?? abort(422));
 
         $this->attendanceService->markStatus($child, $validated['status'], $validated['notes'] ?? null, $request->user()->id);
 

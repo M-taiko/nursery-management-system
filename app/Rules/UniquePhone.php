@@ -3,7 +3,6 @@
 namespace App\Rules;
 
 use App\Models\User;
-use App\Support\PhoneNumber;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
@@ -14,10 +13,10 @@ class UniquePhone implements ValidationRule
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        $taken = User::withoutGlobalScopes(['tenant', 'branch'])
-            ->where('id', '!=', $this->exceptUserId ?? 0)
-            ->where('phone', 'like', '%'.substr(PhoneNumber::digits((string) $value), -10))
-            ->exists(fn (User $user) => PhoneNumber::matches($user->phone, (string) $value));
+        $holders = User::withoutGlobalScopes(['tenant', 'branch'])->withPhone((string) $value)->pluck('id');
+
+        // An account keeps the number it already has, even one that an older record shares.
+        $taken = $holders->isNotEmpty() && ! $holders->contains($this->exceptUserId);
 
         if ($taken) {
             $fail('هذا الرقم مسجل لحساب آخر');

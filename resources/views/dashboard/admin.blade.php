@@ -15,7 +15,7 @@
                         <span class="z-attention-body">
                             <span class="z-attention-label">
                                 {{ ['overdue' => 'فواتير متأخرة', 'expiring' => 'اشتراكات تنتهي خلال 30 يوماً', 'absent_today' => 'غائبون اليوم', 'not_recorded' => 'حضور لم يُسجل'][$item['key']] ?? $item['key'] }}
-                                @isset($item['amount'])<span class="z-num">· {{ money($item['amount']) }}</span>@endisset
+                                @isset($item['amount'])· <span class="z-num">{{ money($item['amount']) }}</span>@endisset
                             </span>
                             <span class="z-attention-value">{{ $item['count'] }}</span>
                         </span>

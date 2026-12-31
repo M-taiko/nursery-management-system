@@ -20,7 +20,7 @@ class StoreFeeInvoiceRequest extends FormRequest
             'child_id' => ['required', new InNursery(Child::class)],
             'fee_plan_id' => ['nullable', new InNursery(FeePlan::class)],
             'amount' => 'required|numeric|min:0',
-            'discount' => 'nullable|numeric|min:0',
+            'discount' => 'nullable|numeric|min:0|lte:amount',
             'period' => 'nullable|date_format:Y-m',
             'due_date' => 'required|date',
             'notes' => 'nullable|string|max:500',
@@ -30,6 +30,7 @@ class StoreFeeInvoiceRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'discount.lte' => 'لا يمكن أن يزيد الخصم على المبلغ',
             'child_id.required' => 'يجب تحديد الطفل',
             'child_id.in_nursery' => 'الطفل المحدد غير موجود',
             'amount.required' => 'يجب إدخال المبلغ',

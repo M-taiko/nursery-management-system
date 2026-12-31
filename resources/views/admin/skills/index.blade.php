@@ -78,8 +78,10 @@
                                 </td>
                                 <td class="is-actions">
                                     <div class="z-cell">
+                                        @can('manage skills')
                                         <a class="z-btn z-btn-sm z-btn-outlined" href="{{ route('admin.skills.edit', $skill) }}" data-zad-tooltip="{{ __('تعديل') }}"><i class="pi pi-pen-to-square"></i></a>
                                         <x-z.delete :action="route('admin.skills.destroy', $skill)" :name="'مهارة ' . $skill->name" />
+                                        @endcan
                                     </div>
                                 </td>
                             </tr>

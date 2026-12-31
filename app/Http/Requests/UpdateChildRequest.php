@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Rules\InNursery;
 use App\Rules\UniquePhone;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class UpdateChildRequest extends FormRequest
@@ -15,6 +16,12 @@ class UpdateChildRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user()->is_super_admin || $this->user()->can('manage children');
+    }
+
+    /** The gate looks codes up in capitals; a code left empty keeps the one already printed on the child's card. */
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['pickup_code' => strtoupper(trim((string) $this->input('pickup_code'))) ?: $this->route('child')?->pickup_code]);
     }
 
     public function rules(): array
@@ -39,10 +46,11 @@ class UpdateChildRequest extends FormRequest
             'guardian.phone'    => ['nullable', 'required_without:parent_id', 'string', 'max:30', new UniquePhone],
             'guardian.email'    => 'nullable|string|lowercase|email|max:255|unique:users,email',
             'guardian.password' => ['nullable', Password::min(8)->letters()->numbers()],
+            'pickup_code'       => ['nullable', 'string', 'alpha_num:ascii', 'max:12', Rule::unique('children', 'pickup_code')->ignore($childId)],
             'stage_id'          => ['required', new InNursery(Stage::class)],
             'classroom_id'      => ['required', new InNursery(Classroom::class)],
             'enrollment_date'   => 'required|date',
-            'status'            => 'required|in:active,inactive,graduated',
+            'status'            => 'required|in:active,inactive,graduated,withdrawn',
             'photo'             => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
         ];
     }
@@ -50,6 +58,8 @@ class UpdateChildRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'pickup_code.unique' => 'رمز بطاقة الاستلام مستخدم لطفل آخر',
+            'pickup_code.alpha_num' => 'رمز بطاقة الاستلام حروف إنجليزية وأرقام فقط',
             'name.required'          => 'اسم الطفل مطلوب',
             'birth_date.required'    => 'تاريخ الميلاد مطلوب',
             'birth_date.before'      => 'تاريخ الميلاد يجب أن يكون قبل اليوم',

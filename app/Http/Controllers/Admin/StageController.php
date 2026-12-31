@@ -52,7 +52,12 @@ class StageController extends Controller
 
     public function destroy(Stage $stage)
     {
+        if ($stage->children()->exists()) {
+            return redirect()->route('admin.stages.index')->with('error', 'لا يمكن حذف المرحلة وبها أطفال مسجلون — انقلهم أولاً');
+        }
+
         $stage->delete();
+
         return redirect()->route('admin.stages.index')
             ->with('success', 'تم حذف المرحلة بنجاح');
     }

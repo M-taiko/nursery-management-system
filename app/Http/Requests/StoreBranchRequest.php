@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Tenancy\TenantContext;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreBranchRequest extends FormRequest
 {
@@ -15,7 +17,7 @@ class StoreBranchRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:255',
-            'code' => 'required|string|max:20',
+            'code' => ['required', 'string', 'max:20', Rule::unique('branches', 'code')->where('tenant_id', app(TenantContext::class)->tenantId())],
             'phone' => 'nullable|string|max:20',
             'address' => 'nullable|string|max:500',
             'is_active' => 'nullable|boolean',
@@ -25,6 +27,7 @@ class StoreBranchRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'code.unique' => 'كود الفرع مستخدم لفرع آخر',
             'name.required' => 'يجب إدخال اسم الفرع',
             'code.required' => 'يجب إدخال كود الفرع',
         ];

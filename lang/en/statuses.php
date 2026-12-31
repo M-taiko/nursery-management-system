@@ -103,7 +103,7 @@ return [
 
     // homework
     'done' => 'Homework done',
-    'partial' => 'Homework partly done',
+    'homework_partial' => 'Homework partly done',
     'not_done' => 'Homework not done',
 
     'created' => 'Created',

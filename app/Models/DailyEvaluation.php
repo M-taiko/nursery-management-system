@@ -41,12 +41,12 @@ class DailyEvaluation extends Model
 
     public function child(): BelongsTo
     {
-        return $this->belongsTo(Child::class);
+        return $this->belongsTo(Child::class)->withTrashed()->withoutGlobalScope('branch');
     }
 
     public function subject(): BelongsTo
     {
-        return $this->belongsTo(Subject::class);
+        return $this->belongsTo(Subject::class)->withTrashed();
     }
 
     public function teacher(): BelongsTo

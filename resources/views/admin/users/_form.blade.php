@@ -1,7 +1,9 @@
 @php
     $editing = $user->exists;
     $isTeacher = $editing && $user->hasRole('Teacher');
-    $assignments = $isTeacher ? $user->teacherSubjects->take(3)->values() : collect();
+    $assignments = $isTeacher ? $user->teacherSubjects->values() : collect();
+    // Every assignment keeps a row: one left off the form would be removed by the next save.
+    $assignmentRows = max(3, $assignments->count() + 1);
 @endphp
 
 <form method="POST" action="{{ $editing ? route('admin.users.update', $user) : route('admin.users.store') }}" class="app-form-grid">
@@ -29,7 +31,7 @@
     @if ($isTeacher)
         <div class="app-col-span-2">
             <x-z.card title="جدول التدريس" hint="المواد والفصول المسندة للمعلم/ة">
-                @for ($i = 0; $i < 3; $i++)
+                @for ($i = 0; $i < $assignmentRows; $i++)
                     @php($assignment = $assignments->get($i))
                     <div class="app-form-grid">
                         <x-z.select label="المادة {{ $i + 1 }}" name="assignments[{{ $i }}][subject_id]"

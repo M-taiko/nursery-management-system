@@ -30,6 +30,6 @@ class ChildSubscriptionItem extends Model
 
     public function feeItem(): BelongsTo
     {
-        return $this->belongsTo(FeeItem::class);
+        return $this->belongsTo(FeeItem::class)->withTrashed();
     }
 }

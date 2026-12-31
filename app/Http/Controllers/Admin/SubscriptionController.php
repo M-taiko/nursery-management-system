@@ -22,6 +22,7 @@ class SubscriptionController extends Controller
                 ->where('name', 'like', "%{$term}%")
                 ->orWhere('name_ar', 'like', "%{$term}%")))
             ->latest('start_date')
+            ->latest('id')
             ->paginate(15)
             ->withQueryString();
 

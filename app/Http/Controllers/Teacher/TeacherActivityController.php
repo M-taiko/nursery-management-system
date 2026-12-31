@@ -19,6 +19,7 @@ class TeacherActivityController extends Controller
         $activities = Activity::whereIn('classroom_id', $classroomIds)
             ->with(['classroom', 'subject', 'recorder'])
             ->latest('activity_date')
+            ->latest('id')
             ->paginate(15)
             ->withQueryString();
 
@@ -31,6 +32,8 @@ class TeacherActivityController extends Controller
 
     public function store(StoreActivityRequest $request)
     {
+        abort_unless($request->user()->teacherClassrooms()->whereKey($request->validated('classroom_id'))->exists(), 404);
+
         $activity = Activity::create([
             ...$request->validated(),
             'recorded_by' => $request->user()->id,

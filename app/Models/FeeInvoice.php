@@ -41,12 +41,12 @@ class FeeInvoice extends Model
 
     public function child(): BelongsTo
     {
-        return $this->belongsTo(Child::class);
+        return $this->belongsTo(Child::class)->withTrashed()->withoutGlobalScope('branch');
     }
 
     public function feePlan(): BelongsTo
     {
-        return $this->belongsTo(FeePlan::class);
+        return $this->belongsTo(FeePlan::class)->withTrashed();
     }
 
     public function payments(): HasMany
@@ -95,12 +95,7 @@ class FeeInvoice extends Model
             return null;
         }
 
-        $months = match ($this->feePlan?->frequency) {
-            'quarterly' => 3,
-            'semi_annual' => 6,
-            'annual' => 12,
-            default => 1,
-        };
+        $months = $this->feePlan?->billing_months ?? 1;
 
         $from = \Illuminate\Support\Carbon::createFromFormat('!Y-m', $this->period)->startOfMonth();
 
@@ -146,6 +141,12 @@ class FeeInvoice extends Model
             );
     }
 
+    /** Lists show an unpaid invoice past its date as overdue, whatever its stored status: the filter must agree. */
+    public function scopeWithStatus($query, string $status)
+    {
+        return $status === 'overdue' ? $query->overdue() : $query->where('status', $status);
+    }
+
     public function scopePending($query)
     {
         return $query->where('status', 'pending');
@@ -154,7 +155,7 @@ class FeeInvoice extends Model
     public function isOverdue(): bool
     {
         return ! in_array($this->status, ['paid', 'cancelled'], strict: true)
-            && $this->due_date->isPast();
+            && $this->due_date->lt(today());
     }
 
     /** Refresh status from the payments actually recorded against this invoice. */

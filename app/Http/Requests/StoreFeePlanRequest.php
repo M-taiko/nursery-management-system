@@ -21,7 +21,7 @@ class StoreFeePlanRequest extends FormRequest
             'name' => 'required|string|max:255',
             'stage_id' => ['nullable', new InNursery(Stage::class)],
             'amount' => 'required|numeric|min:0',
-            'frequency' => 'required|in:monthly,weekly,daily,quarterly,semi_annual,annual',
+            'frequency' => 'required|in:monthly,quarterly,semi_annual,annual',
             'attendance_type' => 'required|in:full_day,half_day',
             'description' => 'nullable|string|max:500',
             'is_active' => 'boolean',

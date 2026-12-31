@@ -14,7 +14,7 @@ class ResetPasswordNotification extends BaseResetPassword
             ->greeting('مرحباً ' . $notifiable->name . '،')
             ->line('وصلنا طلباً لإعادة تعيين كلمة المرور الخاصة بحسابك.')
             ->action('إعادة تعيين كلمة المرور', $this->resetUrl($notifiable))
-            ->line('ينتهي صلاحية هذا الرابط خلال :minutes دقيقة.', ['minutes' => config('auth.passwords.' . config('auth.defaults.passwords') . '.expire')])
-            ->line('إذا لم تطلب ذلك، يمكنك تجاهل هذه الرسالة؛ لن تتغير كلمتك.');
+            ->line('تنتهي صلاحية هذا الرابط خلال ' . config('auth.passwords.' . config('auth.defaults.passwords') . '.expire') . ' دقيقة.')
+            ->line('إذا لم تطلب ذلك، يمكنك تجاهل هذه الرسالة؛ لن تتغير كلمة مرورك.');
     }
 }

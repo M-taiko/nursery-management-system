@@ -107,8 +107,8 @@
                                 </td>
                                 <td>
                                     <div class="z-cell">
-                                        {{ $child->parent->name }}
-                                        @if ($child->parent->phone)
+                                        {{ $child->parent?->name ?? '—' }}
+                                        @if ($child->parent?->phone)
                                             <small class="app-muted z-num" class="z-ltr-text" dir="ltr">{{ $child->parent->phone }}</small>
                                         @endif
                                     </div>
@@ -118,8 +118,8 @@
                                     <div class="z-cell">
                                         <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="{{ route('admin.children.qr-card', $child) }}" data-zad-tooltip="بطاقة QR"><i class="pi pi-qrcode"></i></a>
                                         <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="{{ route('admin.children.show', $child) }}" data-zad-tooltip="عرض"><i class="pi pi-eye"></i></a>
-                                        <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="{{ route('admin.children.edit', $child) }}" data-zad-tooltip="تعديل"><i class="pi pi-pencil"></i></a>
                                         @can('manage children')
+                                            <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="{{ route('admin.children.edit', $child) }}" data-zad-tooltip="تعديل"><i class="pi pi-pencil"></i></a>
                                             <x-z.delete :action="route('admin.children.destroy', $child)" :name="$child->name" />
                                         @endcan
                                     </div>

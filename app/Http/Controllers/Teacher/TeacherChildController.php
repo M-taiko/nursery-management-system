@@ -18,6 +18,7 @@ class TeacherChildController extends Controller
             ->with(['classroom.stage', 'todayAttendance'])
             ->search($request->input('search'))
             ->orderBy('name')
+            ->latest('id')
             ->paginate(15)
             ->withQueryString();
 

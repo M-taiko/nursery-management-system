@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\PhoneNumber;
 use App\Auditing\Auditable;
 use App\Tenancy\TenantScoped;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -139,6 +140,17 @@ class User extends Authenticatable
         return $this->hasMany(PayrollPayment::class);
     }
 
+    /** Accounts holding a phone number however either was typed; an answer to "abc" is nobody. */
+    public function scopeWithPhone($query, ?string $phone)
+    {
+        $digits = PhoneNumber::digits($phone);
+
+        return $digits === '' ? $query->whereRaw('1 = 0') : $query->whereRaw(
+            strlen($digits) < 10 ? "REGEXP_REPLACE(phone, '[^0-9]', '') = ?" : "RIGHT(REGEXP_REPLACE(phone, '[^0-9]', ''), 10) = ?",
+            [substr($digits, -10)],
+        );
+    }
+
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
@@ -156,7 +168,7 @@ class User extends Authenticatable
             return Storage::disk('public')->url($this->avatar);
         }
 
-        return 'https://ui-avatars.com/api/?name=' . urlencode($this->name) . '&background=1d4ed8&color=fff&size=128';
+        return initials_avatar($this->initials, '#1d4ed8');
     }
 
     /** The reset mail goes out in the nursery's language, not the framework default. */

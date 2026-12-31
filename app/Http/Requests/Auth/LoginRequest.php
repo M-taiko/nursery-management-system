@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\User;
-use App\Support\PhoneNumber;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use App\Tenancy\NurseryMembership;
@@ -89,9 +88,8 @@ class LoginRequest extends FormRequest
 
         // Several accounts spelling one number is not resolved by guessing: none is offered.
         $matches = User::withoutGlobalScopes(['tenant', 'branch'])
-            ->where('phone', 'like', '%' . substr(PhoneNumber::digits($identifier), -10))
-            ->get(['id', 'phone'])
-            ->filter(fn (User $user) => PhoneNumber::matches($user->phone, $identifier));
+            ->withPhone($identifier)
+            ->get(['id']);
 
         return ['id' => $matches->count() === 1 ? $matches->first()->id : null, 'password' => $password];
     }

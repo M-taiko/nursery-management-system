@@ -82,7 +82,7 @@
                                 </td>
                                 <td class="is-actions">
                                     <div class="z-cell">
-                                        @if ($payment->status === 'draft')
+                                        @if ($payment->status !== 'paid')
                                             @can('manage payroll')
                                                 <button type="button" class="z-btn z-btn-sm" data-zad-dialog-open="{{ $dialogId }}"><i class="pi pi-send"></i><span>صرف</span></button>
                                             @endcan
@@ -91,7 +91,7 @@
                                 </td>
                             </tr>
 
-                            @if ($payment->status === 'draft')
+                            @if ($payment->status !== 'paid')
                                 @can('manage payroll')
                                     <div class="z-dialog-mask" id="{{ $dialogId }}">
                                         <div class="z-dialog" role="dialog" aria-modal="true">
@@ -103,7 +103,7 @@
                                                 @csrf
                                                 @method('PUT')
                                                 <div class="z-dialog-body app-form-grid">
-                                                    <div class="z-kv"><span>الصافي المستحق</span><strong class="z-num">{{ money($payment->net_salary) }}</strong></div>
+                                                    <div class="app-col-span-2"><span>الصافي المستحق:</span> <strong class="z-num">{{ money($payment->net_salary) }}</strong></div>
                                                     <x-z.field label="تاريخ الصرف" name="paid_on" type="date" :value="old('paid_on', now()->toDateString())" required />
                                                     <x-z.select label="طريقة الصرف" name="payment_method" :options="['cash' => 'نقدي', 'bank_transfer' => 'تحويل بنكي']" selected="cash" required />
                                                     <div class="app-col-span-2">

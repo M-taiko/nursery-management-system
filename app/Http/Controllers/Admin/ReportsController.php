@@ -23,23 +23,26 @@ class ReportsController extends Controller
         $from = $validated['from'] ?? now()->startOfYear()->toDateString();
         $to = $validated['to'] ?? now()->toDateString();
 
-        $periodMonths = collect(Carbon::parse($from)->startOfMonth()->range(\Illuminate\Support\Carbon::parse($to)->startOfMonth(), '1 month'))
-            ->map(fn ($date) => $date->format('Y-m'));
-
         $revenue = Collections::receivedBetween($from, $to);
-        $salaries = (float) PayrollPayment::whereIn('period', $periodMonths->all())->where('status', 'paid')->sum('net_salary');
+        $salaries = (float) PayrollPayment::where('status', 'paid')->whereBetween('paid_on', [$from, $to])->sum('net_salary');
         $expenses = Expense::whereBetween('expense_date', [$from, $to])->get();
 
         $byCategory = $expenses->groupBy('category')
-            ->map(fn ($rows) => (float) $rows->sum('amount'))
-            ->sortDesc();
+            ->map(fn ($rows) => (float) $rows->sum('amount'));
 
-        $totalExpenses = $byCategory->sum() + $salaries;
+        // Salaries paid from the payroll are an expense line like any other.
+        if ($salaries > 0) {
+            $byCategory['salaries'] = ($byCategory['salaries'] ?? 0) + $salaries;
+        }
+
+        $byCategory = $byCategory->sortDesc();
+        $totalExpenses = $byCategory->sum();
 
         // 12-month money flow for the chart
         $months = collect(range(11, 0))->map(fn ($i) => now()->subMonths($i)->format('Y-m'));
         $moneyIn = $months->map(fn ($m) => Collections::receivedBetween($m.'-01', Carbon::parse($m.'-01')->endOfMonth()->toDateString()));
-        $moneyOut = $months->map(fn ($m) => (float) Expense::whereLike('expense_date', $m.'%')->sum('amount'));
+        $moneyOut = $months->map(fn ($m) => (float) Expense::whereLike('expense_date', $m.'%')->sum('amount')
+            + (float) PayrollPayment::where('status', 'paid')->whereLike('paid_on', $m.'%')->sum('net_salary'));
 
         return view('admin.reports.finance', [
             'from' => $from,

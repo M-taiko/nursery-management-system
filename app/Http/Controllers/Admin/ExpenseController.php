@@ -19,10 +19,16 @@ class ExpenseController extends Controller
                 ->where('paid_to', 'like', "%{$term}%")
                 ->orWhere('description', 'like', "%{$term}%")))
             ->latest('expense_date')
+            ->latest('id')
             ->paginate(15)
             ->withQueryString();
 
-        $total = Expense::when($request->input('from'), fn ($q, $from) => $q->whereDate('expense_date', '>=', $from))
+        // The total answers the same filter as the list under it.
+        $total = Expense::when($request->input('category'), fn ($q, $category) => $q->where('category', $category))
+            ->when($request->input('search'), fn ($q, $term) => $q->where(fn ($w) => $w
+                ->where('paid_to', 'like', "%{$term}%")
+                ->orWhere('description', 'like', "%{$term}%")))
+            ->when($request->input('from'), fn ($q, $from) => $q->whereDate('expense_date', '>=', $from))
             ->when($request->input('to'), fn ($q, $to) => $q->whereDate('expense_date', '<=', $to))
             ->sum('amount');
 
@@ -69,13 +75,28 @@ class ExpenseController extends Controller
     {
         $expense->update($request->validated());
 
+        // The payment voucher issued with the expense states the same payment.
+        $this->voucherOf($expense)->get()->each->update([
+            'amount' => $expense->amount,
+            'voucher_date' => $expense->expense_date,
+            'party_name' => $expense->paid_to ?? '—',
+            'payment_method' => $expense->payment_method,
+            'description' => 'سند صرف مقابل ' . label($expense->category),
+        ]);
+
         return redirect()->route('admin.expenses.index')->with('success', 'تم تحديث المصروف');
     }
 
     public function destroy(Expense $expense)
     {
+        $this->voucherOf($expense)->get()->each->delete();
         $expense->delete();
 
         return redirect()->route('admin.expenses.index')->with('success', 'تم حذف المصروف');
+    }
+
+    private function voucherOf(Expense $expense)
+    {
+        return \App\Models\Voucher::where('type', 'payment')->where('reference', $expense->number);
     }
 }

@@ -818,6 +818,11 @@
     margin-inline-start: 0.25rem;
 }
 
+/* An address or phone is typed left to right while its icon stays on the page's start side. */
+.zad[dir="rtl"] .z-field > .z-input[dir="ltr"] {
+    padding-inline: 0.75rem 2.25rem;
+}
+
 .app-field .z-field .z-input {
     width: 100%;
 }

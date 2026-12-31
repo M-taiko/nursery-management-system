@@ -49,6 +49,11 @@ class BranchController extends Controller
         $this->assertOwn($branch);
 
         $name = $branch->name;
+        if ($branch->children()->exists()) {
+            return redirect()->route('admin.branches.index')
+                ->with('error', 'لا يمكن حذف فرع به أطفال مسجلون — انقلهم إلى فرع آخر أو أوقف الفرع');
+        }
+
         $branch->delete();
 
         return redirect()->route('admin.branches.index')

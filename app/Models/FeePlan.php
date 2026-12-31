@@ -33,6 +33,17 @@ class FeePlan extends Model
         ];
     }
 
+    /** How many months one payment of the plan covers. */
+    public function getBillingMonthsAttribute(): int
+    {
+        return match ($this->frequency) {
+            'quarterly' => 3,
+            'semi_annual' => 6,
+            'annual' => 12,
+            default => 1,
+        };
+    }
+
     public function stage(): BelongsTo
     {
         return $this->belongsTo(Stage::class);

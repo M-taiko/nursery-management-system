@@ -38,6 +38,19 @@ class Child extends Model
         'branch_id',
     ];
 
+    /** A child sits in its classroom's branch: moving to a classroom elsewhere moves the file with it. */
+    protected static function booted(): void
+    {
+        static::saving(function (Child $child) {
+            $branch = $child->classroom_id === null ? null
+                : Classroom::query()->withoutGlobalScopes()->whereKey($child->classroom_id)->value('branch_id');
+
+            if ($branch !== null) {
+                $child->branch_id = $branch;
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
@@ -64,12 +77,12 @@ class Child extends Model
 
     public function stage(): BelongsTo
     {
-        return $this->belongsTo(Stage::class);
+        return $this->belongsTo(Stage::class)->withTrashed()->withoutGlobalScope('branch');
     }
 
     public function classroom(): BelongsTo
     {
-        return $this->belongsTo(Classroom::class);
+        return $this->belongsTo(Classroom::class)->withTrashed()->withoutGlobalScope('branch');
     }
 
     public function evaluations(): HasMany
@@ -177,7 +190,7 @@ class Child extends Model
             return Storage::disk('public')->url($this->photo);
         }
 
-        return 'https://ui-avatars.com/api/?name=' . urlencode($this->name) . '&background=e11d48&color=fff&size=128';
+        return initials_avatar($this->initials, '#e11d48');
     }
 
     public function scopeActive($query)

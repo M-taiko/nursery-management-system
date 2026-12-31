@@ -26,7 +26,7 @@
         <x-z.card title="الخدمات الإضافية والخصم" hint="تُضاف لبنود الفاتورة الشهرية">
             <div class="app-item-checks">
                 @foreach ($feeItems as $feeItem)
-                    @php($picked = $activeItems->has($feeItem->id) || in_array($feeItem->id, old('fee_items', [])))
+                    @php($picked = in_array($feeItem->id, old('fee_items', session()->hasOldInput() ? [] : $activeItems->keys()->all())))
                     <label class="z-check">
                         <input type="checkbox" name="fee_items[]" value="{{ $feeItem->id }}" @checked($picked)>
                         <span>{{ $feeItem->name }} — <span class="z-num">{{ money($feeItem->amount) }}</span> ({{ label($feeItem->frequency) }})</span>

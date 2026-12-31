@@ -136,7 +136,7 @@ Route::middleware(['auth', 'verified', 'route-permission'])->group(function () {
         Route::get('children/import', [ChildImportController::class, 'create'])->name('children.import');
         Route::get('children/import/template', [ChildImportController::class, 'template'])->name('children.import.template');
         Route::post('children/import', [ChildImportController::class, 'store'])->name('children.import.store');
-        Route::resource('children', ChildController::class);
+        Route::resource('children', ChildController::class)->withTrashed(['show']);
         Route::post('children/{child}/pickups', [PickupController::class, 'store'])->name('children.pickups.store');
         Route::delete('pickups/{pickup}', [PickupController::class, 'destroy'])->name('pickups.destroy');
         Route::get('children/{child}/qr-card', [ChildController::class, 'qrCard'])->name('children.qr-card');

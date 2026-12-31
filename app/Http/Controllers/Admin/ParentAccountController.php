@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Tenancy\NurseryMembership;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ResetParentPasswordRequest;
 use App\Http\Requests\StoreParentRequest;
@@ -12,7 +13,9 @@ use Illuminate\Http\Request;
 
 class ParentAccountController extends Controller
 {
-    public function __construct(private ParentAccountService $guardians) {}
+    private const SHARED = 'هذا الحساب مستخدم في روضة أخرى أيضاً — تعديل بيانات دخوله من صلاحية إدارة المنصة';
+
+    public function __construct(private ParentAccountService $guardians, private NurseryMembership $membership) {}
 
     public function index(Request $request)
     {
@@ -23,6 +26,7 @@ class ParentAccountController extends Controller
                 ->orWhere('email', 'like', "%{$term}%")))
             ->with('children.classroom')
             ->orderBy('name')
+            ->latest('id')
             ->paginate(15)
             ->withQueryString();
 
@@ -56,6 +60,10 @@ class ParentAccountController extends Controller
     {
         $this->guardian($parent);
 
+        if ($this->isShared($request, $parent)) {
+            return back()->with('error', self::SHARED);
+        }
+
         $parent->update([
             ...$request->safe()->only(['name', 'phone', 'email']),
             'is_active' => $request->boolean('is_active'),
@@ -68,6 +76,10 @@ class ParentAccountController extends Controller
     {
         $parent = $this->guardian($user);
 
+        if ($this->isShared($request, $parent)) {
+            return back()->with('error', self::SHARED);
+        }
+
         return back()
             ->with('success', 'تم تعيين كلمة مرور جديدة لـ '.$parent->name)
             ->with('guardian-credentials', [
@@ -75,6 +87,11 @@ class ParentAccountController extends Controller
                 'phone' => $parent->phone,
                 'password' => $this->guardians->resetPassword($parent),
             ]);
+    }
+
+    private function isShared(Request $request, User $parent): bool
+    {
+        return ! $request->user()->is_super_admin && $this->membership->isManagedByPlatform($parent);
     }
 
     /** A parent account of this nursery; staff and other nurseries' people are not addressed here. */

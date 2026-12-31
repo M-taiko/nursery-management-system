@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Child;
 use App\Models\ChildSubscription;
+use App\Models\ChildSubscriptionItem;
 use App\Models\FeeInvoice;
 use App\Models\FeeInvoiceLine;
 use App\Models\Payment;
@@ -15,6 +16,7 @@ use App\Notifications\PaymentReceivedNotification;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class FeeService
 {
@@ -23,7 +25,7 @@ class FeeService
     public function getInvoices(array $filters = [])
     {
         return FeeInvoice::with(['child.parent', 'feePlan', 'payments'])
-            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->withStatus($status))
             ->when($filters['child_id'] ?? null, fn ($q, $id) => $q->where('child_id', $id))
             ->when($filters['search'] ?? null, fn ($q, $term) => $q->whereHas('child', fn ($c) => $c
                 ->where('name', 'like', "%{$term}%")
@@ -32,6 +34,7 @@ class FeeService
                 $q->whereBetween('due_date', [$filters['from_date'] ?? '1970-01-01', $filters['to_date'] ?? '2999-12-31']);
             })
             ->latest('due_date')
+            ->latest('id')
             ->paginate(15)
             ->withQueryString();
     }
@@ -45,7 +48,9 @@ class FeeService
             $invoice = FeeInvoice::create([
                 ...collect($data)->except(['lines'])->all(),
                 'invoice_number' => FeeInvoice::generateInvoiceNumber(),
+                'discount' => $discount,
                 'total' => $amount - $discount,
+                'status' => $amount - $discount > 0 ? 'pending' : 'paid',
             ]);
 
             if ($lines !== []) {
@@ -75,21 +80,27 @@ class FeeService
     /**
      * Monthly run: one invoice per active subscription, composed of the plan
      * fee, the child's selected add-ons and the tenant's sibling discount.
+     * A plan paid for several months at once is charged when its cover runs
+     * out, and a one-time add-on only once; months in between carry the rest.
      * An active child with no subscription to bill is skipped and named in the result.
      */
     public function generateMonthlyInvoices(string $period): MonthlyInvoiceRun
     {
         [$year, $month] = array_map('intval', explode('-', $period));
-        $dueDate = Carbon::create($year, $month, 1)->endOfMonth();
+        $periodStart = Carbon::create($year, $month, 1)->startOfDay();
+        $dueDate = $periodStart->copy()->endOfMonth();
         $tenant = $this->context->tenant();
 
         $created = 0;
         $skipped = 0;
 
         ChildSubscription::active()
+            ->whereHas('child', fn ($q) => $q->where('status', 'active'))
+            ->whereDate('start_date', '<=', $dueDate)
+            ->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', $periodStart))
             ->with(['child.parent', 'feePlan', 'items.feeItem'])
             ->get()
-            ->each(function (ChildSubscription $subscription) use ($period, $dueDate, $tenant, &$created, &$skipped) {
+            ->each(function (ChildSubscription $subscription) use ($period, $periodStart, $dueDate, $tenant, &$created, &$skipped) {
                 if (! $subscription->is_active) {
                     $skipped++;
 
@@ -102,18 +113,27 @@ class FeeService
                     return;
                 }
 
-                DB::transaction(function () use ($subscription, $period, $dueDate, $tenant, &$created) {
+                $chargesPlan = ! $this->planAlreadyCovers($subscription, $periodStart);
+                $items = $subscription->items->reject(fn ($item) => $this->oneTimeItemAlreadyBilled($subscription, $item));
+
+                if (! $chargesPlan && $items->isEmpty()) {
+                    $skipped++;
+
+                    return;
+                }
+
+                DB::transaction(function () use ($subscription, $items, $chargesPlan, $period, $dueDate, $tenant, &$created) {
                     $child = $subscription->child;
 
-                    $lines = collect([
+                    $lines = collect($chargesPlan ? [
                         [
                             'label' => $subscription->feePlan->name,
                             'kind' => 'plan',
                             'amount' => (float) $subscription->feePlan->amount,
                         ],
-                    ]);
+                    ] : []);
 
-                    $lines = $lines->merge($subscription->items->map(fn ($item) => [
+                    $lines = $lines->concat($items->map(fn ($item) => [
                         'label' => $item->feeItem->name,
                         'kind' => 'addon',
                         'amount' => (float) $item->amount,
@@ -125,6 +145,9 @@ class FeeService
                     if ($siblingPercent > 0 && $this->isYoungerSibling($child)) {
                         $discounts += $siblingPercent;
                     }
+
+                    // Two generous discounts together can never make the nursery owe the family.
+                    $discounts = min(100.0, $discounts);
 
                     if ($discounts > 0) {
                         $subtotal = $lines->sum('amount');
@@ -140,13 +163,14 @@ class FeeService
                     $invoice = FeeInvoice::create([
                         'invoice_number' => FeeInvoice::generateInvoiceNumber(),
                         'child_id' => $child->id,
-                        'fee_plan_id' => $subscription->fee_plan_id,
+                        // Add-ons alone charge no plan: naming it would read as another payment of it.
+                        'fee_plan_id' => $chargesPlan ? $subscription->fee_plan_id : null,
                         'period' => $period,
                         'amount' => $lines->where('kind', '!=', 'discount')->sum('amount'),
                         'discount' => $lines->where('kind', 'discount')->sum('amount'),
                         'total' => $total,
                         'due_date' => $dueDate->toDateString(),
-                        'status' => 'pending',
+                        'status' => $total > 0 ? 'pending' : 'paid',
                     ]);
 
                     $invoice->lines()->createMany($lines);
@@ -171,6 +195,14 @@ class FeeService
     {
         return DB::transaction(function () use ($data, $receiverId) {
             $invoice = FeeInvoice::lockForUpdate()->findOrFail($data['fee_invoice_id']);
+
+            if ($invoice->status === 'cancelled') {
+                throw ValidationException::withMessages(['amount' => __('fees.invoice_cancelled')]);
+            }
+
+            if (round((float) $data['amount'] - $invoice->remaining_amount, 2) > 0) {
+                throw ValidationException::withMessages(['amount' => __('fees.exceeds_remaining', ['amount' => money($invoice->remaining_amount)])]);
+            }
 
             $payment = Payment::create([
                 ...$data,
@@ -245,6 +277,29 @@ class FeeService
             'amount' => (float) $line['amount'],
             'quantity' => (int) ($line['quantity'] ?? 1),
         ]));
+    }
+
+    /** Whether an earlier invoice of the plan (a quarter, half a year or a year paid at once) still covers this month. */
+    private function planAlreadyCovers(ChildSubscription $subscription, Carbon $periodStart): bool
+    {
+        $months = $subscription->feePlan->billing_months;
+
+        return $months > 1 && FeeInvoice::where('child_id', $subscription->child_id)
+            ->where('fee_plan_id', $subscription->fee_plan_id)
+            ->where('status', '!=', 'cancelled')
+            ->where('period', '>', $periodStart->copy()->subMonths($months)->format('Y-m'))
+            ->where('period', '<', $periodStart->format('Y-m'))
+            ->exists();
+    }
+
+    /** A registration fee and the like is charged once per child, not every month it stays on the subscription. */
+    private function oneTimeItemAlreadyBilled(ChildSubscription $subscription, ChildSubscriptionItem $item): bool
+    {
+        return $item->feeItem->frequency === 'one_time' && FeeInvoiceLine::where('kind', 'addon')
+            ->where('label', $item->feeItem->name)
+            ->whereIn('fee_invoice_id', FeeInvoice::where('child_id', $subscription->child_id)
+                ->where('status', '!=', 'cancelled')->select('id'))
+            ->exists();
     }
 
     private function siblingPercentFor(Child $child, ?Tenant $tenant): float

@@ -24,7 +24,7 @@ class PayrollController extends Controller
             ->orderBy('net_salary', 'desc')
             ->get();
 
-        $draftTotal = (float) $payments->where('status', 'draft')->sum('net_salary');
+        $draftTotal = (float) $payments->where('status', '!=', 'paid')->sum('net_salary');
         $paidTotal = (float) $payments->where('status', 'paid')->sum('net_salary');
 
         return view('admin.payroll.index', [
@@ -53,6 +53,12 @@ class PayrollController extends Controller
     /** Marks a payroll row paid and issues the matching payment voucher. */
     public function pay(PaySalaryRequest $request, PayrollPayment $payment)
     {
+        // A second click or a stale page must not pay the same month twice.
+        if ($payment->status === 'paid') {
+            return redirect()->route('admin.payroll.index', ['period' => $payment->period])
+                ->with('error', 'تم صرف هذا الراتب من قبل');
+        }
+
         $validated = $request->validated();
 
         $payment->update([
