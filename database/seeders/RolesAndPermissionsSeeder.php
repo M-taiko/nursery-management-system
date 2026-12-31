@@ -54,6 +54,9 @@ class RolesAndPermissionsSeeder extends Seeder
 
         // Media
         'upload child photos', 'view child photos', 'delete child photos', 'view own children photos',
+        'manage child photos',
+
+        'message guardians', 'manage nursery posts',
 
         // Notifications
         'send notifications', 'view notifications',
@@ -67,6 +70,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'view expenses', 'view reports', 'view staff', 'view leaves',
             'view care logs', 'view incidents', 'view transport', 'view evaluations',
             'view behavior', 'view activities', 'view notifications', 'view users',
+            'manage child photos', 'message guardians', 'manage nursery posts',
         ],
         'Teacher' => [
             'view children', 'view classrooms', 'record attendance', 'view attendance',

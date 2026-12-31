@@ -10,6 +10,11 @@ import { mountNavStars, mountQuickAccess } from './nav-stars';
 import { stackTables } from './responsive-tables';
 import './invoice-share';
 import './guardian-credentials';
+import './notifications';
+import './chat';
+import './likes';
+import './photo-viewer';
+import './photo-drop';
 
 Alpine.plugin(persist);
 

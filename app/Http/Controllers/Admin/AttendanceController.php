@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AttendanceActionRequest;
 use App\Http\Requests\KioskRequest;
+use App\Models\Child;
 use App\Services\AttendanceService;
 use Illuminate\Http\Request;
 
@@ -15,7 +16,15 @@ class AttendanceController extends Controller
     /** Day sheet: every active child with today's attendance state. */
     public function index(Request $request)
     {
-        return view('admin.attendance.index', $this->attendanceService->daySnapshot());
+        $search = $request->string('search')->trim()->toString();
+        $snapshot = $this->attendanceService->daySnapshot();
+
+        return view('admin.attendance.index', [
+            ...$snapshot,
+            'rows' => $search === ''
+                ? $snapshot['children']
+                : $snapshot['children']->whereIn('id', Child::active()->byNameOrCode($search)->pluck('id')),
+        ]);
     }
 
     public function checkIn(AttendanceActionRequest $request)
@@ -56,18 +65,25 @@ class AttendanceController extends Controller
         return back()->with('success', "تم تحديث حالة {$child->name}");
     }
 
-    /** QR kiosk: type or scan a child's pickup code. */
-    public function kiosk()
+    public function kiosk(Request $request)
     {
-        return view('admin.attendance.kiosk');
+        $search = $request->string('search')->trim()->toString();
+
+        return view('admin.attendance.kiosk', [
+            'search' => $search,
+            'matches' => $search === '' ? null : $this->attendanceService->search($search),
+        ]);
     }
 
     public function kioskAction(KioskRequest $request)
     {
-        $child = $this->attendanceService->lookupByCode($request->string('code')->toString());
+        $typed = $request->string('code')->trim()->toString();
+        $child = $request->filled('child_id')
+            ? Child::active()->with(['parent', 'todayAttendance'])->findOrFail($request->input('child_id'))
+            : $this->attendanceService->lookupByCode($typed);
 
         if ($child === null) {
-            return back()->with('error', 'رمز غير صحيح — تأكد من الرمز المطبوع على بطاقة الطفل');
+            return redirect()->route('admin.attendance.kiosk', ['search' => $typed]);
         }
 
         $attendance = $child->todayAttendance;
@@ -80,9 +96,9 @@ class AttendanceController extends Controller
             $this->attendanceService->checkOut($child, $releasedTo, null, $request->user()->id);
             $message = "تم تسجيل انصراف {$child->name}";
         } else {
-            return back()->with('error', "{$child->name} منصرف بالفعل اليوم");
+            return redirect()->route('admin.attendance.kiosk')->with('error', __('attendance.already_left_today', ['name' => $child->name]));
         }
 
-        return back()->with('success', $message)->withInput(['child_name' => $child->name]);
+        return redirect()->route('admin.attendance.kiosk')->with('success', $message);
     }
 }

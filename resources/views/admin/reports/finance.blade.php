@@ -3,7 +3,7 @@
 @section('title', 'التقرير المالي')
 
 @section('content')
-    <x-z.page-head title="التقرير المالي" desc="الإيرادات والمصروفات وصافي النتيجة">
+    <x-z.page-head :title="__('finance.title')" :desc="__('finance.description')">
         <x-slot:actions>
             <form method="GET" class="z-list-toolbar">
                 <div class="z-list-toolbar-filters">
@@ -26,9 +26,9 @@
     <section class="z-section">
         <div><h2>{{ __('الملخص') }}</h2><p class="z-section-hint">من {{ $from }} إلى {{ $to }}</p></div>
         <div class="z-kpi-grid">
-            <x-z.kpi label="الإيرادات المحصلة" :value="compact_number($revenue)" :unit="tenant()->currency" :exact="money($revenue)" tone="emerald" icon="pi-money-bill" />
+            <x-z.kpi :label="__('finance.received')" :value="compact_number($revenue)" :unit="tenant()->currency" :exact="money($revenue)" tone="emerald" icon="pi-money-bill" />
             <x-z.kpi label="المصروفات" :value="compact_number($totalExpenses)" :unit="tenant()->currency" :exact="money($totalExpenses)" tone="rose" icon="pi-arrow-up-right" />
-            <x-z.kpi label="صافي النتيجة" :value="compact_number($net)" :unit="tenant()->currency" :exact="money($net)" :tone="$net >= 0 ? 'violet' : 'red'" icon="pi-chart-line" />
+            <x-z.kpi :label="__('finance.available_cash')" :value="compact_number($net)" :unit="tenant()->currency" :exact="money($net)" :tone="$net >= 0 ? 'violet' : 'red'" icon="pi-chart-line" />
             <x-z.kpi label="مستحق غير محصّل" :value="compact_number($dueAmount)" :unit="tenant()->currency" :exact="money($dueAmount)" tone="amber" icon="pi-clock" />
             <x-z.kpi label="متأخرات" :value="compact_number($overdueAmount)" :unit="tenant()->currency" :exact="money($overdueAmount)" tone="red" icon="pi-exclamation-triangle" />
             <x-z.kpi label="الرواتب المدفوعة" :value="compact_number($salaries)" :unit="tenant()->currency" :exact="money($salaries)" tone="teal" icon="pi-briefcase" />

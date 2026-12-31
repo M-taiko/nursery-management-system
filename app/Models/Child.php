@@ -202,4 +202,14 @@ class Child extends Model
             ->orWhere('name_ar', 'like', "%{$term}%")
             ->orWhere('national_id', 'like', "%{$term}%")));
     }
+
+    public function scopeByNameOrCode($query, ?string $term)
+    {
+        $term = trim((string) $term);
+
+        return $query->when($term !== '', fn ($q) => $q->where(fn ($w) => $w
+            ->where('name', 'like', "%{$term}%")
+            ->orWhere('name_ar', 'like', "%{$term}%")
+            ->orWhere('pickup_code', 'like', "{$term}%")));
+    }
 }

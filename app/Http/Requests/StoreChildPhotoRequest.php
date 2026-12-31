@@ -11,7 +11,7 @@ class StoreChildPhotoRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->is_super_admin || $this->user()->can('upload child photos');
+        return $this->user()->is_super_admin || $this->user()->canAny(['upload child photos', 'manage child photos']);
     }
 
     public function rules(): array

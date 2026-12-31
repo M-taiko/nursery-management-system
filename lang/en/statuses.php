@@ -126,4 +126,9 @@ return [
     'addon' => 'Add-on',
     'discount' => 'Discount',
     'adjustment' => 'Adjustment',
+
+    'news' => 'News',
+    'daily_alert' => 'Daily alert',
+    'seasonal_alert' => 'Seasonal alert',
+    'photo_album' => 'Photos',
 ];

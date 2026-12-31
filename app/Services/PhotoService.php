@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\ChildPhoto;
+use App\Models\NurseryPostMedia;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 class PhotoService
@@ -14,27 +16,36 @@ class PhotoService
         $photos = [];
 
         foreach ($data['photos'] as $uploadedFile) {
-            // Videos are stored as sent: this host has no video encoder to shrink them.
-            $isVideo = str_starts_with($uploadedFile->getMimeType(), 'video/');
-            $photoPath = $isVideo
-                ? $uploadedFile->store('children/videos', 'public')
-                : $this->images->store($uploadedFile, 'children/photos');
-            $thumbnailPath = $isVideo ? null : $this->images->thumbnail($photoPath, 300, 'children/thumbnails');
-
             $photos[] = ChildPhoto::create([
                 'child_id' => $data['child_id'],
                 'uploaded_by' => $uploaderId,
-                'photo_path' => $photoPath,
-                'thumbnail_path' => $thumbnailPath,
                 'activity' => $data['activity'] ?? null,
                 'description' => $data['description'] ?? null,
                 'photo_date' => $data['photo_date'],
-                'file_size' => Storage::disk('public')->size($photoPath),
-                'mime_type' => $isVideo ? $uploadedFile->getMimeType() : (Storage::disk('public')->mimeType($photoPath)),
-            ]);
+            ] + $this->storeFile($uploadedFile, 'children'));
         }
 
         return $photos;
+    }
+
+    public function storeFile(UploadedFile $file, string $directory): array
+    {
+        $isVideo = str_starts_with($file->getMimeType(), 'video/');
+        $path = $isVideo
+            ? $file->store("{$directory}/videos", 'public')
+            : $this->images->store($file, "{$directory}/photos");
+
+        return [
+            'photo_path' => $path,
+            'thumbnail_path' => $isVideo ? null : $this->images->thumbnail($path, 300, "{$directory}/thumbnails"),
+            'file_size' => Storage::disk('public')->size($path),
+            'mime_type' => $isVideo ? $file->getMimeType() : Storage::disk('public')->mimeType($path),
+        ];
+    }
+
+    public function deleteFiles(ChildPhoto|NurseryPostMedia $media): void
+    {
+        Storage::disk('public')->delete(array_filter([$media->photo_path, $media->thumbnail_path]));
     }
 
     public function getPhotos(array $filters = [])
@@ -43,6 +54,10 @@ class PhotoService
 
         if (!empty($filters['child_id'])) {
             $query->where('child_id', $filters['child_id']);
+        }
+
+        if (!empty($filters['search'])) {
+            $query->whereHas('child', fn ($q) => $q->search($filters['search']));
         }
 
         // An empty list means "no classrooms" and must match nothing.
@@ -62,15 +77,12 @@ class PhotoService
             $query->where('activity', 'like', '%' . $filters['activity'] . '%');
         }
 
-        return $query->latest('photo_date')->paginate(20);
+        return $query->latest('photo_date')->latest('id')->paginate(20)->withQueryString();
     }
 
     public function deletePhoto(ChildPhoto $photo): bool
     {
-        Storage::disk('public')->delete($photo->photo_path);
-        if ($photo->thumbnail_path) {
-            Storage::disk('public')->delete($photo->thumbnail_path);
-        }
+        $this->deleteFiles($photo);
 
         return $photo->delete();
     }

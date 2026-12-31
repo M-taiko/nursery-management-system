@@ -145,6 +145,11 @@
         </x-z.card>
 
         <x-z.card title="آخر الصور">
+            @if ($child->photo_consent && auth()->user()->can('manage child photos'))
+                <x-slot:actions>
+                    <a class="z-link" href="{{ route('admin.photos.create', ['classroom_id' => $child->classroom_id, 'child_id' => $child->id]) }}"><i class="pi pi-plus"></i>{{ __('photos.add_for_child') }}</a>
+                </x-slot:actions>
+            @endif
             @forelse ($child->photos()->latest('photo_date')->take(8)->get() as $photo)
                 <a href="{{ $photo->photo_url }}" target="_blank" rel="noopener" class="app-photo-tile" aria-label="{{ __('عرض الصورة في نافذة جديدة') }}" style="display:inline-block;width:6.5rem">
                     <x-z.media :photo="$photo" :alt="$photo->activity ?? $child->name" />

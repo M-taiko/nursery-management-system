@@ -6,6 +6,7 @@ use App\Models\Child;
 use App\Models\ChildAttendance;
 use App\Notifications\ChildAttendanceNotification;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class AttendanceService
@@ -31,6 +32,16 @@ class AttendanceService
             'inside' => $attendances->filter(fn ($a) => $a->is_currently_in)->count(),
             'not_recorded' => $children->count() - $attendances->count(),
         ];
+    }
+
+    public function search(string $term): Collection
+    {
+        return Child::active()
+            ->byNameOrCode($term)
+            ->with(['classroom.stage', 'todayAttendance'])
+            ->orderBy('name')
+            ->take(20)
+            ->get();
     }
 
     public function checkIn(Child $child, string $method = 'manual', int $recorderId = null): ChildAttendance

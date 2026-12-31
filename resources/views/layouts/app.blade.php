@@ -153,10 +153,10 @@
     <ul class="z-menu">
         @forelse ($latestNotifications as $notification)
             <li>
-                <a class="z-menu-item" href="{{ $notification->data['route'] ?? route('notifications.index') }}">
+                <a class="z-menu-item" href="{{ route('notifications.open', $notification->id) }}" data-notification="{{ $notification->id }}">
                     <i class="pi {{ \App\Support\NotificationIcons::for($notification->data['kind'] ?? '') }}"></i>
                     <span>{{ \App\Support\NotificationText::for($notification) }}</span>
-                    @if (! $notification->read_at)<span class="z-badge z-badge-danger z-badge-sm">جديد</span>@endif
+                    @if (! $notification->read_at)<span class="z-badge z-badge-danger z-badge-sm" data-unread-mark>{{ __('notifications.new') }}</span>@endif
                 </a>
             </li>
         @empty

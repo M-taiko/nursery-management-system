@@ -20,6 +20,12 @@
                     <span class="app-avatar" style="width:3.5rem;height:3.5rem;font-size:1.25rem">{{ $user->initials }}</span>
                 </div>
 
+                @if ($user->hasRole('Parent'))
+                    <div class="app-kv"><span>{{ __('profile.name') }}</span><span>{{ $user->name }}</span></div>
+                    <div class="app-kv"><span>{{ __('profile.phone') }}</span><span class="z-num" dir="ltr">{{ $user->phone ?? '—' }}</span></div>
+                    <div class="app-kv"><span>{{ __('profile.email') }}</span><span dir="ltr">{{ $user->email ?? '—' }}</span></div>
+                    <p class="z-field-hint">{{ __('profile.read_only') }}</p>
+                @else
                 <form method="POST" action="{{ route('profile.update') }}" class="app-form-grid">
                     @csrf
                     @method('PATCH')
@@ -36,6 +42,7 @@
                         <button type="submit" class="z-btn"><i class="pi pi-check"></i><span>حفظ البيانات</span></button>
                     </div>
                 </form>
+                @endif
             </x-z.card>
 
             <x-z.card title="تغيير كلمة المرور" hint="كلمة مرور قوية لحماية حسابك">

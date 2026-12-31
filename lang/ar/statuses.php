@@ -145,4 +145,9 @@ return [
     // voucher types
     'receipt' => 'قبض',
     'payment' => 'صرف',
+
+    'news' => 'خبر',
+    'daily_alert' => 'تنبيه يومي',
+    'seasonal_alert' => 'تنبيه موسمي',
+    'photo_album' => 'صور',
 ];
