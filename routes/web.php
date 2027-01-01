@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ChatController;
 use App\Http\Controllers\Admin\ChildController;
 use App\Http\Controllers\Admin\ChildImportController;
 use App\Http\Controllers\Admin\ChildPhotoController;
+use App\Http\Controllers\Admin\ChildTransportController;
 use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\FeeController;
 use App\Http\Controllers\Admin\FeeItemController;
@@ -139,6 +140,8 @@ Route::middleware(['auth', 'verified', 'route-permission'])->group(function () {
         Route::resource('children', ChildController::class)->withTrashed(['show']);
         Route::post('children/{child}/pickups', [PickupController::class, 'store'])->name('children.pickups.store');
         Route::delete('pickups/{pickup}', [PickupController::class, 'destroy'])->name('pickups.destroy');
+        Route::put('children/{child}/transport', [ChildTransportController::class, 'update'])->name('children.transport.update');
+        Route::delete('children/{child}/transport', [ChildTransportController::class, 'destroy'])->name('children.transport.destroy');
         Route::get('children/{child}/qr-card', [ChildController::class, 'qrCard'])->name('children.qr-card');
 
         // Guardians hold the Parent role and reach the children through their account.

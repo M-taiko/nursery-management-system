@@ -5,7 +5,9 @@
 @section('content')
     <x-z.page-head title="{{ $child->name }}" desc="{{ $child->stage->name }} — {{ $child->classroom->name }} · {{ $child->age_label }}">
         <x-slot:actions>
-            <a class="z-btn z-btn-text" href="{{ route('admin.children.qr-card', $child) }}"><i class="pi pi-qrcode"></i><span>بطاقة QR</span></a>
+            @if (! $child->trashed())
+                <a class="z-btn z-btn-text" href="{{ route('admin.children.qr-card', $child) }}"><i class="pi pi-qrcode"></i><span>بطاقة QR</span></a>
+            @endif
             @if (! $child->trashed() && auth()->user()->can('manage children'))
                 <a class="z-btn z-btn-secondary" href="{{ route('admin.children.edit', $child) }}"><i class="pi pi-pencil"></i><span>تعديل</span></a>
             @endif
@@ -23,7 +25,7 @@
                     <h3 style="margin:0">{{ $child->name }}</h3>
                     <div style="display:flex;gap:.5rem;align-items:center">
                         <x-z.status :value="$child->status" />
-                        @if ($child->blood_type)<span class="z-tag">فصيلة {{ $child->blood_type }}</span>@endif
+                        @if ($child->blood_type && $sees['allergies'])<span class="z-tag">فصيلة {{ $child->blood_type }}</span>@endif
                     </div>
                 </div>
             </div>
@@ -42,8 +44,12 @@
                     <dt class="z-fact-term">جهة الطوارئ</dt>
                     <dd class="z-fact-value"><span class="z-bidi-text" dir="auto">{{ $child->emergency_contact ?? '—' }}</span> @if ($child->emergency_phone)<span class="z-num z-ltr-text">({{ $child->emergency_phone }})</span>@endif</dd>
                 </div>
-                <div class="z-fact"><dt class="z-fact-term">الحساسية</dt><dd class="z-fact-value z-bidi-text" dir="auto">{{ $child->allergies ?? 'لا يوجد' }}</dd></div>
-                <div class="z-fact"><dt class="z-fact-term">ملاحظات طبية</dt><dd class="z-fact-value z-bidi-text" dir="auto">{{ $child->medical_notes ?? '—' }}</dd></div>
+                @if ($sees['allergies'])
+                    <div class="z-fact"><dt class="z-fact-term">الحساسية</dt><dd class="z-fact-value z-bidi-text" dir="auto">{{ $child->allergies ?? 'لا يوجد' }}</dd></div>
+                @endif
+                @if ($sees['care'])
+                    <div class="z-fact"><dt class="z-fact-term">ملاحظات طبية</dt><dd class="z-fact-value z-bidi-text" dir="auto">{{ $child->medical_notes ?? '—' }}</dd></div>
+                @endif
                 <div class="z-fact">
                     <dt class="z-fact-term">موافقة التصوير</dt>
                     <dd class="z-fact-value">@if ($child->photo_consent)<span class="z-tag z-tag-good"><i class="pi pi-check-circle"></i>موافق</span>@else<span class="z-tag z-tag-warn"><i class="pi pi-times-circle"></i>غير موافق</span>@endif</dd>
@@ -51,10 +57,19 @@
                 @if ($child->pickup_code)
                     <div class="z-fact"><dt class="z-fact-term">رمز الاستلام</dt><dd class="z-fact-value z-num z-ltr-text">{{ $child->pickup_code }}</dd></div>
                 @endif
-                @if ($routeAssignment)
+                @if (($routeAssignment?->busRoute && $sees['transport']) || auth()->user()->can('manage transport'))
                     <div class="z-fact">
                         <dt class="z-fact-term">خط الباص</dt>
-                        <dd class="z-fact-value"><span class="z-bidi-text" dir="auto">{{ $routeAssignment->busRoute->name }}</span> · <span class="z-bidi-text" dir="auto">{{ $routeAssignment->stop?->name ?? '—' }}</span> ({{ label($routeAssignment->direction) }})</dd>
+                        <dd class="z-fact-value">
+                            @if ($routeAssignment?->busRoute)
+                                <span class="z-bidi-text" dir="auto">{{ $routeAssignment->busRoute->name }}</span> · <span class="z-bidi-text" dir="auto">{{ $routeAssignment->stop?->name ?? '—' }}</span> ({{ label($routeAssignment->direction) }})
+                            @else
+                                <span class="app-muted">غير مسجل</span>
+                            @endif
+                            @if (! $child->trashed() && auth()->user()->can('manage transport'))
+                                <button type="button" class="z-link" data-zad-dialog-open="dlg-transport"><i class="pi pi-truck"></i>{{ $routeAssignment?->busRoute ? 'تغيير' : 'إسناد لخط' }}</button>
+                            @endif
+                        </dd>
                     </div>
                 @endif
             </dl>
@@ -89,6 +104,7 @@
                 @endforelse
             </x-z.card>
 
+            @if ($sees['care'])
             <x-z.card title="الأدوية الحالية">
                 @forelse ($medications as $medication)
                     <div class="app-pickup-row">
@@ -102,11 +118,13 @@
                     <x-z.empty icon="pi-wave-pulse" title="لا أدوية مسجلة" />
                 @endforelse
             </x-z.card>
+            @endif
         </div>
     </div>
 
     {{-- Timeline: attendance, evaluations, invoices, photos, behavior --}}
     <div class="app-grid app-grid-2" style="margin-top:1rem">
+        @if ($sees['attendance'])
         <x-z.card title="حضور آخر 10 أيام">
             @forelse ($child->attendances()->latest('attendance_date')->take(10)->get() as $attendance)
                 <div class="app-timeline-row">
@@ -121,7 +139,9 @@
                 <x-z.empty icon="pi-verified" title="لا سجلات حضور بعد" />
             @endforelse
         </x-z.card>
+        @endif
 
+        @if ($sees['evaluations'])
         <x-z.card title="التقييمات الأخيرة">
             @forelse ($child->evaluations()->latest('evaluation_date')->take(6)->with(['subject', 'teacher'])->get() as $evaluation)
                 <div class="app-timeline-row">
@@ -133,6 +153,7 @@
                 <x-z.empty icon="pi-clipboard" title="لا تقييمات بعد" />
             @endforelse
         </x-z.card>
+        @endif
 
         @can('view invoices')
         <x-z.card title="الفواتير">
@@ -148,6 +169,7 @@
         </x-z.card>
         @endcan
 
+        @if ($sees['photos'])
         <x-z.card title="آخر الصور">
             @if ($child->photo_consent && auth()->user()->can('manage child photos'))
                 <x-slot:actions>
@@ -162,6 +184,7 @@
                 <x-z.empty icon="pi-camera" title="لا صور بعد" />
             @endforelse
         </x-z.card>
+        @endif
     </div>
 
     @can('manage children')
@@ -187,5 +210,39 @@
             </form>
         </div>
     </div>
+    @endcan
+
+    @can('manage transport')
+        {{-- Bus place dialog --}}
+        <div class="z-dialog-mask" id="dlg-transport">
+            <div class="z-dialog" role="dialog" aria-modal="true">
+                <div class="z-dialog-head">
+                    <span class="z-dialog-title">خط الباص — {{ $child->name }}</span>
+                    <button type="button" class="z-btn z-btn-text z-btn-rounded z-btn-icon-only" data-zad-dialog-close aria-label="إغلاق"><i class="pi pi-times"></i></button>
+                </div>
+                @if ($busPlaces === [])
+                    <div class="z-dialog-body"><x-z.empty icon="pi-truck" title="لا خطوط باص" hint="أضف خطاً من صفحة خطوط المواصلات أولاً" /></div>
+                @else
+                    <form method="POST" action="{{ route('admin.children.transport.update', $child) }}" id="transport-form">
+                        @csrf
+                        @method('PUT')
+                        <div class="z-dialog-body app-form-grid">
+                            <x-z.select class="app-col-span-2" label="الخط والمحطة" name="place" :options="$busPlaces" :selected="$routeAssignment ? implode(':', array_filter([$routeAssignment->bus_route_id, $routeAssignment->route_stop_id])) : null" placeholder="اختر الخط" required />
+                            <x-z.select class="app-col-span-2" label="الاتجاه" name="direction" :options="['both' => 'ذهاب وعودة', 'morning' => 'صباحاً فقط', 'evening' => 'مساءً فقط']" :selected="$routeAssignment?->direction ?? 'both'" required />
+                        </div>
+                    </form>
+                    <div class="z-dialog-foot">
+                        @if ($routeAssignment)
+                            <form method="POST" action="{{ route('admin.children.transport.destroy', $child) }}" class="app-inline-form">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="z-btn z-btn-outlined"><i class="pi pi-times"></i><span>إلغاء الاشتراك</span></button>
+                            </form>
+                        @endif
+                        <button type="submit" form="transport-form" class="z-btn"><i class="pi pi-check"></i><span>حفظ</span></button>
+                    </div>
+                @endif
+            </div>
+        </div>
     @endcan
 @endsection

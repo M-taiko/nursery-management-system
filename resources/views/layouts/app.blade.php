@@ -5,8 +5,9 @@
     // A record page names its record in the title section: that is the trail's last crumb.
     $crumbs = $nav->crumbs(trim((string) $__env->yieldContent('title')) ?: null);
     $branches = app(\App\Tenancy\TenantContext::class)->branchesFor($user);
-    $unreadNotifications = $user->unreadNotifications->take(30);
-    $latestNotifications = $user->notifications->take(6);
+    // Counted and limited in the database: an account gathers thousands of these over a year.
+    $unreadCount = $user->unreadNotifications()->count();
+    $latestNotifications = $user->notifications()->take(6)->get();
     $tenant = tenant();
     // The owner reads every nursery's notifications in one page; everyone else reads their own.
     $allNotificationsUrl = $user->is_super_admin ? route('platform.notifications.index') : route('notifications.index');
@@ -21,10 +22,7 @@
     <meta name="theme-color" content="#0f172a">
     <title>@yield('title', config('app.name')) @hasSection('title') — {{ $tenant?->name ?? config('app.name') }}@endif</title>
 
-    <link rel="manifest" href="/manifest.json">
-    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('images/brand/nursery-mark.svg') }}">
-    <link rel="apple-touch-icon" href="{{ asset('images/brand/apple-touch-icon.png') }}">
+    <x-app-head />
 
     {{-- Zad pattern: frozen assets, original load order --}}
     <link rel="stylesheet" href="{{ zad_asset('icons/primeicons.css') }}">
@@ -64,7 +62,7 @@
     <ul class="z-bar-items">
         <li><button type="button" class="z-btn-bar" data-zad-toggle="theme" aria-label="تبديل الوضع الليلي" aria-pressed="true"><i class="pi pi-sun" data-zad-theme-icon aria-hidden="true"></i></button></li>
         <li><button type="button" class="z-btn-bar" data-zad-popover="notifications" data-zad-autofocus="false" data-zad-tooltip="الإشعارات" aria-label="الإشعارات" aria-expanded="false">
-            <span class="z-bell-wrap"><i class="pi pi-bell" aria-hidden="true"></i>@if ($unreadNotifications->isNotEmpty())<span class="z-bell-badge"><span>{{ $unreadNotifications->count() }}</span></span>@endif</span>
+            <span class="z-bell-wrap"><i class="pi pi-bell" aria-hidden="true"></i>@if ($unreadCount > 0)<span class="z-bell-badge"><span>{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span></span>@endif</span>
         </button></li>
         <li><button type="button" class="z-btn-bar z-account" data-zad-popover="account" data-zad-autofocus="false" aria-expanded="false">
             <span class="z-avatar z-avatar--brand" aria-hidden="true">{{ $user->initials }}</span>

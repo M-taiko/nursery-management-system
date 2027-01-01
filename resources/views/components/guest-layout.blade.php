@@ -7,10 +7,7 @@
     <meta name="theme-color" content="#0f172a">
     <title>@hasSection('title')@yield('title')@else{{ $attributes->get('title', 'تسجيل الدخول') }}@endif — {{ config('app.name') }}</title>
 
-    <link rel="manifest" href="/manifest.json">
-    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('images/brand/nursery-mark.svg') }}">
-    <link rel="apple-touch-icon" href="{{ asset('images/brand/apple-touch-icon.png') }}">
+    <x-app-head />
 
     {{-- Zad pattern: frozen assets, original load order --}}
     <link rel="stylesheet" href="{{ zad_asset('icons/primeicons.css') }}">

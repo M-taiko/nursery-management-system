@@ -90,7 +90,7 @@
                                             <input type="hidden" name="child_id" value="{{ $child->id }}">
                                             <input class="z-input z-input-sm" type="text" name="released_to" placeholder="استلمه…" style="width:8rem" list="pickup-list-{{ $child->id }}">
                                             <datalist id="pickup-list-{{ $child->id }}">
-                                                @foreach ($child->authorizedPickups()->active()->get() as $pickup)
+                                                @foreach ($child->authorizedPickups->where('is_active', true) as $pickup)
                                                     <option value="{{ $pickup->name }}">{{ $pickup->relation }}</option>
                                                 @endforeach
                                             </datalist>

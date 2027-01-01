@@ -47,7 +47,9 @@
                             <th>{{ __('الدور') }}</th>
                             <th>{{ __('الفرع') }}</th>
                             <th>{{ __('المسمى الوظيفي') }}</th>
-                            <th class="is-num">{{ __('الراتب الأساسي') }}</th>
+                            @canany(['view payroll', 'manage users'])
+                                <th class="is-num">{{ __('الراتب الأساسي') }}</th>
+                            @endcanany
                             <th>{{ __('الحالة') }}</th>
                             <th class="is-actions"></th>
                         </tr>
@@ -69,7 +71,9 @@
                                 <td><div class="z-cell"><span class="z-tag z-tag-info">{{ __($member->roles->first()?->name ?? '—') }}</span></div></td>
                                 <td><div class="z-cell">{{ $member->branch?->name ?? tenant()?->name }}</div></td>
                                 <td><div class="z-cell">{{ $member->job_title ?? '—' }}</div></td>
-                                <td class="is-num z-num"><div class="z-cell">{{ $member->base_salary !== null ? money($member->base_salary) : '—' }}</div></td>
+                                @canany(['view payroll', 'manage users'])
+                                    <td class="is-num z-num"><div class="z-cell">{{ $member->base_salary !== null ? money($member->base_salary) : '—' }}</div></td>
+                                @endcanany
                                 <td>
                                     <div class="z-cell">
                                         @if ($member->is_active)

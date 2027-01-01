@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Models\BusRoute;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreChildRequest;
 use App\Http\Requests\UpdateChildRequest;
@@ -42,15 +43,17 @@ class ChildController extends Controller
         return $this->saved($saved, route('admin.children.index'), 'تم إضافة الطفل بنجاح');
     }
 
-    public function show(Child $child)
+    public function show(Request $request, Child $child)
     {
         $child = $this->childService->getChildWithRelations($child->id);
 
         return view('admin.children.show', [
             'child' => $child,
+            'sees' => $this->sectionsFor($request->user()),
             'pickups' => $child->authorizedPickups()->latest()->get(),
             'medications' => $child->medications()->with('recorder')->latest()->get(),
             'routeAssignment' => $child->routeAssignments()->active()->with(['busRoute', 'stop'])->first(),
+            'busPlaces' => $request->user()->can('manage transport') ? $this->busPlaces() : [],
         ]);
     }
 
@@ -77,6 +80,38 @@ class ChildController extends Controller
     public function qrCard(Child $child)
     {
         return view('admin.children.qr-card', ['child' => $child]);
+    }
+
+    /**
+     * Opening a child's file is one permission; each part of it belongs to another.
+     * An accountant bills the child without reading its medicines or evaluations.
+     *
+     * @return array<string, bool>
+     */
+    private function sectionsFor(User $user): array
+    {
+        $looksAfter = $user->canAny(['view care logs', 'manage medications', 'manage children']);
+
+        return [
+            'care' => $looksAfter,
+            // Whoever rides the bus with the child must know this too.
+            'allergies' => $looksAfter || $user->can('record trips'),
+            'attendance' => $user->can('view attendance'),
+            'evaluations' => $user->can('view evaluations'),
+            'photos' => $user->canAny(['view child photos', 'manage child photos']),
+            'transport' => $user->can('view transport'),
+        ];
+    }
+
+    /** Every place a child can board: each active route, alone and with each of its stops. @return array<string, string> */
+    private function busPlaces(): array
+    {
+        return BusRoute::active()->with('stops')->orderBy('name')->get()
+            // mapWithKeys, not flatMap: the latter renumbers the route ids.
+            ->mapWithKeys(fn (BusRoute $route) => [
+                (string) $route->id => $route->name . ' — بدون محطة',
+                ...$route->stops->mapWithKeys(fn ($stop) => ["{$route->id}:{$stop->id}" => $route->name . ' — ' . $stop->name])->all(),
+            ])->all();
     }
 
     private function formContext(): array

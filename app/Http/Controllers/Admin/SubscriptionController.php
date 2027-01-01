@@ -17,7 +17,7 @@ class SubscriptionController extends Controller
         // A subscription whose child is outside the active branch can't be shown or edited.
         $subscriptions = ChildSubscription::with(['child.parent', 'feePlan', 'items.feeItem'])
             ->whereHas('child')
-            ->when($request->input('status'), fn ($q, $status) => $q->where('status', $status))
+            ->when($request->input('status'), fn ($q, $status) => $q->withStatus($status))
             ->when($request->input('search'), fn ($q, $term) => $q->whereHas('child', fn ($c) => $c
                 ->where('name', 'like', "%{$term}%")
                 ->orWhere('name_ar', 'like', "%{$term}%")))

@@ -5,7 +5,7 @@
 @section('content')
     <x-z.page-head title="الإشعارات" desc="كل التنبيهات التي وصلتك من الروضة">
         <x-slot:actions>
-            @if (auth()->user()->unreadNotifications->count() > 0)
+            @if (auth()->user()->unreadNotifications()->exists())
                 <form method="POST" action="{{ route('notifications.readAll') }}" class="app-inline-form">
                     @csrf
                     <button class="z-btn z-btn-outlined" type="submit"><i class="pi pi-check-all"></i><span>تعليم الكل كمقروء</span></button>

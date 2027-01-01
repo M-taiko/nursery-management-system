@@ -46,11 +46,12 @@ class DashboardService
             'due_invoices' => FeeInvoice::whereIn('status', ['pending', 'partial', 'overdue'])->count(),
             'overdue_invoices' => FeeInvoice::overdue()->count(),
             'overdue_amount' => $this->overdueAmount(),
-            'active_subscriptions' => ChildSubscription::active()->count(),
+            'active_subscriptions' => ChildSubscription::current()->count(),
             'expiring_subscriptions' => ChildSubscription::active()->whereBetween('end_date', [today(), today()->addDays(30)])->count(),
             'incidents_this_month' => Incident::whereMonth('incident_date', now()->month)->whereYear('incident_date', now()->year)->count(),
             'recent_payments' => Payment::with(['feeInvoice.child.parent', 'receiver'])->has('feeInvoice')->latest('payment_date')->take(6)->get(),
-            'recent_evaluations' => DailyEvaluation::with(['child', 'subject', 'teacher'])->latest('evaluation_date')->take(6)->get(),
+            // Children of the chosen branch only: a link to any other would answer "not found".
+            'recent_evaluations' => DailyEvaluation::whereIn('child_id', Child::select('id'))->with(['child', 'subject', 'teacher'])->latest('evaluation_date')->take(6)->get(),
             'classroom_distribution' => \App\Models\Classroom::with('stage')->withCount(['children' => fn ($q) => $q->where('status', 'active')])->get(),
             'money_in' => $seriesIn,
             'money_out' => $seriesOut,
@@ -160,7 +161,7 @@ class DashboardService
                 ->value('remaining'),
             'recent_evaluations' => DailyEvaluation::whereIn('child_id', $childrenIds)->with(['child', 'subject'])->latest('evaluation_date')->take(6)->get(),
             'recent_photos' => ChildPhoto::whereIn('child_id', $childrenIds)->latest('photo_date')->take(8)->get(),
-            'pending_invoices_list' => FeeInvoice::whereIn('child_id', $childrenIds)->whereIn('status', ['pending', 'partial', 'overdue'])->with('child')->latest('due_date')->take(5)->get(),
+            'pending_invoices_list' => FeeInvoice::whereIn('child_id', $childrenIds)->whereIn('status', ['pending', 'partial', 'overdue'])->with(['child', 'payments'])->latest('due_date')->take(5)->get(),
             'today' => $today,
         ];
     }

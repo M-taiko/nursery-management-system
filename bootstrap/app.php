@@ -11,6 +11,8 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__ . '/../routes/web.php',
         commands: __DIR__ . '/../routes/console.php',
         health: '/up',
+        // Outside the web group: the browser fetches it on its own, with no session to open or nursery to choose.
+        then: fn () => \Illuminate\Support\Facades\Route::get('/sw.js', fn () => \App\Support\ServiceWorker::response()),
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Route models must resolve only once the tenant context is set, otherwise

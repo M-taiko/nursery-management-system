@@ -30,16 +30,25 @@
         <div><h2>{{ __('نظرة اليوم') }}</h2><p class="z-section-hint">{{ __('الأطفال والحضور الآن') }}</p></div>
         <div class="z-kpi-grid">
             <x-z.kpi label="أطفال نشطون" :value="$data['children_total']" tone="blue" icon="pi-users" />
-            <x-z.kpi label="حاضرون اليوم" :value="$data['children_present']" tone="emerald" icon="pi-check-circle" :foot="$data['children_inside'] . ' داخل الروضة الآن'" />
-            <x-z.kpi label="غائبون اليوم" :value="$data['children_absent']" tone="rose" icon="pi-times-circle" />
+            @can('view attendance')
+                <x-z.kpi label="حاضرون اليوم" :value="$data['children_present']" tone="emerald" icon="pi-check-circle" :foot="$data['children_inside'] . ' داخل الروضة الآن'" />
+            @endcan
+            @can('view attendance')
+                <x-z.kpi label="غائبون اليوم" :value="$data['children_absent']" tone="rose" icon="pi-times-circle" />
+            @endcan
             <x-z.kpi label="الفصول" :value="$data['classrooms_total']" tone="violet" icon="pi-objects-column" />
             <x-z.kpi label="المعلمون" :value="$data['teachers_total']" tone="teal" icon="pi-user" />
             <x-z.kpi label="أولياء الأمور" :value="$data['parents_total']" tone="sky" icon="pi-users" />
-            <x-z.kpi label="اشتراكات نشطة" :value="$data['active_subscriptions']" tone="emerald" icon="pi-verified" :foot="$data['expiring_subscriptions'] . ' تنتهي قريباً'" />
-            <x-z.kpi label="حوادث هذا الشهر" :value="$data['incidents_this_month']" tone="amber" icon="pi-shield" />
+            @can('view invoices')
+                <x-z.kpi label="اشتراكات نشطة" :value="$data['active_subscriptions']" tone="emerald" icon="pi-verified" :foot="$data['expiring_subscriptions'] . ' تنتهي قريباً'" />
+            @endcan
+            @can('view incidents')
+                <x-z.kpi label="حوادث هذا الشهر" :value="$data['incidents_this_month']" tone="amber" icon="pi-shield" />
+            @endcan
         </div>
     </section>
 
+    @can('view reports')
     <section class="z-section">
         <div class="z-section-head">
             <div><h2>{{ __('الحركة المالية') }}</h2><p class="z-section-hint">{{ __('آخر 12 شهراً') }}</p></div>
@@ -68,9 +77,11 @@
             </div>
         </x-z.card>
     </section>
+    @endcan
 
     <section class="z-section">
         <div class="z-grid-main">
+            @can('view invoices')
             <x-z.card title="آخر المدفوعات" hint="أحدث تحصيلات الفواتير">
                 @if ($data['recent_payments']->isEmpty())
                     <x-z.empty icon="pi-money-bill" title="لا مدفوعات بعد" />
@@ -102,6 +113,7 @@
                     </div>
                 @endif
             </x-z.card>
+            @endcan
 
             <x-z.card title="توزيع الأطفال على الفصول">
                 <div class="z-ranked">
@@ -124,6 +136,7 @@
         </div>
     </section>
 
+    @can('view evaluations')
     <section class="z-section">
         <div><h2>{{ __('آخر التقييمات') }}</h2><p class="z-section-hint">{{ __('تقييمات المعلمين اليومية') }}</p></div>
         <div class="z-table-wrap">
@@ -165,4 +178,5 @@
             @endif
         </div>
     </section>
+    @endcan
 @endsection

@@ -15,6 +15,7 @@ import './chat';
 import './likes';
 import './photo-viewer';
 import './photo-drop';
+import './app-shell';
 
 Alpine.plugin(persist);
 

@@ -102,7 +102,7 @@
                     <tbody>
                         @foreach ($route->assignments as $assignment)
                             <tr>
-                                <td><div class="z-cell"><a class="z-link" href="{{ route('admin.children.show', $assignment->child) }}">{{ $assignment->child?->name }}</a></div></td>
+                                <td><div class="z-cell">@if ($assignment->child)<a class="z-link" href="{{ route('admin.children.show', $assignment->child) }}">{{ $assignment->child->name }}</a>@else — @endif</div></td>
                                 <td><div class="z-cell">{{ $assignment->child?->classroom?->name ?? '—' }}</div></td>
                                 <td><div class="z-cell">{{ $assignment->stop?->name ?? '—' }}</div></td>
                                 <td><div class="z-cell"><span class="z-tag z-tag-info">{{ label($assignment->direction) }}</span></div></td>

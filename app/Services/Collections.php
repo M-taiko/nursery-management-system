@@ -18,10 +18,16 @@ class Collections
                 ->whereColumn('payments.receipt_number', 'vouchers.reference'));
     }
 
+    /** A payment carries no branch of its own: it belongs to its invoice's, which the chosen branch filters. */
+    private static function payments(): Builder
+    {
+        return Payment::whereHas('feeInvoice');
+    }
+
     /** @return Collection<int, array{date: string, amount: string}> every amount received, with its date */
     public static function received(): Collection
     {
-        $payments = Payment::get(['payment_date', 'amount'])
+        $payments = self::payments()->get(['payment_date', 'amount'])
             ->map(fn (Payment $payment) => ['date' => $payment->payment_date->toDateString(), 'amount' => $payment->amount]);
 
         $vouchers = self::manualReceipts()->get(['voucher_date', 'amount'])
@@ -32,7 +38,7 @@ class Collections
 
     public static function receivedBetween(string $from, string $to): float
     {
-        return (float) Payment::whereBetween('payment_date', [$from, $to])->sum('amount')
+        return (float) self::payments()->whereBetween('payment_date', [$from, $to])->sum('amount')
             + (float) self::manualReceipts()->whereBetween('voucher_date', [$from, $to])->sum('amount');
     }
 }

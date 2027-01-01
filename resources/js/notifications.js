@@ -18,7 +18,8 @@ const clearMarks = () => {
 
     const count = document.querySelector('.z-bell-badge > span');
 
-    if (!count || cleared.size === 0) return;
+    // "99+" stays as it is: taking a few away still leaves more than can be shown.
+    if (!count || cleared.size === 0 || Number.isNaN(Number(count.textContent))) return;
 
     const left = Number(count.textContent) - cleared.size;
 

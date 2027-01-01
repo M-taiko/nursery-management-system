@@ -19,7 +19,8 @@ class RoutePermissions
     /** Route-name prefix => [[view permission(s)], [write permission(s)]]. */
     private const AREAS = [
         'admin.children' => [['view children'], ['manage children']],
-        'admin.parents' => [['view children'], ['manage children']],
+        // Every guardian's phone and email in one list is for the office; the child's file names its own guardian.
+        'admin.parents' => [['manage children', 'view invoices', 'message guardians'], ['manage children']],
         'admin.pickups' => [['manage children'], ['manage children']],
         'admin.attendance' => [['view attendance'], ['record attendance']],
         'admin.subscriptions' => [['manage subscriptions'], ['manage subscriptions']],
@@ -66,6 +67,8 @@ class RoutePermissions
     /** Exact route names whose need differs from their area's rule. */
     private const OVERRIDES = [
         'admin.attendance.kiosk' => ['record attendance'],
+        'admin.children.transport.update' => ['manage transport'],
+        'admin.children.transport.destroy' => ['manage transport'],
         'admin.reports.assessments' => ['view assessments'],
         'admin.fees.payment' => ['record payments'],
         // Erasing a recorded incident's history is an administrator's act, not the recorder's.

@@ -18,7 +18,7 @@ class AttendanceService
         $date ??= today();
 
         $children = Child::active()
-            ->with(['classroom.stage', 'todayAttendance'])
+            ->with(['classroom.stage', 'todayAttendance', 'authorizedPickups'])
             ->orderBy('name')
             ->get();
 

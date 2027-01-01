@@ -76,7 +76,7 @@
                                 </td>
                                 <td>
                                     <div class="z-cell">
-                                        <x-z.status :value="$subscription->status" />
+                                        <x-z.status :value="$subscription->shown_status" />
                                         @if ((float) $subscription->discount_percent > 0)
                                             <span class="z-tag z-tag-info"><i class="pi pi-percentage"></i>{{ rtrim(rtrim(number_format((float) $subscription->discount_percent, 2), '0'), '.') }}%</span>
                                         @endif

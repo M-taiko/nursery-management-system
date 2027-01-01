@@ -66,7 +66,8 @@ class FeeInvoice extends Model
 
     public function getPaidAmountAttribute(): float
     {
-        return (float) $this->payments()->sum('amount');
+        // A list loads its payments once; a single invoice asks for the sum.
+        return (float) ($this->relationLoaded('payments') ? $this->payments->sum('amount') : $this->payments()->sum('amount'));
     }
 
     public function getRemainingAmountAttribute(): float
@@ -161,7 +162,7 @@ class FeeInvoice extends Model
     /** Refresh status from the payments actually recorded against this invoice. */
     public function recalculateStatus(): void
     {
-        $paid = $this->paid_amount;
+        $paid = (float) $this->payments()->sum('amount');
 
         $this->update([
             'status' => $paid >= (float) $this->total

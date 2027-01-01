@@ -55,6 +55,29 @@ class ChildSubscription extends Model
         return $query->where('status', 'active');
     }
 
+    /** Running today: active, started, and not past its end. */
+    public function scopeCurrent($query)
+    {
+        return $query->active()->whereDate('start_date', '<=', today())
+            ->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', today()));
+    }
+
+    /** Lists show an active subscription past its end as expired: the filter must agree. */
+    public function scopeWithStatus($query, string $status)
+    {
+        return match ($status) {
+            'active' => $query->active()->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', today())),
+            'expired' => $query->where(fn ($q) => $q->where('status', 'expired')
+                ->orWhere(fn ($q) => $q->where('status', 'active')->whereDate('end_date', '<', today()))),
+            default => $query->where('status', $status),
+        };
+    }
+
+    public function getShownStatusAttribute(): string
+    {
+        return $this->status === 'active' && $this->end_date?->lt(today()) ? 'expired' : $this->status;
+    }
+
     public function getIsActiveAttribute(): bool
     {
         return $this->status === 'active'

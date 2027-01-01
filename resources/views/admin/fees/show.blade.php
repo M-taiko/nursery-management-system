@@ -65,7 +65,7 @@
                         <span class="z-tag">{{ label($payment->payment_method) }}</span>
                         <span class="app-muted z-num">{{ $payment->payment_date->format('Y-m-d') }}</span>
                         <span class="app-muted">{{ $payment->receiver?->name }}</span>
-                        @if ($receipt)
+                        @if ($receipt && auth()->user()->can('view vouchers'))
                             <a class="z-btn z-btn-sm z-btn-text z-btn-rounded z-btn-icon-only" href="{{ route('admin.vouchers.print', $receipt) }}" target="_blank" data-zad-tooltip="طباعة سند القبض"><i class="pi pi-print"></i></a>
                         @endif
                     </div>

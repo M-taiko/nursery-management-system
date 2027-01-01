@@ -30,7 +30,7 @@ class NotificationController extends Controller
 
     public function markAllAsRead(Request $request)
     {
-        $request->user()->unreadNotifications->markAsRead();
+        $request->user()->unreadNotifications()->update(['read_at' => now()]);
 
         return redirect()->back()->with('success', 'تم تحديد جميع الإشعارات كمقروءة');
     }
@@ -38,7 +38,7 @@ class NotificationController extends Controller
     public function getUnreadCount(Request $request)
     {
         return response()->json([
-            'count' => $request->user()->unreadNotifications->count()
+            'count' => $request->user()->unreadNotifications()->count()
         ]);
     }
 }

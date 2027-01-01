@@ -192,9 +192,9 @@ class FeeService
         return new MonthlyInvoiceRun($created, $skipped, $unbilled);
     }
 
-    public function recordPayment(array $data, int $receiverId): Payment
+    public function recordPayment(array $data, int $receiverId, ?string $paidBy = null): Payment
     {
-        return DocumentNumbers::inTurn(function () use ($data, $receiverId) {
+        return DocumentNumbers::inTurn(function () use ($data, $receiverId, $paidBy) {
             $invoice = FeeInvoice::lockForUpdate()->findOrFail($data['fee_invoice_id']);
 
             if ($invoice->status === 'cancelled') {
@@ -216,7 +216,7 @@ class FeeService
                 'type' => 'receipt',
                 'amount' => $payment->amount,
                 'voucher_date' => $payment->payment_date,
-                'party_name' => $invoice->child->parent?->name ?? $invoice->child->name,
+                'party_name' => $paidBy ?? $invoice->child->parent?->name ?? $invoice->child->name,
                 'payment_method' => $payment->payment_method,
                 'reference' => $payment->receipt_number,
                 'description' => __('fees.voucher_for_invoice', ['invoice' => $invoice->invoice_number]),
@@ -231,9 +231,28 @@ class FeeService
         });
     }
 
+    /**
+     * Removes a voucher. The receipt of an invoice payment takes the payment with it, or the
+     * invoice would stay settled by money no document shows. Returns whether a payment was reversed.
+     */
+    public function deleteVoucher(Voucher $voucher): bool
+    {
+        return DB::transaction(function () use ($voucher) {
+            $payment = $voucher->type === 'receipt' && $voucher->fee_invoice_id !== null
+                ? Payment::where('receipt_number', $voucher->reference)->where('fee_invoice_id', $voucher->fee_invoice_id)->first()
+                : null;
+
+            $payment?->delete();
+            $voucher->delete();
+            $payment?->feeInvoice?->recalculateStatus();
+
+            return $payment !== null;
+        });
+    }
+
     public function sendOverdueReminders(): int
     {
-        $invoices = FeeInvoice::overdue()->with('child.parent')->get();
+        $invoices = FeeInvoice::overdue()->with(['child.parent', 'payments'])->get();
 
         $invoices->each(fn (FeeInvoice $invoice) => $invoice->child->parent?->notify(new InvoiceOverdueNotification($invoice)));
 
@@ -242,7 +261,7 @@ class FeeService
 
     public function getOverdueInvoices()
     {
-        return FeeInvoice::overdue()->with(['child.parent', 'feePlan'])->latest('due_date')->get();
+        return FeeInvoice::overdue()->with(['child.parent', 'feePlan', 'payments'])->latest('due_date')->get();
     }
 
     public function getChildFeeHistory(int $childId)
